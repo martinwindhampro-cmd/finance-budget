@@ -35,7 +35,7 @@ function shfixDialog(tmplId) {
     fields: [{ id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
     onSave: v => {
       const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false;
-      const tpl = { name: t.name, amount: num(t.amount), date: t.date || '', cat: t.cat || '' };
+      const tpl = { name: t.name, amount: num(t.amount), date: t.date || '', cat: t.cat || '' }; if (t.every > 1) { tpl.every = t.every; tpl.anchor = t.anchor; }
       if (t.site) tpl.site = t.site; if (t.img && t.img.length < 60000) tpl.img = t.img;
       if (t.xfer?.kind === 'acc' && t.xfer.acc) tpl.xfer = { acc: t.xfer.acc, accName: ACC[t.xfer.acc]?.name || t.xfer.accName || '' };
       const id = uid(), now = Date.now();
@@ -76,11 +76,12 @@ async function fixCreate(src, t) {
   const dest = t.xfer && myAcc(t.xfer.acc) && t.xfer.acc !== src ? t.xfer.acc : null;
   const deco = Object.assign({}, t.site ? { site: t.site } : {}, t.img ? { img: t.img } : {});
   const cat = t.cat && t.cat !== 'Virement' ? t.cat : dest ? 'Virement' : (t.cat || 'Autre');
-  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided: false }, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
+  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided: false }, t.every > 1 && !dest ? { every: t.every, anchor: t.anchor } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
   const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'Prévu', cat, isFixed: true, tmplId: stid, isDivided: false }, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
   const addCat = o => { if (cat && cat !== 'Virement' && o.categories && !o.categories.includes(cat)) o.categories.push(cat); };
-  if (src === active) mutate(() => { addCat(S); month(k).expenses.unshift(inst); tplAdd('expenses', tpl, shiftK(k, 1)); }, false);
-  else await txMonth(src, k, m => m.expenses.unshift(inst), o => { addCat(o); o.templates.expenses.push(tpl); });
+  const nowDue = dueIn(tpl, k);
+  if (src === active) mutate(() => { addCat(S); if (nowDue) month(k).expenses.unshift(inst); tplAdd('expenses', tpl, shiftK(k, 1)); }, false);
+  else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); });
   if (!dest) return;
   const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: num(t.amount), date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, deco);
   const iinst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'En attente', isFixed: true, tmplId: dtid, xfer: { id: xid, kind: 'acc', acc: src, accName: sn, rid } }, deco, isShared(dest) ? { by: currentUser.email } : {});

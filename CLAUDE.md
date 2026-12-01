@@ -1,7 +1,9 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 déc. · v39`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`2 déc. · v40`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v40** (`app17.js` à `app20.js`) : dépenses fréquentes (libellé seul) et recherche sur tous les mois ; charges non mensuelles (`every`, `anchor` sur les modèles) ; voyages (`S.trips`, `e.trip`, `e.tripFor` : branche « Voyages » dans Budgets, jamais dans la fiche d'un mouvement) ; comparaisons, bilan, prévision, charges récurrentes au mois, catégories personnalisées (`S.catStyle`), montants masqués ; Épargne refaite (placements `U.savAcc[]` avec `bank, access, notice, until, opened, cap, tax, note`, regroupés par banque) ; historique : fin de mois = solde réel saisi au 1er du mois suivant (`hRows().src`, `gap`). La dernière monnaie choisie est reprise (`localStorage.lastCur`). Pas de calculatrice, pas de « Coller un paiement », pas de « jusqu'à la paie » (refusés par Martin). Tests `t40`–`t46` (`tests/lib.js`). Règles Firestore inchangées.
+> ⚠ Une v39 encore ouverte ignore `every` et recréerait une charge non mensuelle chaque mois : tous les appareils doivent être en v40.
 
 ---
 

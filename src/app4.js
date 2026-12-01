@@ -8,6 +8,11 @@ document.addEventListener('click', ev => {
   if (b.dataset.view) { if (b.dataset.pt) UI.pt = b.dataset.pt; return go(b.dataset.view); }
   const a = b.dataset.a, k = ck(), m = month(k), t = b.dataset.t, id = b.dataset.id;
   switch (a) {
+    case 'discret': return setDiscreet(!document.body.classList.contains('discret'));
+    case 'cat-edit': return categoryDialog(+b.dataset.i);
+    case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);
+    case 'q-scope': UI.qAll = b.dataset.v === 'all'; return render();
+    case 'g-open': { cur = keyDate(b.dataset.k); render(); return openPanel(t, id); }
     case 'prev': case 'next': cur.setMonth(cur.getMonth() + (a === 'next' ? 1 : -1)); UI.calDay = null; UI.showPaid = false; return render();
     case 'today': cur = keyDate(nowK()); UI.calDay = null; return render();
     case 'new': return openPanel('expenses');
@@ -144,7 +149,9 @@ document.addEventListener('change', ev => {
   if (el.dataset.rvis) { const id = el.dataset.rvis; U.recvHide = (U.recvHide || []).filter(x => x !== id); if (!el.checked) { if (id === recvAccount()) { toast('C\'est ton compte par défaut : il reste proposé'); return render(); } U.recvHide.push(id); } saveUser(); return render(); }
   if (el.dataset.alon) { const id = el.dataset.alon, on = el.checked; return mutate(() => { const a = AL().custom.find(x => x.id === id); if (a) a.on = on; }, on ? 'Alerte activée' : 'Alerte coupée'); }
   if (el.dataset.al) { const f = el.dataset.al, v = parseFloat(el.value) || 0; return mutate(() => { AL()[f] = v; }, 'Seuil d\'alerte enregistré'); }
+  if (el.dataset.pevery && P) { P.every = +el.value; return; }
   const tr = el.closest('[data-tpl]'), f = el.dataset.f;
+  if (tr && (f === 'every' || f === 'anchor')) { const t0 = S.templates.expenses.find(y => y.tmplId === tr.dataset.id), n = f === 'every' ? +el.value : t0.every, an = f === 'anchor' ? el.value : t0.anchor; return setTimeout(() => setFrequency(tr.dataset.id, n, an), 0); }
   if (tr && f) {
     let v = el.value; if (f === 'amount') v = Math.max(0, parseAmt(v)); if (f === 'date') v = day(v); if (f === 'site') v = cleanSite(v);
     const ty = tr.dataset.tpl, x = S.templates[ty].find(y => y.tmplId === tr.dataset.id);

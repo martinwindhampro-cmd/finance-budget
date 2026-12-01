@@ -34,6 +34,12 @@ function accMenu(btn) {
 }
 document.addEventListener('click', e => { const m = $('accmenu'); if (m && !e.target.closest('#accmenu,[data-a=accmenu]')) m.remove(); }, true);
 
+// Détail du total : comptes courants, comptes d'épargne, et placements saisis à la main (non inclus dans le total)
+function compteSplit(ids) {
+  const cour = sum(ids.filter(id => !isSavAcc(id)), id => num(ACC[id].summary?.current)), epa = sum(ids.filter(id => isSavAcc(id)), id => num(ACC[id].summary?.current)), plc = sum(accs(), a => aBal(a));
+  if (!ids.some(id => isSavAcc(id)) && !plc) return '';
+  return `<span class="s">Dont comptes courants <b class="num">${eur(cour)}</b>${ids.some(id => isSavAcc(id)) ? ` · comptes d’épargne <b class="num">${eur(epa)}</b>` : ''}${plc ? ` · <i>en plus : placements (Épargne) <b class="num">${eur(plc)}</b></i>` : ''}</span>`;
+}
 function vComptes() {
   const V = $('v-comptes'), ids = accIds.filter(id => ACC[id]);
   const tot = sum(ids, id => num(ACC[id].summary?.current)), est = sum(ids, id => num(ACC[id].summary?.est));
@@ -41,7 +47,7 @@ function vComptes() {
   <section class="hero" style="flex:none;background:#151A2D">
     <div class="deco"><i style="right:-60px;top:-90px;width:260px;height:260px;background:#2B3150;opacity:.7"></i></div>
     <div style="display:flex;flex-direction:column;gap:6px"><span class="t">Solde total · ${ids.length} compte${ids.length > 1 ? 's' : ''} ${tip('solde total', 'Solde total', 'Somme des soldes actuels de tous tes comptes, y compris les comptes partagés (montant total du compte, pas ta part).' + eq(ids.map(id => [esc(ACC[id].name), ACC[id].summary ? eur(ACC[id].summary.current) : '—']), ['= Total', eur(tot)]), 'dn rt')}</span>
-      <span class="v num">${eur(tot)}</span><span class="s">Fin de mois estimée, tous comptes : <b class="num">${eur(est)}</b></span></div>
+      <span class="v num">${eur(tot)}</span><span class="s">Fin de mois estimée, tous comptes : <b class="num">${eur(est)}</b></span>${compteSplit(ids)}</div>
   </section>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px">
     ${ids.map(id => { const a = ACC[id], sm = a.summary, mem = membersOf(id);

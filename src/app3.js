@@ -46,9 +46,6 @@ function vEpargne() {
   const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
     return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
       <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  const saRows = A.map(a => { const [col, ic] = AT[a.type] || AT.Autre, lk = aLast(a);
-    return `<div class="srow2"><button class="rowb" data-a="sav-acc" data-id="${a.id}"><span class="ico" style="--c:${col}">${svg(ic)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.type !== a.name ? a.type : '', num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' %' : '', lk ? 'màj ' + mshort(lk) : ''].filter(Boolean).join(' · '))}</span></span><b class="num">${eur(aBal(a))}</b></button></div>`; }).join('');
-
   V.innerHTML = `
   <section class="hero sav savhero" aria-label="Épargne totale">
     <div class="deco"><i style="right:-50px;top:-70px;width:220px;height:220px;background:var(--sav-2);opacity:.6"></i></div>
@@ -69,16 +66,17 @@ function vEpargne() {
     </div>
   </section>
 
-  <div class="savgrid">
-    <section class="card scard" aria-label="Comptes Épargne">
-      <div class="ch"><h2>Comptes Épargne ${tip('comptes épargne', 'Comptes Épargne', 'Les comptes du sélecteur dont le type est « Épargne », partagés ou non. Leur solde suit les versements et retraits saisis dedans. « Compté / Ignoré » : choisis ceux qui entrent dans ton épargne totale (utile pour un compte joint).', 'rt')}</h2><button class="btn sm" data-a="acc-new-sav">${svg('plus', 16)} Ajouter</button></div>
-      ${sbRows || '<p class="empty">Un compte bancaire d\'épargne (Livret chez ta banque, compte joint épargne…) dont tu saisis les versements.</p>'}
-      ${SB.length ? `<div class="sfoot"><span>Total compté</span><b class="num">${eur(bankInc)}</b></div>` : ''}
-    </section>
-    <section class="card scard" aria-label="Comptes d'épargne simples">
-      <div class="ch"><h2>Comptes d'épargne simples ${tip('comptes simples', 'Comptes simples', 'Un solde que tu mets à jour toi-même de temps en temps (Livret A, PEA, assurance-vie…). Personnels, visibles par toi seul.', 'rt')}</h2><button class="btn sm" data-a="sav-new">${svg('plus', 16)} Ajouter</button></div>
-      ${saRows || '<p class="empty">Livret A, PEA, assurance-vie… : tu indiques juste le solde de temps en temps.</p>'}
+  ${savStripHTML(A, bankInc)}
+  <div class="savgrid sp">
+    <section class="card scard" aria-label="Mes placements d'épargne">
+      <div class="ch"><h2>Mes placements ${tip('mes placements', 'Mes placements', 'Un solde que tu mets à jour toi-même de temps en temps (Livret A, PEL, PEA, assurance-vie…), avec sa banque et ses conditions. Personnels, visibles par toi seul.', 'rt')}</h2><button class="btn sm" data-a="sav-new">${svg('plus', 16)} Ajouter</button></div>
+      ${savPlacementsHTML(A)}
       ${A.length ? `<div class="sfoot"><button class="lnk" data-a="sav-bal">Mettre à jour mes soldes</button><b class="num">${eur(simple)}</b></div>` : ''}
+    </section>
+    <section class="card scard" aria-label="Comptes Épargne">
+      <div class="ch"><h2>Comptes bancaires d’épargne ${tip('comptes épargne', 'Comptes bancaires d’épargne', 'Les comptes du sélecteur dont le type est « Épargne », partagés ou non. Leur solde suit les versements et retraits saisis dedans. « Compté / Ignoré » : choisis ceux qui entrent dans ton épargne totale (utile pour un compte joint).', 'rt')}</h2><button class="btn sm" data-a="acc-new-sav">${svg('plus', 16)} Ajouter</button></div>
+      ${sbRows || '<p class="empty">Un vrai compte d’épargne (livret, compte joint épargne…) dont tu saisis les versements : il apparaît ici avec sa banque et compte dans ton épargne totale.</p>'}
+      ${SB.length ? `<div class="sfoot"><span>Total compté</span><b class="num">${eur(bankInc)}</b></div>` : ''}
     </section>
   </div>
 
@@ -137,8 +135,20 @@ function hRows() {
   let ks = Object.keys(S.months).sort().filter(k => k <= nk && !(k < nk && isDraft(S.months[k])));
   if (UI.hp > 0) ks = ks.slice(-UI.hp);
   if (UI.hp < 0) ks = ks.filter(k => +k.slice(0, 4) === UI.hy);
-  return ks.map(k => { const m = S.months[k], c = calc(m, k);
-    return { k, m, inc: c.incAll, out: c.outMine, sav: c.saving, net: c.incAll - c.outMine, tx: c.incAll > 0 ? (c.incAll - c.outMine) / c.incAll * 100 : null, start: c.init, end: c.est, cur: k === nk }; });
+  return ks.map(k => { const m = S.months[k], c = calc(m, k), cur = k === nk;
+    // Fin d'un mois passé = ce avec quoi le mois suivant démarre : le solde réel que tu y as saisi, sinon le calcul de la chaîne.
+    // (avant : toujours le calcul, qui pouvait contredire le solde réel saisi au 1er du mois suivant)
+    const k1 = shiftK(k, 1), nx = S.months[k1], real = !cur && !!nx && nx.bankBalance != null;
+    const end = cur ? c.est : chainBalance(k1), gap = real ? end - c.est : 0;
+    return { k, m, inc: c.incAll, out: c.outMine, sav: c.saving, net: c.incAll - c.outMine, tx: c.incAll > 0 ? (c.incAll - c.outMine) / c.incAll * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
+}
+// Petit repère sous « Solde fin » : réel (✓), calculé (≈), estimé (mois en cours) et écart avec les opérations saisies
+const endMark = r => r.src === 'real' ? ` <small class="note" title="Solde réel saisi au 1er du mois suivant">✓</small>${r.gap ? `<br><small class="note num" style="color:${r.gap > 0 ? 'var(--ok)' : 'var(--bad)'}">écart ${r.gap > 0 ? '+' : '−'}${eur0(Math.abs(r.gap))}</small>` : ''}` : ` <small class="note" title="${r.src === 'est' ? 'Estimation : le mois n’est pas fini' : 'Calculé d’après tes opérations'}">≈</small>`;
+function missingMonths(R) {
+  if (R.length < 2) return [];
+  const a = R[0].k, b = R[R.length - 1].k, out = [];
+  for (let k = shiftK(a, 1); k < b; k = shiftK(k, 1)) if (!S.months[k] || isDraft(S.months[k])) out.push(k);
+  return out;
 }
 function vHistorique() {
   const V = $('v-historique'), R = hRows();
@@ -163,17 +173,19 @@ function vHistorique() {
     <div class="kp"><span>Dépenses moyennes</span><b>${eur0(O / n)}</b><small>${cmp || 'par mois · ' + eur0(O) + ' au total'}</small></div>
     <div class="kp"><span>Taux d'épargne ${tip("taux d'épargne", "Taux d'épargne", "Part des recettes qui n'a pas été dépensée sur la période." + eq([['Recettes', eur0(I)], ['− Dépenses', eur0(O)]], ['= Non dépensé', eur0(I - O)], `${eur0(I - O)} ÷ ${eur0(I)} = ${tx.toFixed(1).replace('.', ',')} %`))}</span><b style="color:${tx >= 0 ? 'var(--ok)' : 'var(--bad)'}">${tx.toFixed(1).replace('.', ',')} %</b><small>sur ${n} mois</small></div>
     <div class="kp"><span>Mois le plus lourd</span><b>${MN[+worst.k.slice(5) - 1]}</b><small class="num">${eur0(worst.out)} dépensés</small></div>
-    <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
+    <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
   </div>
+  <div class="grid2 insights">${compareHTML()}${forecastHTML()}</div>
   <section class="card"><div class="ch"><h2>Recettes et dépenses</h2></div><div class="cvh"><canvas id="c-hist"></canvas></div></section>
   <div class="grid2">
     <section class="card big" style="padding:12px 14px"><div class="tw"><table><thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Épargné</th><th>Solde fin</th></tr></thead><tbody>
-      ${R.slice().reverse().map(r => `<tr class="go" data-a="gom" data-v="${r.k}" tabindex="0"><td><b>${mlab(r.k)}</b>${r.cur ? ' <small class="note">en cours</small>' : ''}</td><td style="color:var(--ok)">${eur0(r.inc)}</td><td>${eur0(r.out)}</td><td>${r.tx == null ? '—' : Math.round(r.tx) + ' %'}</td><td>${eur0(r.end)}</td></tr>`).join('')}
-    </tbody></table></div><p class="note" style="padding:8px 12px">Clique sur un mois pour l'ouvrir.</p></section>
+      ${R.slice().reverse().map(r => `<tr class="go" data-a="gom" data-v="${r.k}" tabindex="0"><td><b>${mlab(r.k)}</b>${r.cur ? ' <small class="note">en cours</small>' : ''}</td><td style="color:var(--ok)">${eur0(r.inc)}</td><td>${eur0(r.out)}</td><td>${r.tx == null ? '—' : Math.round(r.tx) + ' %'}</td><td>${eur0(r.end)}${endMark(r)}</td></tr>`).join('')}
+    </tbody></table></div><p class="note" style="padding:8px 12px">Clique sur un mois pour l'ouvrir.${R.some(r => r.src === 'real') ? ' <b>✓</b> = solde réel que tu as saisi au 1er du mois suivant ; l’écart est l’argent que tes opérations n’expliquent pas.' : ''} <b>≈</b> = calculé d'après tes opérations.</p>${missingMonths(R).length ? `<p class="note" style="padding:0 12px 10px;color:var(--warn,#B45309)">⚠ Aucun mois saisi pour ${missingMonths(R).map(k => mlab(k).toLowerCase()).join(', ')} : le solde calculé saute ces mois (saisis le solde réel pour recaler).</p>` : ''}</section>
     <section class="card small" style="display:flex;flex-direction:column;gap:12px"><h2>Où part l'argent</h2>
       ${cl.map(([c, v]) => `<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(c)}</span><span class="num"><b>${eur0(v)}</b> <span class="note">· ${eur0(v / n)}/mois</span></span></div><div class="bar"><i style="width:${v / T * 100}%;--c:${catInfo(c).col}"></i></div></div>`).join('') || '<p class="empty">Aucune dépense.</p>'}
     </section>
   </div>`;
+  $('v-historique').insertAdjacentHTML('beforeend', yearHTML());
   chart('c-hist', { type: 'bar', data: { labels: R.map(r => mshort(r.k)), datasets: [
     { type: 'line', label: 'Solde fin de mois', data: R.map(r => Math.round(r.end)), borderColor: '#4338CA', backgroundColor: '#4338CA', tension: .3, borderWidth: 2.5, pointRadius: 3, order: 0 },
     { label: 'Recettes', data: R.map(r => r.inc), backgroundColor: '#10B981', borderRadius: 6, order: 1 },
@@ -183,7 +195,7 @@ function vHistorique() {
 function goMonth(k) { cur = keyDate(k); go('mouvements'); }
 function exportCSV() {
   const R = hRows(), f = v => String(Math.round(v * 100) / 100).replace('.', ',');
-  const L = [['Mois','Recettes','Dépenses','Flux net',"Taux d'épargne %",'Épargne prévue','Solde début','Solde fin'], ...R.map(r => [r.k, f(r.inc), f(r.out), f(r.net), r.tx == null ? '' : f(r.tx), f(r.sav), f(r.start), f(r.end)])];
+  const L = [['Mois','Recettes','Dépenses','Flux net',"Taux d'épargne %",'Épargne prévue','Solde début','Solde fin','Solde fin : origine','Écart avec les opérations'], ...R.map(r => [r.k, f(r.inc), f(r.out), f(r.net), r.tx == null ? '' : f(r.tx), f(r.sav), f(r.start), f(r.end), r.src === 'real' ? 'réel' : r.src === 'est' ? 'estimé' : 'calculé', r.gap ? f(r.gap) : ''])];
   download('historique_budget_' + new Date().toISOString().slice(0, 10) + '.csv', '﻿' + L.map(x => x.join(';')).join('\n'), 'text/csv;charset=utf-8');
   toast('CSV exporté (' + R.length + ' mois)');
 }
@@ -204,7 +216,7 @@ function vParametres() {
     compte: () => `<div class="grid2">
     ${accountSettingsHTML()}
   <section class="card" style="flex:1 1 300px;align-self:flex-start;display:flex;flex-direction:column;gap:12px"><h2>Catégories</h2>
-    <div class="chips">${S.categories.map((c, i) => `<span class="chip cat on" style="--c:${catInfo(c).col}"><i></i>${esc(c)}<button class="x" style="width:24px;height:24px" data-a="delcat" data-i="${i}" aria-label="Supprimer ${esc(c)}">${svg('x', 14)}</button></span>`).join('')}</div>
+    <div class="chips">${S.categories.map((c, i) => `<span class="chip cat on" style="--c:${catInfo(c).col}"><i></i><button class="lnk catname" data-a="cat-edit" data-i="${i}" aria-label="Modifier ${esc(c)}">${esc(c)}</button><button class="x" style="width:24px;height:24px" data-a="delcat" data-i="${i}" aria-label="Supprimer ${esc(c)}">${svg('x', 14)}</button></span>`).join('')}</div>
     <div style="display:flex;gap:8px;max-width:420px"><input class="in" id="newcat" placeholder="Nouvelle catégorie…" aria-label="Nouvelle catégorie"><button class="btn p" data-a="addcat">Ajouter</button></div>
   </section>
   </div>`,
@@ -214,8 +226,8 @@ function vParametres() {
     ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
     </tbody></table></div></section>
   <section class="card"><div class="ch"><h2>Charges fixes</h2><button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></div>
-    <div class="tw"><table class="tpl" style="min-width:760px"><thead><tr><th>Jour</th><th></th><th>Libellé</th><th>Catégorie</th><th>Montant</th><th>Partage</th><th>Site web (logo)</th><th></th></tr></thead><tbody>
-    ${T.expenses.map(t => `<tr data-tpl="expenses" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td>${ico(t, 'expenses', 'sm')}</td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}${shfixTag(t.tmplId)}</td><td><select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select></td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td><button class="half ${t.isDivided ? 'on' : ''}" data-a="thalf" title="Ne compter que ma moitié" aria-pressed="${!!t.isDivided}">½</button>${isSavAcc() ? '' : `<button class="half" data-a="tshare" title="Partager avec une personne connectée" aria-label="Partager ${esc(t.name)} avec une personne">👥</button>`}</td><td><input data-f="site" value="${esc(t.site || '')}" placeholder="ex. monfournisseur.fr" aria-label="Site web pour le logo"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune charge fixe.</td></tr>'}
+    <div class="tw"><table class="tpl" style="min-width:760px"><thead><tr><th>Jour</th><th></th><th>Libellé</th><th>Catégorie</th><th>Montant</th><th>Fréquence</th><th>Partage</th><th>Site web (logo)</th><th></th></tr></thead><tbody>
+    ${T.expenses.map(t => `<tr data-tpl="expenses" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td>${ico(t, 'expenses', 'sm')}</td>${freqCellHTML(t)}<td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}${shfixTag(t.tmplId)}</td><td><select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select></td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td><button class="half ${t.isDivided ? 'on' : ''}" data-a="thalf" title="Ne compter que ma moitié" aria-pressed="${!!t.isDivided}">½</button>${isSavAcc() ? '' : `<button class="half" data-a="tshare" title="Partager avec une personne connectée" aria-label="Partager ${esc(t.name)} avec une personne">👥</button>`}</td><td><input data-f="site" value="${esc(t.site || '')}" placeholder="ex. monfournisseur.fr" aria-label="Site web pour le logo"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune charge fixe.</td></tr>'}
     </tbody></table></div></section>
   <section class="card"><div class="ch"><h2>Budgets mensuels</h2><button class="btn sm" data-a="tadd" data-t="budgets">${svg('plus', 16)} Budget</button></div>
     <div class="tw"><table class="tpl"><thead><tr><th>Catégorie</th><th>Montant</th><th></th></tr></thead><tbody>
@@ -292,6 +304,7 @@ function openPanel(type, id, opt = {}) {
   if (!x && isSavAcc() && !opt.keepType) { P.type = type = 'incomes'; P.d.status = opt.repeat ? 'En attente' : 'Reçu'; }
   let lc = 'EUR'; try { lc = localStorage.getItem('lastCur') || 'EUR'; } catch (e) {}
   P.cur = x ? (x.fx?.cur || 'EUR') : (isSavAcc() ? 'EUR' : lc); if (x?.fx) P.d.amount = x.fx.amt;
+  P.trip = x?.trip || null; P.tripFor = x?.tripFor || null;
   P.d.amount = fmtIn(P.d.amount);
   paintPanel(); if (P.cur !== 'EUR' || !FX) fxLoad().then(fxPaint);
   $('scrim').classList.add('on'); $('panel').classList.add('on'); $('panel').setAttribute('aria-hidden', 'false');
@@ -314,6 +327,7 @@ function paintPanel() {
     ${P.isNew ? typeSeg() : ''}
     ${d.xfer ? `<div class="fixinfo" style="background:color-mix(in srgb,#0EA5E9 14%,var(--card));color:var(--ink)"><b>${svg('swap', 16)} ${esc(xferLabel(d, P.type))}</b><span style="font-size:12px">${d.xfer.kind === 'acc' && d.xfer.id ? 'Montant, date et suppression sont répercutés sur l\'autre compte.' : d.xfer.kind === 'person' && P.type === 'expenses' ? (xfStatus(d.xfer.id) === 'received' ? 'Déjà reçu : une modification ne change que ton côté.' : 'Pas encore reçu : tes modifications lui seront transmises.') : d.xfer.kind === 'person' ? 'Reçu de ' + esc(d.xfer.from || '') : ''}</span>${d.xfer.kind === 'person' && P.type === 'incomes' && !P.isNew && accIds.filter(id => id !== active && ACC[id]).length ? `<span style="font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">Déplacer vers ${accIds.filter(id => id !== active && ACC[id]).map(id => `<button class="chip" data-p="xmove" data-v="${id}">${accBadge(ACC[id], 14)} ${esc(ACC[id].name)}</button>`).join('')}</span>` : ''}</div>` : ''}
     <label class="amt"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>${P.cur && P.cur !== 'EUR' ? esc(P.cur) : '€'}</span></label>
+    ${quickHTML()}
     ${fxSelectHTML()}
     ${ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : ''}
     ${ex && !d.xfer ? compPanelHTML() : ''}
@@ -329,10 +343,10 @@ function paintPanel() {
       <label class="fl">Jour du mois<input class="in" id="pn-d" type="number" min="1" max="31" inputmode="numeric" value="${esc(d.date)}" data-pf="date" placeholder="sans date"></label>
       <div class="fl">Statut<button class="tog${paid ? ' ok' : ''}" data-p="status">${paid ? '✓ ' + (ex ? 'Payé' : 'Reçu') : (ex ? '○ À payer' : '○ En attente')}</button></div>
     </div>
-    ${fixed ? `<div class="fixinfo"><b>Élément récurrent (chaque mois)</b>
+    ${fixed ? `<div class="fixinfo"><b>Élément récurrent (${freqLabel(S.templates[P.type].find(t => t.tmplId === d.tmplId)?.every).toLowerCase()})</b>
         <label class="chk" style="min-height:0;color:inherit"><input type="checkbox" data-p="future" ${P.future ? 'checked' : ''}>Appliquer aussi aux mois suivants</label>
         <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">👥 Partager cette charge fixe avec une personne${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
-      : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>`}
+      : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>${P.repeat && ex ? `<label class="fl">Fréquence<select class="in" id="pn-every" data-pevery="1">${freqOptions(P.every)}</select></label>` : ''}`}
   </div>
   <div class="pfoot">
     <button class="btn p" style="flex:1" data-p="save">Enregistrer</button>
@@ -340,6 +354,7 @@ function paintPanel() {
   </div>`;
 }
 function panelClick(b) {
+  if (quickAction(b)) return;
   const a = b.dataset.p, d = P.d;
   switch (a) {
     case 'close': return closePanel();
@@ -356,7 +371,7 @@ function panelClick(b) {
     case 'icon': P.icon = b.dataset.v; break;
     case 'pickimg': return $('imgfile').click();
     case 'status': d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
-    case 'repeat': P.repeat = b.checked; return;
+    case 'repeat': P.repeat = b.checked; break;
     case 'future': P.future = b.checked; return;
     case 'save': return P.type === 'xfer' ? saveXfer() : savePanel();
     case 'spaid': d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
@@ -380,9 +395,9 @@ function savePanel() {
   const d = P.d, t = P.type, cur = P.cur || 'EUR', raw = parseAmt(d.amount);
   if (!(raw > 0)) { $('pn-a').focus(); return toast('Saisis un montant'); }
   const fr = fxRate(cur); if (!fr) return toast('Taux de change indisponible : vérifie ta connexion');
-  if (P.isNew && !isSavAcc()) try { localStorage.setItem('lastCur', cur); } catch (e) {}
+  if (!isSavAcc()) try { localStorage.setItem('lastCur', cur); } catch (e) {}
   const amt = cur === 'EUR' ? raw : Math.round(raw / fr * 100) / 100, fx = cur === 'EUR' ? null : { cur, amt: Math.round(raw * 100) / 100, rate: Math.round(1 / fr * 1e6) / 1e6, date: FX.date };
-  const k = ck(), isNew = P.isNew, id = P.id, repeat = P.repeat, future = P.future, icon = P.icon, xf = d.xfer, cmo = t === 'expenses' && !isSavAcc() && !d.xfer ? { mode: P.cm || 'none', comp: P.comp, part: d.cmPart, who: d.cmWho, name: d.cmName } : null; let saved = null;
+  const k = ck(), isNew = P.isNew, id = P.id, repeat = P.repeat, every = t === 'expenses' ? +P.every || 1 : 1, trip = P.trip, tripFor = P.tripFor, future = P.future, icon = P.icon, xf = d.xfer, cmo = t === 'expenses' && !isSavAcc() && !d.xfer ? { mode: P.cm || 'none', comp: P.comp, part: d.cmPart, who: d.cmWho, name: d.cmName } : null; let saved = null;
   if (xf && !isNew) setTimeout(() => xferPropagate(xf, { amount: Math.round(amt * 100) / 100, date: day(d.date), label: d.name.trim(), paid: isPaid(d, t) }), 0);
   const x0 = !isNew && month(k)[t].find(e => e.id === id), tp0 = x0?.isFixed && future && x0.xfer && S.templates[t].find(z => z.tmplId === x0.tmplId), old = tp0 && { name: tp0.name, amount: tp0.amount };
   if (tp0) setTimeout(() => xferTplSync(t, tp0, 'upd', old), 0);
@@ -401,8 +416,9 @@ function savePanel() {
         if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); }
       }
     }
-    if (!x.isFixed && repeat) { const tp = tplFrom(t, x); x.isFixed = true; x.tmplId = tp.tmplId; tplAdd(t, tp, shiftK(k, 1)); }
+    if (!x.isFixed && repeat) { const tp = tplFrom(t, x); if (every > 1) { tp.every = every; tp.anchor = k; } x.isFixed = true; x.tmplId = tp.tmplId; tplAdd(t, tp, shiftK(k, 1)); }
     if (cmo && cmo.mode !== 'none') x.isDivided = false; saved = x;
+    tripApply(x, t, trip, tripFor);
   }, (isNew ? (isSavAcc() ? (t === 'incomes' ? 'Versement : ' : 'Retrait : ') : t === 'incomes' ? 'Recette ajoutée : ' : 'Dépense ajoutée : ') : 'Modifié : ') + (d.name.trim() || (t === 'incomes' ? 'Recette' : d.cat)) + ' · ' + eur(t === 'expenses' && d.isDivided ? amt / 2 : amt));
   if (saved && cmo && isNew && (P.cmT || cmo.mode !== 'none')) cmRemember(saved.cat, cmo);
   if (saved && cmo && (cmo.mode !== 'none' || saved.cpdebt || saved.newdebt || saved.share != null)) { const sv = { id: saved.id, prev: { cpdebt: saved.cpdebt, cpid: saved.cpid, newdebt: saved.newdebt } }; setTimeout(() => compPanelSave(sv.id, k, cmo, sv.prev), 0); }
@@ -475,17 +491,7 @@ function budgetDialog(id, cat) {
       if (x.tmplId && S.templates.budgets.some(t => t.tmplId === x.tmplId) && confirm('Supprimer aussi ce budget des mois suivants ?')) tplDel('budgets', x.tmplId, k);
       else mm.budgets = mm.budgets.filter(y => y.id !== id); }, 'Budget supprimé') : null });
 }
-function accountDialog(id) {
-  const a = id ? accs().find(x => x.id === id) : null;
-  formDialog({ title: a ? a.name : 'Nouveau compte d\'épargne',
-    fields: [{ id: 'name', label: 'Nom', value: a ? a.name : '', ph: 'ex. Livret A' }, { id: 'type', label: 'Type', type: 'select', options: Object.keys(AT), value: a ? a.type : 'Livret A' },
-      { id: 'bal', label: 'Solde actuel', type: 'num', value: a ? aBal(a) : '' }, { id: 'rate', label: 'Taux annuel (%)', type: 'num', value: a ? a.rate : '', hint: 'Sert à estimer les intérêts et le rendement moyen.' }],
-    onSave: v => userMut(() => {
-      const x = a ? accs().find(y => y.id === id) : (accs().push({ id: uid(), hist: {} }), accs()[accs().length - 1]);
-      x.name = v.name || v.type; x.type = v.type; x.rate = num(v.rate); x.hist = x.hist || {}; x.hist[nowK()] = num(v.bal);
-    }, a ? 'Compte mis à jour' : 'Compte ajouté'),
-    onDelete: a ? () => { if (confirm('Supprimer ce compte et son historique ?')) userMut(() => { U.savAcc = accs().filter(x => x.id !== id); }, 'Compte supprimé'); } : null });
-}
+function accountDialog(id) { return savProductDialog(id); }
 function balancesDialog() {
   const A = accs();
   formDialog({ title: 'Mes soldes · ' + mlab(nowK()), intro: 'Saisis le solde actuel de chaque compte. L\'historique mois par mois est conservé.',

@@ -44,10 +44,14 @@ async function build(S){
     S.loans=[{id:'l1',name:'Auto',kind:'auto',bank:'CA',amount:5000,rate:3,months:24,start:'2026-01',day:5,ins:0,site:'credit-agricole.fr',fixed:true}];
     S.alerts={thr:100,pct:80,custom:[{id:'a1',t:'rem',day:1,text:'Rappel',on:true},{id:'a2',t:'inc',day:1,name:'Prime',on:true},{id:'a3',t:'cat',cat:'Alimentation',amt:1,on:true}]};
     S.cmDef={Alimentation:{mode:'new',who:'txt',name:'Paul'}};
+    S.catStyle={Alimentation:{col:'#0F766E',ic:'heart'}};
+    S.templates.expenses.push({tmplId:'tan',name:'Assurance an',amount:240,date:'2',cat:'Assurance',every:12,anchor:'${k}'});
+    S.trips=[{id:'tr1x',name:'Roumanie',from:'${today}',to:'${today}',cur:'RON',budget:100,self:'p1',people:[{id:'p1',name:'Marion'},{id:'p2',name:'Ana'}],ext:[{id:'x1',date:'${today}',label:'Hôtel',amount:60,by:'p2',cat:'Loisirs',fx:{cur:'RON',amt:300,rate:0.2,date:'${today}'}}]}];
+    month('${k}').expenses.push({id:'etrip',name:'Dîner voyage',amount:20,date:'1',status:'Payé',cat:'Loisirs',isFixed:false,isDivided:false,trip:'tr1x',tripFor:['p1']});
   },false)`); await wait(1800);
   await B.eval(`stmCol('${joint}').doc('${k}-01_${today}').set({from:'${k}-01',to:'${today}',n:2,bal:{date:'${today}',amt:12000},running:false,name:'releve.csv',src:'csv',at:Date.now(),by:'uA',byEmail:'robin@test.fr',lines:JSON.stringify([{d:'${k}-02',a:-5000,l:'CB LECLERC'},{d:'${k}-03',a:-1234,l:'PRLV INCONNU'}])})`);
   await A.eval(`accDoc('${joint}').collection('activity').add({by:'uA',byEmail:'robin@test.fr',text:'a ajouté une dépense',at:Date.now()+5,month:'${k}'})`);
-  B.eval("U.goals=[{id:'g1',name:'Japon',target:2000,saved:100,date:'2027-05',emo:'✈️'}];U.savAcc=[{id:'s1',name:'PEA',type:'PEA',hist:{}}];saveUser()"); await wait(900);
+  B.eval("U.goals=[{id:'g1',name:'Japon',target:2000,saved:100,date:'2027-05',emo:'✈️'}];U.savAcc=[{id:'s1',name:'PEA',type:'PEA',bank:'Boursorama',note:'n',access:'bloque',until:'2028-01',opened:'2022-01',tax:'pea',cap:150000,rate:2,hist:{[nowK()]:1000}}];saveUser()"); await wait(900);
   await A.eval(`createDebt({id:'dsh',name:'Week-end',amount:60,payments:[],emo:'🏖️',at:Date.now(),lender:{kind:'acc',acc:'${perso}',accName:'Compte principal'},borrower:{kind:'user',uid:'uB',email:'marion@test.fr'}})`); await wait(700);
   const raw=S.store.get('pdebts/dsh');
   S.store.set('pdebts/dsh',Object.assign({},raw,{payments:[{id:'pp',amount:5,date:today,label:'virement',by:'uA'},{id:'pc',comp:1,tot:20,part:10,half:true,side:'L',amount:10,label:'Resto',cat:'Loisirs',date:today,k,payer:'Robin',by:'uA',v:1,lines:{},ed:{by:'uA',at:1}},{id:'pw',amount:7,date:today,label:'remb',by:'uA',pend:1,at:1,toAcc:bperso}],reqs:[{id:'rq',by:'uA',at:1,status:'pending',done:{},type:'debt',mode:'all'}],remind:{type:'deadline',date:'2020-01-01',before:3}}));
@@ -63,8 +67,8 @@ function shared_clear(S){ S.listeners.clear(); }
 
 // ---------- Empoisonnement ----------
 const P=key=>`"'><img src=x data-pwn="${key}">`;
-const FREE=new Set(['name','label','text','accName','toAccName','bank','site','emo','who','note','cat','l','payer','running','src','fromEmail','byEmail','categories','type','month']);
-const TECH=new Set(['id','color','date','day','tmplId','img','k','n','emo','rate','v','pid','cur','kind','at','toAcc','fromAcc','newdebt','from_','to_','status_','amt','target','saved','months','lastDay','gap']);
+const FREE=new Set(['col','ic','anchor','name','label','text','accName','toAccName','bank','site','emo','who','note','cat','l','payer','running','src','fromEmail','byEmail','categories','type','month']);
+const TECH=new Set(['self','for','trip','tripFor','every','from','to','id','color','date','day','tmplId','img','k','n','emo','rate','v','pid','cur','kind','at','toAcc','fromAcc','newdebt','from_','to_','status_','amt','target','saved','months','lastDay','gap','until','opened','access','tax']);
 function poison(S,keys,{addIds=false,inviteStatus=false}={}){
   const walk=(v,key,path)=>{
     if(Array.isArray(v))return v.map(x=>walk(x,key,path));
@@ -107,7 +111,7 @@ async function visit(S,ids){
   const accounts=w.eval('accIds.slice()');
   for(const acc of accounts){
     safe(`openAccount(${JSON.stringify(acc)})`,'ouverture'); await wait(500);
-    for(const view of ['accueil','mouvements','budgets','epargne','historique','parametres','messages','releves','comptes','tous']){
+    for(const view of ['accueil','mouvements','budgets','epargne','historique','parametres','messages','releves','comptes','tous','voyages']){
       safe(`go('${view}')`,view); await wait(60); scan(view);
       await clickAll('body',view,1); safe(`go('${view}')`,view);
     }
@@ -121,6 +125,11 @@ async function visit(S,ids){
     safe("(()=>{const t=S.templates.expenses[0];t&&shfixDialog(t.tmplId)})()",'partage charge fixe'); closeAll();
     for(const f of ['loanDialog','goalDialog','sharedExpenseDialog','splitDialog']) { safe(`typeof ${f}==='function'&&${f}()`,f); closeAll(); safe(`typeof ${f}==='function'&&${f}((S.loans||[])[0]||(U.goals||[])[0])`,f); closeAll(); }
     safe("(()=>{const g=(U.goals||[])[0];g&&typeof goalAdd==='function'&&goalAdd(g.id)})()",'ajout objectif'); closeAll();
+    safe("UI.trip=null;go('voyages')",'liste voyages'); await wait(40); scan('liste voyages');
+    for(const id of w.eval('(S.trips||[]).map(t=>t.id)')){ safe(`UI.trip=${JSON.stringify(id)};go('voyages')`,'voyage'); await wait(60); await clickAll('#v-voyages','voyage',1);
+      for(const f2 of ['tripDialog','tripExtDialog','tripLinkDialog']){ safe(`${f2}(${JSON.stringify(id)})`,f2); await wait(15); closeAll(); } }
+    for(let i=0;i<w.eval('S.categories.length');i+=3){ safe(`categoryDialog(${i})`,'catégorie'); closeAll(); }
+    safe("UI.q='o';UI.qAll=true;go('mouvements')",'recherche globale'); await wait(40); scan('recherche globale'); safe("UI.q='';UI.qAll=false",'recherche');
     safe("go('releves')",'releves'); await wait(300); scan('releves');
   }
   w.close(); S.listeners.clear();

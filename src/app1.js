@@ -39,7 +39,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
    Les textes libres (noms, libellés) ne sont pas modifiés : ils sont nettoyés à l'affichage avec esc().          */
 const TECH_KEYS = new Set(('id ids tmplId cpid cpdebt newdebt comp xid rid gid split pid acc toAcc fromAcc debt inc exp ik k uid by owner members '
   + 'from to until start color img date day next status kind type mode side via cur t d a n v rate amount amt at updatedAt updatedBy createdAt createdBy answeredAt receivedAt '
-  + 'month key lastDay thr pct every days before email fromEmail toEmail byEmail home recv invite remind auto bal gap todo done calc pay tax cap current est rav tx').split(' '));
+  + 'every anchor trip tripFor for self month key lastDay thr pct every days before email fromEmail toEmail byEmail home recv invite remind auto bal gap todo done calc pay tax cap current est rav tx').split(' '));
 const ID_MAPS = new Set(['emails', 'memberEmails', 'uids', 'toAcc', 'delAsk']);
 const unmark = s => s.replace(/[<>"`]/g, '');
 function safeData(v, key, tech) {
@@ -138,8 +138,8 @@ let cur = new Date(); cur.setDate(1); cur.setHours(0, 0, 0, 0);
 const ck = () => mkey(cur);
 
 // Copie d'un modèle dans un mois
-const inRange = (t, k) => (!t.from || k >= t.from) && (!t.until || k <= t.until);     // modèle limité dans le temps (ex. crédit)
-const instance = (type, t) => ({ ...JSON.parse(JSON.stringify(t, (key, v) => key === 'from' || key === 'until' ? undefined : v)), id: uid(),
+const inRange = (t, k) => (!t.from || k >= t.from) && (!t.until || k <= t.until) && dueIn(t, k);     // modèle limité dans le temps (ex. crédit)
+const instance = (type, t) => ({ ...JSON.parse(JSON.stringify(t, (key, v) => key === 'from' || key === 'until' || key === 'every' || key === 'anchor' ? undefined : v)), id: uid(),
   ...(type === 'expenses' ? { status: 'Prévu', isFixed: true } : type === 'incomes' ? { status: 'En attente', isFixed: true } : {}) });
 
 // Mois affiché. Créé à la volée à partir des modèles ; tant qu'il n'est pas modifié, c'est un « brouillon » non sauvegardé.
@@ -432,6 +432,13 @@ function mergeMonth(b, l, r) {
   ['bankBalance','savingGoal'].forEach(f => o[f] = pick(b[f], l[f], r[f]));
   return o;
 }
+// Deux personnes ajoutent chacune une dépense au même voyage : les deux sont gardées
+function mergeTrips(b = [], l = [], r = []) {
+  return mergeList(b, l, r).map(t => {
+    const bt = b.find(x => x.id === t.id), lt = l.find(x => x.id === t.id), rt = r.find(x => x.id === t.id);
+    return lt && rt ? Object.assign({}, t, { ext: mergeList(bt?.ext, lt.ext, rt.ext) }) : t;
+  });
+}
 function mergeMeta(b, l, r) {
   b = b || {}; const o = Object.assign({}, r);
   const bc = new Set(b.categories || []), lc = l.categories || [];
@@ -440,7 +447,8 @@ function mergeMeta(b, l, r) {
   o.savAcc = mergeList(b.savAcc, l.savAcc, r.savAcc);
   if (b.loans || l.loans || r.loans) o.loans = mergeList(b.loans, l.loans, r.loans);
   if (b.debts || l.debts || r.debts) o.debts = mergeList(b.debts, l.debts, r.debts);
-  ['savings','alerts','goal','sav','cmDef'].forEach(f => { const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
+  if (b.trips || l.trips || r.trips) o.trips = mergeTrips(b.trips, l.trips, r.trips);
+  ['savings','alerts','goal','sav','cmDef','catStyle'].forEach(f => { const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
   return o;
 }
 

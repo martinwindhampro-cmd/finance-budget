@@ -1,6 +1,6 @@
 
 /* ============================== 7. INTERFACE : BRIQUES COMMUNES ============================== */
-const UI = { view: 'accueil', flt: 'all', q: '', hp: 6, hy: new Date().getFullYear(), calDay: null, showPaid: false, svMore: false };
+const UI = { trip: null,  qAll: false,  view: 'accueil', flt: 'all', q: '', hp: 6, hy: new Date().getFullYear(), calDay: null, showPaid: false, svMore: false };
 const charts = {};
 let undoSnap = null;
 
@@ -48,7 +48,8 @@ const CATS = { 'Logement': ['#6366F1','home'], 'Énergie': ['#F59E0B','bolt'], '
   'Banque': ['#64748B','card'], 'Alimentation': ['#10B981','cart'], 'Transport': ['#8B5CF6','bus'], 'Santé': ['#14B8A6','health'],
   'Loisirs': ['#F97316','ticket'], 'Autre': ['#94A3B8','tag'], 'Virement': ['#0EA5E9','swap'] };
 const XPAL = ['#06B6D4','#84CC16','#E11D48','#A855F7','#EAB308','#0891B2','#D946EF','#65A30D'];
-function catInfo(c) {
+function catInfo(c) { return catCustom(c, catBase(c)); }
+function catBase(c) {
   if (CATS[c]) return { col: CATS[c][0], ic: CATS[c][1] };
   let h = 0; for (const ch of String(c)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { col: XPAL[h % XPAL.length], ic: 'tag' };
@@ -154,7 +155,7 @@ function rowHTML(x, type, k, opt = {}) {
 /* ============================== 8. ÉCRANS ============================== */
 const VIEWS = [['accueil','Accueil','home'],['mouvements','Mouvements','list'],['budgets','Budgets','pie'],['epargne','Épargne','leaf'],['historique','Historique','chart'],['parametres','Paramètres','gear']];
 const MONTH_VIEWS = ['accueil','mouvements','budgets'];
-const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires']];
+const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
   UI.view = v;
@@ -170,7 +171,7 @@ function render() {
     renderChrome();
     if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   VIEWS.concat(EXTRA_VIEWS).forEach(([v]) => $('v-' + v).hidden = v !== UI.view);
-    ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves })[UI.view]();
+    ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
   });
 }
 function renderChrome() {
@@ -289,6 +290,7 @@ function vAccueil() {
       ${nextHTML}
     </section>
   </div>
+  ${tripCardHTML()}
   ${alertHTML}
   <div class="grid2">
     <section class="card big" aria-label="Derniers mouvements" style="display:flex;flex-direction:column;gap:2px">
@@ -312,7 +314,7 @@ function groups(m, k, flt, q) {
     if (flt === 'fixed' && !x.isFixed) return false;
     if (flt === 'var' && (x.isFixed || t !== 'expenses')) return false;
     if (flt === 'inc' && t !== 'incomes') return false;
-    if (q && !((x.name || '') + ' ' + (x.cat || '')).toLowerCase().includes(q)) return false;
+    if (q && !matches(x, q)) return false;
     return true;
   });
   const G = new Map(), add = (key, label, ord, it) => { if (!G.has(key)) G.set(key, { key, label, ord, items: [] }); G.get(key).items.push(it); };
@@ -331,8 +333,8 @@ function vMouvements() {
   const cnt = f => groups(m, k, f, '').reduce((s, g) => s + g.items.length, 0);
   const simple = SIMPLE();
   const F = simple ? (isSavAcc() ? [['all', 'Tout'], ['inc', 'Versements'], ['var', 'Retraits']] : [['all', 'Tout'], ['todo', 'À payer'], ['inc', 'Rentrées d\'argent']]) : isSavAcc() ? [['all', 'Tout'], ['inc', 'Versements'], ['var', 'Retraits'], ['fixed', 'Automatiques']] : [['all', 'Tout'], ['todo', 'À payer'], ['fixed', 'Fixes'], ['var', 'Variables'], ['inc', 'Recettes']];
-  const gs = groups(m, k, UI.flt, UI.q.trim().toLowerCase());
-  const list = gs.map(g => `<div class="lbl">${g.label}</div>` + g.items.map(([x, t]) => rowHTML(x, t, k)).join('')).join('')
+  const q0 = UI.q.trim(), gs = groups(m, k, UI.flt, q0);
+  const list = q0 && UI.qAll ? searchAllHTML(q0) : gs.map(g => `<div class="lbl">${g.label}</div>` + g.items.map(([x, t]) => rowHTML(x, t, k)).join('')).join('')
     || `<p class="empty">${UI.q ? 'Aucun résultat pour « ' + esc(UI.q) + ' ».' : 'Aucun mouvement ici. Clique sur « + Ajouter ».'}</p>`;
   const searchFocused = document.activeElement && document.activeElement.id === 'q';
   V.innerHTML = `
@@ -348,6 +350,7 @@ function vMouvements() {
       <div class="chips" role="group" aria-label="Filtrer">${F.map(([f, l]) => `<button class="chip${UI.flt === f ? ' on' : ''}" data-a="flt" data-v="${f}" aria-pressed="${UI.flt === f}">${l} · ${cnt(f)}</button>`).join('')}</div>
       <label class="search">${svg('search', 16, 2.2)}<input type="search" id="q" placeholder="Rechercher" aria-label="Rechercher un mouvement" value="${esc(UI.q)}"></label>
     </div>
+    ${searchScopeHTML()}
     ${list}
   </section>
   </div>`;
@@ -421,5 +424,8 @@ function vBudgets() {
     </div>
   </section>
   ${debtsHTML()}
-  ${loansHTML()}`;
+  ${loansHTML()}
+  ${nonMonthlyHTML()}
+  ${subsHTML()}
+  ${tripCardHTML(true)}`;
 }

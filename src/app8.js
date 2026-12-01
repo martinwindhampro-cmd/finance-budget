@@ -85,6 +85,7 @@ function paintSimplePanel() {
     <div class="dh"><h2 id="pn-title">${P.isNew ? 'Nouvelle ' + W[0].toLowerCase() : 'Modifier'}</h2><button class="ib sm" data-p="close" aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
     ${P.isNew ? `<div class="seg big" role="group" aria-label="Type"><button class="${ex ? 'on' : ''}" data-p="type" data-v="expenses">${sav ? 'Retrait' : 'Dépense'}</button><button class="${!ex ? 'on' : ''}" data-p="type" data-v="incomes">${sav ? 'Versement' : 'Rentrée d\'argent'}</button></div>` : ''}
     <label class="fl">Combien ?<span class="amt" style="margin:0"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>${P.cur && P.cur !== 'EUR' ? esc(P.cur) : '€'}</span></span></label>
+    ${quickHTML()}
     ${fxSelectHTML()}
     <label class="fl">C'est quoi ?<input class="in" id="pn-n" list="pn-dl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses, Essence, Loyer' : 'ex. Salaire, Remboursement'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     <div class="fl">C'est déjà ${W[1]} ?<div class="seg big" role="group"><button class="${paid ? 'on' : ''}" data-p="spaid" data-v="1">Oui, ${W[1]}</button><button class="${!paid ? 'on' : ''}" data-p="spaid" data-v="0">Pas encore</button></div></div>
