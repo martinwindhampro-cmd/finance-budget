@@ -1,0 +1,290 @@
+/* Tests des règles de sécurité sur le VRAI émulateur Firestore (données fictives, aucun accès au projet réel).
+   ⛔ = une attaque qui doit être refusée · ✔ = un usage normal qui doit rester permis.
+   Lancement : voir tests/rules/run.sh */
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
+const firebase = require('firebase/compat/app'); require('firebase/compat/firestore');
+const fs = require('fs'), path = require('path');
+const FV = firebase.firestore.FieldValue;
+
+const RULES = process.env.RULES_FILE || path.join(__dirname, '..', '..', 'firestore.rules');
+const U = {
+  alice: ['uA', 'alice@test.fr'], bruno: ['uB', 'bruno@test.fr'], mallory: ['uM', 'mallory@test.fr'],
+  mallory2: ['uM2', 'mallory2@test.fr'], paul: ['uP', 'paul@test.fr']
+};
+let env;
+const as = (who, verified = true) => env.authenticatedContext(U[who][0], { email: U[who][1], email_verified: verified }).firestore();
+const seed = fn => env.withSecurityRulesDisabled(async c => fn(c.firestore()));
+
+// ---------- Données de départ ----------
+const account = (extra = {}) => Object.assign({ name: 'Compte joint', bank: '', color: '#4338CA', owner: 'uA', members: ['uA', 'uB'],
+  memberEmails: { uA: 'alice@test.fr', uB: 'bruno@test.fr' }, meta: '{}', createdAt: 1, updatedAt: 1, updatedBy: 'uA' }, extra);
+const link = (a, b, status = 'accepted') => {
+  const emails = [U[a][1], U[b][1]].sort();
+  return [emails.join('__'), { emails, from: U[a][0], fromEmail: U[a][1], to: U[b][1], status, at: 1,
+    uids: status === 'accepted' ? { [U[a][0]]: U[a][1], [U[b][0]]: U[b][1] } : { [U[a][0]]: U[a][1] } }];
+};
+const side = (who, acc) => ({ kind: 'user', uid: U[who][0], email: U[who][1], acc, accName: 'x' });
+const pdebt = (a, b, extra = {}) => Object.assign({ id: 'd1', name: 'Resto', amount: 40, payments: [], at: 1,
+  lender: side(a, 'accA'), borrower: side(b, 'accB'), members: [U[a][0], U[b][0]],
+  emails: { [U[a][0]]: U[a][1], [U[b][0]]: U[b][1] }, createdBy: U[a][0], updatedAt: 1 }, extra);
+const invite = (acc, from, to, status = 'pending') => [acc + '_' + U[to][1], { acc, accName: 'Compte joint', from: U[from][0], fromEmail: U[from][1], to: U[to][1], status, at: 1 }];
+const transfer = (from, to, extra = {}) => Object.assign({ from: U[from][0], fromEmail: U[from][1], to: U[to][1], amount: 10, label: 'x', date: '2026-12-01', k: '2026-12', status: 'sent', at: 1 }, extra);
+const shfix = (extra = {}) => Object.assign({ members: ['uA', 'uB'], emails: { uA: 'alice@test.fr', uB: 'bruno@test.fr' }, from: 'uA', fromEmail: 'alice@test.fr', fromAcc: 'joint', tmplId: 't1',
+  to: 'uB', toEmail: 'bruno@test.fr', status: 'pending', at: 1, tpl: { name: 'Box', amount: 30, date: '5', cat: 'Abonnement' } }, extra);
+
+const put = (col, id, data) => seed(db => db.collection(col).doc(id).set(data));
+const base = async () => {
+  await env.clearFirestore();
+  await put('accounts', 'joint', account());
+  await put('links', ...link('alice', 'bruno'));
+};
+
+const T = [];
+const test = (name, fn) => T.push([name, fn]);
+const no = p => assertFails(p), yes = p => assertSucceeds(p);
+
+// ========== COMPTES ==========
+test('⛔ un membre retire le propriétaire et prend sa place', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').update({ owner: 'uB', members: ['uB'] }));
+});
+test('⛔ un membre supprime la fiche du compte', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').delete());
+});
+test('⛔ un membre ajoute un inconnu au compte', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').update({ members: FV.arrayUnion('uM') }));
+});
+test('⛔ un membre falsifie l\'email d\'un autre membre', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').update({ 'memberEmails.uA': 'faux@test.fr' }));
+});
+test('⛔ le propriétaire ajoute quelqu\'un sans son accord (sans invitation)', async () => {
+  await base(); await no(as('alice').collection('accounts').doc('joint').update({ members: FV.arrayUnion('uP') }));
+});
+test('⛔ une couleur de compte contenant du code est enregistrée', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').update({ color: '"><img src=x onerror=alert(1)>' }));
+});
+test('⛔ un inconnu lit un compte', async () => {
+  await base(); await no(as('mallory').collection('accounts').doc('joint').get());
+});
+test('⛔ une personne non connectée à l\'app lit un compte', async () => {
+  await base(); await no(env.unauthenticatedContext().firestore().collection('accounts').doc('joint').get());
+});
+test('✔ un membre modifie les réglages, la couleur et le résumé du compte', async () => {
+  await base();
+  await yes(as('bruno').collection('accounts').doc('joint').update({ meta: '{"a":1}', summary: { k: '2026-12', current: 1, est: 1, rav: 1 }, updatedAt: 2, updatedBy: 'uB' }));
+  await yes(as('bruno').collection('accounts').doc('joint').update({ color: '#0F766E' }));
+});
+test('✔ un membre écrit un mois et un relevé', async () => {
+  await base();
+  await yes(as('bruno').collection('accounts').doc('joint').collection('months').doc('2026-12').set({ data: '{}', updatedAt: 1, updatedBy: 'uB' }));
+  await yes(as('bruno').collection('accounts').doc('joint').collection('statements').doc('a_b').set({ lines: '[]', by: 'uB' }));
+});
+test('✔ un membre quitte le compte', async () => {
+  await base(); await yes(as('bruno').collection('accounts').doc('joint').update({ members: FV.arrayRemove('uB'), 'memberEmails.uB': FV.delete() }));
+});
+test('✔ le propriétaire retire un membre', async () => {
+  await base(); await yes(as('alice').collection('accounts').doc('joint').update({ members: FV.arrayRemove('uB'), 'memberEmails.uB': FV.delete() }));
+});
+test('✔ le propriétaire quitte en transmettant la propriété', async () => {
+  await base(); await yes(as('alice').collection('accounts').doc('joint').update({ members: FV.arrayRemove('uA'), 'memberEmails.uA': FV.delete(), owner: 'uB' }));
+});
+test('✔ créer son propre compte', async () => {
+  await base(); await yes(as('paul').collection('accounts').doc('p1').set(account({ owner: 'uP', members: ['uP'], memberEmails: { uP: 'paul@test.fr' }, updatedBy: 'uP' })));
+});
+
+// ========== INVITATIONS ==========
+const join = (who, id) => { const db = as(who), b = db.batch();
+  b.update(db.collection('accounts').doc('joint'), { members: FV.arrayUnion(U[who][0]), ['memberEmails.' + U[who][0]]: U[who][1] });
+  b.update(db.collection('invites').doc(id), { status: 'accepted', answeredAt: 2 }); return b.commit(); };
+test('✔ inviter puis rejoindre un compte (email confirmé)', async () => {
+  await base(); const [id, inv] = invite('joint', 'bruno', 'paul');
+  await yes(as('bruno').collection('invites').doc(id).set(inv));
+  await yes(join('paul', id));
+});
+test('⛔ rejoindre sans email confirmé', async () => {
+  await base(); const [id, inv] = invite('joint', 'alice', 'paul'); await put('invites', id, inv);
+  const db = as('paul', false), b = db.batch();
+  b.update(db.collection('accounts').doc('joint'), { members: FV.arrayUnion('uP'), 'memberEmails.uP': 'paul@test.fr' });
+  b.update(db.collection('invites').doc(id), { status: 'accepted', answeredAt: 2 });
+  await no(b.commit());
+});
+test('⛔ une personne retirée réactive son ancienne invitation', async () => {
+  await base(); await put('accounts', 'joint', account({ members: ['uA'], memberEmails: { uA: 'alice@test.fr' } }));
+  const [id, inv] = invite('joint', 'alice', 'mallory', 'accepted'); await put('invites', id, inv);
+  await no(as('mallory').collection('invites').doc(id).update({ status: 'pending' }));
+});
+test('⛔ une personne retirée revient avec une invitation envoyée à sa 2e adresse', async () => {
+  await base(); await put('accounts', 'joint', account({ members: ['uA'], memberEmails: { uA: 'alice@test.fr' } }));
+  const [id, inv] = invite('joint', 'mallory', 'mallory2'); await put('invites', id, inv);
+  await no(join('mallory2', id));
+});
+test('⛔ une personne retirée remet « en attente » une invitation qu\'elle avait envoyée', async () => {
+  await base(); await put('accounts', 'joint', account({ members: ['uA'], memberEmails: { uA: 'alice@test.fr' } }));
+  const [id, inv] = invite('joint', 'mallory', 'mallory2', 'declined'); await put('invites', id, inv);
+  await no(as('mallory').collection('invites').doc(id).update({ status: 'pending' }));
+});
+test('⛔ la personne invitée écrit du code dans le statut de l\'invitation', async () => {
+  await base(); const [id, inv] = invite('joint', 'alice', 'paul'); await put('invites', id, inv);
+  await no(as('paul').collection('invites').doc(id).update({ status: '<img src=x onerror=alert(1)>' }));
+});
+test('✔ refuser une invitation, puis être réinvité', async () => {
+  await base(); const [id, inv] = invite('joint', 'alice', 'paul'); await put('invites', id, inv);
+  await yes(as('paul').collection('invites').doc(id).update({ status: 'declined', answeredAt: 2 }));
+  await yes(as('alice').collection('invites').doc(id).set(inv));
+});
+test('✔ un membre peut réinviter une personne invitée par quelqu\'un qui a quitté le compte', async () => {
+  await base(); const [id, inv] = invite('joint', 'mallory', 'paul'); await put('invites', id, inv);
+  await yes(as('alice').collection('invites').doc(id).set(Object.assign({}, inv, { from: 'uA', fromEmail: 'alice@test.fr' })));
+});
+
+// ========== IDENTITÉ / CONNEXIONS ==========
+test('⛔ sans email confirmé, lire les virements envoyés à cette adresse', async () => {
+  await base(); await put('transfers', 't1', transfer('alice', 'paul'));
+  await no(as('paul', false).collection('transfers').where('to', '==', 'paul@test.fr').get());
+});
+test('⛔ sans email confirmé, lire et accepter une demande de connexion', async () => {
+  await base(); const [id, l] = link('alice', 'paul', 'pending'); await put('links', id, l);
+  await no(as('paul', false).collection('links').doc(id).get());
+  await no(as('paul', false).collection('links').doc(id).update({ status: 'accepted', answeredAt: 2, 'uids.uP': 'paul@test.fr' }));
+});
+test('⛔ à l\'acceptation, attribuer un identifiant à l\'adresse d\'un autre', async () => {
+  await base(); const [id, l] = link('alice', 'paul', 'pending'); await put('links', id, l);
+  await no(as('paul').collection('links').doc(id).update({ status: 'accepted', answeredAt: 2, 'uids.uA': 'paul@test.fr' }));
+});
+test('⛔ envoyer un virement au nom de quelqu\'un d\'autre', async () => {
+  await base(); await no(as('mallory').collection('transfers').doc('t2').set(transfer('mallory', 'bruno', { fromEmail: 'alice@test.fr' })));
+});
+test('⛔ envoyer une invitation au nom de quelqu\'un d\'autre', async () => {
+  await base(); const [id, inv] = invite('joint', 'bruno', 'paul');
+  await no(as('bruno').collection('invites').doc(id).set(Object.assign(inv, { fromEmail: 'alice@test.fr' })));
+});
+test('✔ demander et accepter une connexion', async () => {
+  await base(); const [id, l] = link('alice', 'paul', 'pending');
+  await yes(as('alice').collection('links').doc(id).set(l));
+  await yes(as('paul').collection('links').where('emails', 'array-contains', 'paul@test.fr').get());
+  await yes(as('paul').collection('links').doc(id).update({ status: 'accepted', answeredAt: 2, 'uids.uP': 'paul@test.fr' }));
+});
+test('✔ virement : envoyer, corriger, recevoir', async () => {
+  await base(); const ref = who => as(who).collection('transfers').doc('t3');
+  await yes(ref('alice').set(transfer('alice', 'bruno')));
+  await yes(ref('alice').update({ amount: 12, date: '2026-12-02', label: 'y' }));
+  await yes(as('bruno').collection('transfers').where('to', '==', 'bruno@test.fr').get());
+  await yes(ref('bruno').update({ status: 'received', toAcc: 'b', toAccName: 'B', receivedAt: 3 }));
+});
+test('✔ annuaire : visible par les personnes connectées seulement', async () => {
+  await base(); await yes(as('alice').collection('directory').doc('alice@test.fr').set({ uid: 'uA', accounts: [] }, { merge: true }));
+  await yes(as('bruno').collection('directory').doc('alice@test.fr').get());
+  await no(as('mallory').collection('directory').doc('alice@test.fr').get());
+});
+test('✔ sans email confirmé, ses propres comptes restent utilisables', async () => {
+  await base(); const db = as('alice', false);
+  await yes(db.collection('users').doc('uA').set({ accounts: ['joint'] }));
+  await yes(db.collection('accounts').doc('joint').get());
+  await yes(db.collection('accounts').where('members', 'array-contains', 'uA').get());
+  await yes(db.collection('accounts').doc('joint').collection('months').doc('2026-12').set({ data: '{}' }));
+});
+
+// ========== AVANCES PARTAGÉES ==========
+test('⛔ un inconnu (non connecté à moi) ajoute une avance chez moi', async () => {
+  await base(); await no(as('mallory').collection('pdebts').doc('d1').set(pdebt('mallory', 'bruno')));
+});
+test('⛔ une seule personne clôture puis supprime l\'avance', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno'));
+  await no(as('bruno').collection('pdebts').doc('d1').update({ closed: true }));
+});
+test('⛔ elle fabrique elle-même l\'accord de l\'autre', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno'));
+  await no(as('bruno').collection('pdebts').doc('d1').update({ 'delAsk.uA': true }));
+});
+test('⛔ le créateur annule une part déjà acceptée pour pouvoir la supprimer', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno', { invite: { status: 'accepted', at: 1 } }));
+  await no(as('alice').collection('pdebts').doc('d1').update({ invite: { status: 'declined', at: 1 } }));
+  await no(as('alice').collection('pdebts').doc('d1').update({ closed: true }));
+});
+test('⛔ le créateur accepte la part à la place de l\'autre', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno', { invite: { status: 'pending', at: 1 } }));
+  await no(as('alice').collection('pdebts').doc('d1').update({ invite: { status: 'accepted', at: 1 } }));
+});
+test('⛔ changer le créateur ou les membres d\'une avance', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno'));
+  await no(as('bruno').collection('pdebts').doc('d1').update({ createdBy: 'uB' }));
+  await no(as('bruno').collection('pdebts').doc('d1').update({ members: ['uB', 'uM'] }));
+});
+test('✔ créer une avance avec une personne connectée et la modifier à deux', async () => {
+  await base(); await yes(as('alice').collection('pdebts').doc('d1').set(pdebt('alice', 'bruno')));
+  await yes(as('bruno').collection('pdebts').where('members', 'array-contains', 'uB').get());
+  await yes(as('bruno').collection('pdebts').doc('d1').update({ payments: [{ id: 'p', amount: 5 }] }));
+});
+test('✔ suppression à deux : l\'un demande, l\'autre accepte', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno'));
+  await yes(as('alice').collection('pdebts').doc('d1').update({ delAsk: { uA: true }, reqs: [{ id: 'r', by: 'uA', type: 'debt', status: 'pending' }] }));
+  await yes(as('bruno').collection('pdebts').doc('d1').update({ closed: true }));
+  await yes(as('bruno').collection('pdebts').doc('d1').delete());
+});
+test('✔ part refusée : le créateur peut la renvoyer ou la retirer', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno', { invite: { status: 'pending', at: 1 } }));
+  await yes(as('bruno').collection('pdebts').doc('d1').update({ invite: { status: 'declined', at: 1, answeredAt: 2 } }));
+  await yes(as('alice').collection('pdebts').doc('d1').update({ invite: { status: 'pending', at: 3 } }));
+  await yes(as('alice').collection('pdebts').doc('d1').update({ closed: true }));
+  await yes(as('alice').collection('pdebts').doc('d1').delete());
+});
+
+test('⛔ l’autre programme un remboursement automatique à mon nom (mon appli l’exécuterait)', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno'));
+  await no(as('bruno').collection('pdebts').doc('d1').update({ auto: { by: 'uA', amount: 20, day: 1, next: '2026-12' } }));
+  await no(as('bruno').collection('pdebts').doc('d2').set(pdebt('bruno', 'alice', { id: 'd2', auto: { by: 'uA', amount: 20 } })));
+});
+test('✔ programmer, avancer et arrêter MON remboursement automatique', async () => {
+  await base(); await put('pdebts', 'd1', pdebt('alice', 'bruno'));
+  await yes(as('bruno').collection('pdebts').doc('d1').update({ auto: { by: 'uB', amount: 20, day: 1, next: '2026-12' } }));
+  await yes(as('bruno').collection('pdebts').doc('d1').update({ 'auto.next': '2027-01' }));
+  await yes(as('alice').collection('pdebts').doc('d1').update({ payments: [{ id: 'q', amount: 1 }] }));
+  await yes(as('alice').collection('pdebts').doc('d1').update({ auto: FV.delete() }));
+});
+
+// ========== CHARGES FIXES PARTAGÉES ==========
+test('⛔ l\'expéditeur déclare la charge « acceptée » à la place de l\'autre', async () => {
+  await base(); await put('shfix', 's1', shfix());
+  await no(as('alice').collection('shfix').doc('s1').update({ status: 'accepted' }));
+});
+test('⛔ un inconnu envoie une demande de charge fixe', async () => {
+  await base(); await no(as('mallory').collection('shfix').doc('s2').set(shfix({ members: ['uM', 'uB'], emails: { uM: 'mallory@test.fr', uB: 'bruno@test.fr' }, from: 'uM', fromEmail: 'mallory@test.fr' })));
+});
+test('✔ proposer puis accepter une charge fixe partagée', async () => {
+  await base(); await yes(as('alice').collection('shfix').doc('s1').set(shfix()));
+  await yes(as('bruno').collection('shfix').doc('s1').update({ status: 'accepted', answeredAt: 2, toAcc: 'b', toAccName: 'B' }));
+});
+
+// ========== SAUVEGARDES & JOURNAL ==========
+const bk = () => as('bruno').collection('accounts').doc('joint').collection('backups').doc('2026-12-01');
+const bkData = () => ({ budgetData: '{}', kind: 'quotidienne', by: 'bruno@test.fr', createdAt: Date.now() });
+test('✔ un membre crée et lit une sauvegarde', async () => { await base(); await yes(bk().set(bkData())); await yes(bk().get()); });
+test('⛔ un membre efface les sauvegardes', async () => {
+  await base(); await seed(db => db.doc('accounts/joint/backups/2026-12-01').set(bkData())); await no(bk().delete());
+});
+test('⛔ un membre réécrit une sauvegarde existante', async () => {
+  await base(); await seed(db => db.doc('accounts/joint/backups/2026-12-01').set(bkData())); await no(bk().set(Object.assign(bkData(), { budgetData: 'vide' })));
+});
+test('✔ le propriétaire peut faire le ménage des sauvegardes', async () => {
+  await base(); await seed(db => db.doc('accounts/joint/backups/2026-12-01').set(bkData()));
+  await yes(as('alice').collection('accounts').doc('joint').collection('backups').doc('2026-12-01').delete());
+});
+test('⛔ un membre écrit un message au nom d\'un autre', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').collection('activity').add({ by: 'uA', byEmail: 'alice@test.fr', text: 'x', at: 1 }));
+});
+test('✔ un membre ajoute un message au journal', async () => {
+  await base(); await yes(as('bruno').collection('accounts').doc('joint').collection('activity').add({ by: 'uB', byEmail: 'bruno@test.fr', text: 'x', at: 1, month: '2026-12' }));
+});
+test('⛔ un membre écrit dans un dossier inconnu du compte', async () => {
+  await base(); await no(as('bruno').collection('accounts').doc('joint').collection('autre').doc('x').set({ a: 1 }));
+});
+
+(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-securite', firestore: { rules: fs.readFileSync(RULES, 'utf8') } });
+  let bad = 0;
+  for (const [name, fn] of T) {
+    try { await fn(); console.log('✅ ' + name); }
+    catch (e) { bad++; console.log('❌ ' + name + '  → ' + String(e.message || e).split('\n')[0].slice(0, 90)); }
+  }
+  console.log(`\n${T.length - bad}/${T.length} réussis (règles : ${path.basename(RULES)})`);
+  await env.cleanup(); process.exit(bad ? 1 : 0);
+})();

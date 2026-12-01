@@ -8,7 +8,7 @@ const VAPID_PRIVATE = '__VAPID_PRIVATE__';
 const PROJECT = 'finance-budget-2026';
 const ORIGINS = ['https://martinwindhampro-cmd.github.io'];
 const CONTACT = 'https://martinwindhampro-cmd.github.io/finance-budget/';   // Apple refuse un contact fictif (BadJwtToken)
-const PUSH_HOSTS = /^https:\/\/([a-z0-9.-]+\.)?(push\.apple\.com|fcm\.googleapis\.com|googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
+const PUSH_HOSTS = /^https:\/\/(([a-z0-9-]+\.)*push\.apple\.com|fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)\//;
 
 const te = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -21,7 +21,7 @@ async function checkToken(tok) {
   const [h, p, s] = String(tok || '').split('.'); if (!s) throw new Error('jeton');
   const head = JSON.parse(new TextDecoder().decode(unb64u(h))), pay = JSON.parse(new TextDecoder().decode(unb64u(p)));
   const now = Date.now() / 1000;
-  if (pay.aud !== PROJECT || pay.iss !== 'https://securetoken.google.com/' + PROJECT || !(pay.exp > now) || !pay.sub) throw new Error('jeton');
+  if (pay.aud !== PROJECT || pay.iss !== 'https://securetoken.google.com/' + PROJECT || !(pay.exp > now) || !pay.sub || pay.email_verified !== true) throw new Error('jeton');   // email confirmé exigé
   if (!jwks || Date.now() - jwksAt > 3600e3) { jwks = (await (await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')).json()).keys; jwksAt = Date.now(); }
   const jwk = jwks.find(k => k.kid === head.kid); if (!jwk) throw new Error('jeton');
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
@@ -76,8 +76,9 @@ export default {
     try {
       if (!ORIGINS.includes(o)) return new Response('{"error":"origin"}', { status: 403, headers: cors(o) });
       const who = await checkToken((req.headers.get('Authorization') || '').replace(/^Bearer /, ''));
-      const b = await req.json(), to = (Array.isArray(b.to) ? b.to : []).slice(0, 10);
-      const msg = JSON.stringify({ title: String(b.title || 'Suivi dépenses').slice(0, 80), body: String(b.body || '').slice(0, 200), tag: String(b.tag || '').slice(0, 60), from: who.email || '' });
+      const raw = await req.text(); if (raw.length > 20000) return new Response('{"error":"trop long"}', { status: 413, headers: cors(o) });
+      const b = JSON.parse(raw), to = (Array.isArray(b.to) ? b.to : []).slice(0, 5);
+      const msg = JSON.stringify({ title: 'Suivi dépenses', body: String(b.body || '').slice(0, 200), tag: String(b.tag || '').slice(0, 60), from: who.email || '' });
       const res = await Promise.all(to.map(s => send(s, msg).catch(() => 500)));
       return new Response(JSON.stringify({ res, gone: to.filter((s, i) => res[i] === 404 || res[i] === 410).map(s => s.endpoint) }), { headers: cors(o) });
     } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 401, headers: cors(o) }); }

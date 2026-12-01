@@ -8,6 +8,21 @@ module.exports = function install(win, shared, user) {
   const parent = p => p.split('/').slice(0, -1).join('/');
   const accOf = p => { const m = p.match(/^accounts\/([^/]+)/); return m ? m[1] : null; };
   const me = () => win.__auth.user;
+  // Journal des opérations (OPLOG=fichier), rejoué ensuite contre les vraies règles : voir rules/rejouer.js
+  const LOG = process.env.OPLOG;
+  if (LOG && !S.oplog) { S.oplog = []; S.shadow = new Map(); S.seen = new Set(); process.on('exit', () => require('fs').writeFileSync(LOG, JSON.stringify(S.oplog))); }
+  function syncDiff() {              // ce qui a changé dans le magasin sans passer par le journal (préparé à la main par un test)
+    const d = [];
+    S.store.forEach((v, p) => { const j = JSON.stringify(v); if (S.shadow.get(p) !== j) { d.push([p, JSON.parse(j)]); S.shadow.set(p, j); } });
+    S.shadow.forEach((v, p) => { if (!S.store.has(p)) { d.push([p, null]); S.shadow.delete(p); } });
+    return d;
+  }
+  function logRead(e) {
+    if (!LOG || !me()) return;
+    const key = JSON.stringify([me().uid, e.t, e.path, e.filters, e.ok, e.exists]);
+    if (S.seen.has(key)) return; S.seen.add(key);
+    S.oplog.push(Object.assign(e, { u: { uid: me().uid, email: me().email }, sync: syncDiff() }));
+  }
   function canRead(p, d) {
     const u = me(); if (!u) return false;
     if (p.startsWith('users/')) return p.split('/')[1] === u.uid;
@@ -75,28 +90,32 @@ module.exports = function install(win, shared, user) {
   function write(ops) {             // ops: [{type, path, data, opt}]
     const staged = new Map();
     const get = p => staged.has(p) ? staged.get(p) : S.store.get(p);
+    const entry = LOG && me() ? { t: 'w', u: { uid: me().uid, email: me().email }, sync: syncDiff(), ok: true,
+      ops: JSON.parse(JSON.stringify(ops.map(o => ({ type: o.type, path: o.path, data: o.data, merge: !!(o.opt && o.opt.merge), before: S.store.get(o.path) === undefined ? null : S.store.get(o.path) })))) } : null;
+    if (entry) S.oplog.push(entry);
     for (const op of ops) {
       const before = get(op.path); let after;
       if (op.type === 'set') after = op.opt && op.opt.merge ? applyUpdate(before, op.data) : applyUpdate({}, op.data);
       else if (op.type === 'update') { if (!before) return P.reject(err('not-found')); after = applyUpdate(before, op.data); }
       else after = undefined;
-      if (!canWrite(op.path, before, after)) return P.reject(err('permission-denied'));
+      if (!canWrite(op.path, before, after)) { if (entry) entry.ok = false; return P.reject(err('permission-denied')); }
       staged.set(op.path, after);
     }
     S.writes = (S.writes || 0) + 1;
     staged.forEach((v, p) => v === undefined ? S.store.delete(p) : S.store.set(p, v));
+    if (entry) staged.forEach((v, p) => v === undefined ? S.shadow.delete(p) : S.shadow.set(p, JSON.stringify(v)));
     S.notify(); return P.resolve();
   }
   function snapDoc(p) { const d = S.store.get(p); return { id: p.split('/').pop(), exists: d !== undefined, data: () => clone(d), ref: docRef(p), metadata: { hasPendingWrites: false, fromCache: false } }; }
   function docRef(p) {
     return { id: p.split('/').pop(), path: p,
       collection: n => colRef(p + '/' + n),
-      get: () => { const d = S.store.get(p); if (d !== undefined && !canRead(p, d)) return P.reject(err('permission-denied')); return P.resolve(snapDoc(p)); },
+      get: () => { const d = S.store.get(p), no = d !== undefined && !canRead(p, d); logRead({ t: 'g', path: p, ok: !no, exists: d !== undefined }); if (no) return P.reject(err('permission-denied')); return P.resolve(snapDoc(p)); },
       set: (data, opt) => write([{ type: 'set', path: p, data, opt }]),
       update: data => write([{ type: 'update', path: p, data }]),
       delete: () => write([{ type: 'delete', path: p }]),
       onSnapshot(a, b, c) { const cb = typeof a === 'function' ? a : b, eb = typeof a === 'function' ? b : c;
-        const L = { win, fire() { const d = S.store.get(p);
+        const L = { win, fire() { const d = S.store.get(p); logRead({ t: 'g', path: p, ok: d === undefined || !!canRead(p, d), exists: d !== undefined });
             if (!canRead(p, d)) { if (this.last !== '§denied') { this.last = '§denied'; eb && eb(err('permission-denied')); } return; }
             const j = JSON.stringify(d === undefined ? null : d); if (j === this.last) return; this.last = j; cb(snapDoc(p)); } };
         S.listeners.add(L); setTimeout(() => L.fire(), 0); return () => S.listeners.delete(L); } };
@@ -116,10 +135,10 @@ module.exports = function install(win, shared, user) {
       where: (f, o, v) => colRef(p, filters.concat([[f, o, v]]), ord, lim),
       orderBy: (f, dir) => colRef(p, filters, [f, dir || 'asc'], lim),
       limit: n => colRef(p, filters, ord, n),
-      get: () => { const a = accOf(p); if (a && !canRead(p + '/x', {})) return P.reject(err('permission-denied')); const docs = run(); return P.resolve({ docs, empty: !docs.length, size: docs.length }); },
+      get: () => { const a = accOf(p), no = a && p !== 'accounts' && !canRead(p + '/x', {}); logRead({ t: 'q', path: p, filters, ord, lim, ok: !no }); if (no) return P.reject(err('permission-denied')); const docs = run(); return P.resolve({ docs, empty: !docs.length, size: docs.length }); },
       onSnapshot(a, b, c) { const cb = typeof a === 'function' ? a : b, eb = typeof a === 'function' ? b : c;
         const L = { win, prev: new Map(), fire() {
-            const acc = accOf(p); if (acc && !canRead(p + '/x', {})) { if (!this.denied) { this.denied = 1; eb && eb(err('permission-denied')); } return; }
+            const acc = accOf(p); logRead({ t: 'q', path: p, filters, ord, lim, ok: !(acc && !canRead(p + '/x', {})) }); if (acc && !canRead(p + '/x', {})) { if (!this.denied) { this.denied = 1; eb && eb(err('permission-denied')); } return; }
             const docs = run(), now = new Map(docs.map(s => [s.id, JSON.stringify(s.data())]));
             const ch = [];
             docs.forEach(s => { const o = this.prev.get(s.id); if (o === undefined) ch.push({ type: 'added', doc: s }); else if (o !== now.get(s.id)) ch.push({ type: 'modified', doc: s }); });

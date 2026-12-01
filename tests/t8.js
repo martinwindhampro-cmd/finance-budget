@@ -56,6 +56,11 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   ev(A,"P.d.amount='42,50';P.d.email='Marie@test.fr';P.d.name='Resto';P.d.date='12'"); click(A,'#panel [data-p=save]'); await wait(1500);
   const tx=[...shared.store.entries()].find(([k])=>k.startsWith('transfers/'));
   ok('Personne : virement déposé',!!tx&&tx[1].to==='marie@test.fr'&&tx[1].amount===42.5);
+  // v38 : Marie et Robin ne sont pas connectés → le virement attend son accord (avant : ajouté tout seul)
+  const accepte=w=>w.eval("xfUnknown().forEach(t=>xfAskAnswer(t.id,true))");
+  ok('Inconnu : rien n’est ajouté sans accord',!ev(B,"month().incomes.some(i=>i.name==='Resto')")&&shared.store.get(tx[0]).status==='sent');
+  ev(B,"go('messages')"); ok('Inconnu : carte « Virements à vérifier » + pastille',/Virements à vérifier/.test(B.document.getElementById('v-messages').textContent)&&ev(B,'unreadCount()')>=1);
+  click(B,`#v-messages [data-a=xf-ok][data-id="${tx[0].split('/')[1]}"]`); await wait(900);
   ok('B : reçu en direct comme recette (libellé, montant, date)',ev(B,"month().incomes.some(i=>i.name==='Resto'&&i.amount===42.5&&i.date==='12'&&i.status==='Reçu')"));
   ok('Statut « reçu » + compte',shared.store.get(tx[0]).status==='received'&&shared.store.get(tx[0]).toAcc===bAcc);
   ok('B : une seule recette (pas de doublon)',ev(B,"month().incomes.filter(i=>i.name==='Resto').length")===1&&JSON.parse(shared.store.get(`accounts/${bAcc}/months/${nk}`).data).incomes.filter(i=>i.name==='Resto').length===1);
@@ -77,12 +82,12 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   ok('Avant réception : modification transmise',shared.store.get(tid).amount===12);
   // B se reconnecte sur 2 onglets en même temps → une seule recette
   const B2=client('marie2'), B3=client('marie3'); await wait(20); shared.txDelay=30;
-  B2.__login({uid:'uB',email:'marie@test.fr'}); B3.__login({uid:'uB',email:'marie@test.fr'}); await wait(1500); shared.txDelay=0;
+  B2.__login({uid:'uB',email:'marie@test.fr'}); B3.__login({uid:'uB',email:'marie@test.fr'}); await wait(600); accepte(B2); accepte(B3); await wait(1500); shared.txDelay=0;
   ok('Reconnexion (2 onglets) : reçu une seule fois',JSON.parse(shared.store.get(`accounts/${bAcc}/months/${nk}`).data).incomes.filter(i=>i.name==='Cadeau'&&i.amount===12).length===1&&shared.store.get(tid).status==='received');
   // compte de réception choisi
   const bSav=await ev(B2,"createAccount({name:'Livret B',bank:'Revolut',kind:'epargne'})"); await wait(100);
   ev(B2,`U.recvAcc='${bSav}';saveUser()`); await wait(900);
-  ev(A,"openPanel('expenses')"); click(A,'#panel [data-p=type][data-v=xfer]'); click(A,'#panel [data-p=xk][data-v=person]'); ev(A,"P.d.amount='5';P.d.email='marie@test.fr';P.d.name='Remb'"); click(A,'#panel [data-p=save]'); await wait(1500);
+  ev(A,"openPanel('expenses')"); click(A,'#panel [data-p=type][data-v=xfer]'); click(A,'#panel [data-p=xk][data-v=person]'); ev(A,"P.d.amount='5';P.d.email='marie@test.fr';P.d.name='Remb'"); click(A,'#panel [data-p=save]'); await wait(1500); accepte(B2); await wait(900);
   ok('Compte de réception choisi respecté',JSON.parse(shared.store.get(`accounts/${bSav}/months/${nk}`)?.data||'{"incomes":[]}').incomes.some(i=>i.name==='Remb'));
   // sécurité : B ne peut pas modifier le montant d'un virement reçu
   let den=false; await B2.eval(`db.collection('transfers').doc('${tid.split('/')[1]}').update({amount:999})`).catch(e=>den=e.code==='permission-denied'); ok('Sécurité : le destinataire ne peut pas changer le montant',den);

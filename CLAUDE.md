@@ -1,7 +1,7 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version livrée : **`5 nov. · v37`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 déc. · v38`** (constante `APP_VERSION`, dans `src/app7.js`).
 
 ---
 
@@ -43,8 +43,8 @@
 - **Bibliothèques CDN** :
   - Firebase *compat* 10.8.1 (`firebase-app`, `-auth`, `-firestore`) ;
   - Chart.js 4.4.1 ;
-  - SheetJS `xlsx` 0.18.5, chargé **à la demande** depuis cdnjs, uniquement pour lire un relevé Excel.
-- **PWA** : `manifest.webmanifest`, `sw.js` (cache `budget-v3` : réseau d'abord pour la page, cache d'abord pour les bibliothèques), icônes. L'app est **installée sur iPhone et PC**.
+  - SheetJS `xlsx` 0.20.3, chargé **à la demande** depuis cdn.sheetjs.com, uniquement pour lire un relevé Excel.
+- **PWA** : `manifest.webmanifest`, `sw.js` (cache `budget-v4` : réseau d'abord pour la page, cache d'abord pour les bibliothèques), icônes. L'app est **installée sur iPhone et PC**.
 - **Hors ligne** : `db.enablePersistence({ synchronizeTabs: true })`.
 - Taux de change via `api.frankfurter.app` (BCE, gratuit). Les banques n'ont pas d'API utilisable (CORS + CGU), c'est déjà expliqué à Robin.
 - Logos des marchands : service d'icônes Google (`www.google.com/s2/favicons`).
@@ -276,20 +276,32 @@ S = {
 
 ---
 
-## 8. Pièges connus (déjà rencontrés)
+## 8. Sécurité (v38) — à respecter à chaque modification
+
+- **Ne jamais vider ni supprimer une donnée existante** dans le filtre ou une migration (format ancien ou inhabituel compris) : l’enregistrement suivant la perdrait. Vérifié par `tests/t38.js`.
+- **Données venant de la base ou d'un fichier** : toujours lire avec `dataOf(snap)` ou `parseSafe(texte)` (filtre d'entrée, `app1.js`). Écrire `{ ...dataOf(d), id: d.id }` (l'identifiant du document en dernier).
+- **Affichage** : tout texte libre passe par `esc()`. `formDialog` nettoie le titre ; `intro`, `label` et `hint` sont du HTML (nettoyer les données avant).
+- **CSP** : aucun `onclick=` / `onerror=` dans le HTML (utiliser `data-a` ou `addEventListener`). Toute nouvelle adresse externe doit être ajoutée à la CSP dans `shell.html` ; les empreintes de nos scripts sont calculées par `build.py`.
+- **Bibliothèque externe** : toujours avec `integrity` (sha384) et `crossorigin="anonymous"` ; si la version change, changer l'adresse et recalculer l'empreinte.
+- **Règles Firestore** : jamais de `match /{document=**}` sous un document protégé. Toute nouvelle collection ou tout nouveau champ sensible → ajouter l'attaque correspondante dans `tests/rules/attaques.js`, puis `bash tests/rules/run.sh` (véritable émulateur ; `fsmock.js` ne remplace pas ce test).
+- **Email confirmé** exigé pour tout ce qui relie deux personnes. **Virement d'une personne non connectée** : jamais ajouté sans accord.
+- **Avance partagée** : `delAsk[uid]` = l'accord de cette personne pour clôturer ; les règles l'exigent avant toute suppression.
+- Limite connue : les deux personnes d'une même avance peuvent modifier son contenu (montants, paiements) ; c'est le fonctionnement voulu.
+
+## 9. Pièges connus (déjà rencontrés)
 
 - `toISOString()` donne la date de la veille le soir (UTC) → utiliser `todayISO()`.
 - Juste après `updateDebt`, `ACC[...].meta` peut être en retard d'un cycle : ne pas relire les données synchronisées dans une boucle. Voir `autoRun` (réserve l'échéance, puis avance localement).
 - Une boîte de dialogue `askDeleteMode` attend un clic : dans un test, ne pas faire `await` dessus avant d'avoir cliqué.
 - **Ancien « ½ Partagé » (`isDivided`)** : compte la moitié **dans le solde**, et c'est source d'écarts avec la banque. Le nouveau « Partagée » (`share`) garde le montant entier dans le solde.
 - Comptes **épargne** : pas d'écran Budgets, donc pas de carte Remboursements.
-- `formDialog` : `intro` et `title` sont insérés en HTML brut → **échapper** (`esc`) les textes venant des données.
+- `formDialog` : `intro` est inséré en HTML brut → **échapper** (`esc`) les textes venant des données (`title` est nettoyé automatiquement : ne pas le faire deux fois).
 - Le remboursement approximatif était trop permissif (70 % de faux positifs) : resserré (7 jours après les paiements, 2 jours d'écart entre eux, montant rond, 0,50 € max). Testé sur 600 mois aléatoires (t21*).
 - Firebase compat : `FieldValue`, `runTransaction`, `onSnapshot` ; les règles imposent `members` inchangés à la mise à jour d'un `pdebt`.
 
 ---
 
-## 9. Historique des versions (résumé)
+## 10. Historique des versions (résumé)
 
 - **v1–v10** : app de base, multi-comptes, comptes joints, logos, épargne, virements entre comptes et vers une personne, PWA, thème, mode simple, nom « Suivi dépenses » (logo tirelire bleue), devises, objectifs, crédits, réorganisation des écrans.
 - **v11–v15** : avances / remboursements, connexions entre utilisateurs, avances partagées, suppression à deux.
@@ -299,6 +311,7 @@ S = {
 - **v26–v27** : partage avec ses propres comptes ; compte joint vu à l'identique par ses 2 membres.
 - **v28** : intérêts des comptes épargne.
 - **v29–v32** : dépenses communes façon Tricount (compensation), lignes dans les 2 comptes, modification sans accord, montant réel sur le compte et ma part dans les stats, choix Non / Partagée / Déduire / Avance dans la fiche dépense.
+- **v38** : sécurisation (règles Firestore réécrites et testées sur l'émulateur, filtre d'entrée, CSP, empreintes des bibliothèques, lecteur Excel à jour, virements d'inconnus à accepter, nettoyage à la déconnexion et à la suppression).
 - **v37** : notifications pour toutes les demandes (avance créée, dépense commune, remboursement noté, virement reçu), toucher la notification ouvre directement la question Oui / Non.
 - **v36** : relais branché (`PUSH_URL`), bouton « Envoyer une notification de test ».
 - **v35** : vraies notifications même app fermée, via un relais Cloudflare gratuit.
@@ -307,7 +320,7 @@ S = {
 
 ---
 
-## 10. Idées en attente / pistes proposées à Robin
+## 11. Idées en attente / pistes proposées à Robin
 
 - Répercuter chez l'autre une modification d'une charge fixe partagée (montant qui change), ou l'arrêter des deux côtés.
 - Refusé par Robin : « relancer quelqu'un » (il ne veut pas que l'app devienne une messagerie).

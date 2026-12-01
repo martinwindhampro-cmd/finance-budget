@@ -1,13 +1,29 @@
 rules_version = '2';
+// Tout ce qui n'est pas autorisé ici est refusé.
+// ⚠ Ne jamais placer « match /{document=**} » sous un document protégé : en version 2, il s'applique aussi
+//   à ce document lui-même et annule ses protections (les règles « allow » s'additionnent).
+// Vérification : bash tests/rules/run.sh
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
     function myEmail() { return request.auth.token.email.lower(); }
-    function isMember(acc) {
-      return signedIn() && me() in get(/databases/$(database)/documents/accounts/$(acc)).data.members;
-    }
+    // Email confirmé = preuve que l'adresse m'appartient. Exigé pour tout ce qui relie deux personnes.
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isMyEmail(e) { return e is string && e.lower() == myEmail(); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    function pair(e) { return e < myEmail() ? e + '__' + myEmail() : myEmail() + '__' + e; }
+    function linkDoc(e) { return /databases/$(database)/documents/links/$(pair(e)); }
+    function linked(e) { return exists(linkDoc(e)) && get(linkDoc(e)).data.status == 'accepted'; }
+    // « u » (identifiant) est bien la personne connectée avec moi sous l'adresse « e »
+    function linkedAs(u, e) { return linked(e) && get(linkDoc(e)).data.uids[u] == e; }
+
+    function accData(acc) { return get(/databases/$(database)/documents/accounts/$(acc)).data; }
+    function isMember(acc) { return signedIn() && me() in accData(acc).members; }
+    function isOwner(acc) { return isMember(acc) && accData(acc).owner == me(); }
+    function validColor(c) { return c is string && (c == '' || c.matches('#[0-9A-Fa-f]{3,8}')); }
 
     // Profil, ancien bloc de données (version 1) et anciennes sauvegardes : propriétaire seulement
     match /users/{uid} {
@@ -17,115 +33,217 @@ service cloud.firestore {
       }
     }
 
-    // Comptes bancaires
+    // ---------------------------------------------------------------- Comptes bancaires
+    // Différences entre l'ancienne et la nouvelle liste des adresses des membres
+    function emailsDiff() { return request.resource.data.get('memberEmails', {}).diff(resource.data.get('memberEmails', {})); }
+    // Je ne peux écrire que MA propre adresse
+    function myEntryOk() { return !(me() in request.resource.data.get('memberEmails', {})) || isMyEmail(request.resource.data.memberEmails[me()]); }
+    function onlyMyEmailEntry() { return emailsDiff().affectedKeys().hasOnly([me()]) && (!(me() in emailsDiff().affectedKeys()) || myEntryOk()); }
+
+    // Propriétaire : réglages, retirer des membres, transmettre la propriété. Il ne peut AJOUTER personne sans invitation.
+    function ownerUpdate() {
+      return resource.data.owner == me()
+        && request.resource.data.owner in request.resource.data.members
+        && resource.data.members.hasAll(request.resource.data.members)
+        && emailsDiff().addedKeys().hasOnly([me()])
+        && emailsDiff().changedKeys().hasOnly([me()]);
+    }
+    // Membre : tout le contenu du compte, mais ni les membres ni le propriétaire… sauf pour se retirer lui-même
+    function memberUpdate() {
+      return me() in resource.data.members
+        && request.resource.data.owner == resource.data.owner
+        && (request.resource.data.members == resource.data.members
+            || request.resource.data.members == resource.data.members.removeAll([me()]))
+        && onlyMyEmailEntry();
+    }
+    // Invité : s'ajouter lui-même, avec un email confirmé et une invitation en attente envoyée par un membre ACTUEL
+    function joinUpdate(acc) {
+      let inv = get(/databases/$(database)/documents/invites/$(acc + '_' + myEmail())).data;
+      return verified()
+        && !(me() in resource.data.members)
+        && changed().hasOnly(['members', 'memberEmails'])
+        && request.resource.data.members == resource.data.members.concat([me()])
+        && onlyMyEmailEntry()
+        && inv.status == 'pending' && inv.acc == acc && inv.to == myEmail()
+        && inv.from in resource.data.members;
+    }
+
     match /accounts/{acc} {
       allow read: if signedIn() && me() in resource.data.members;
       allow create: if signedIn()
         && request.resource.data.owner == me()
-        && request.resource.data.members == [me()];
-      allow update: if signedIn() && (
-        // Propriétaire : tout, tant qu'il reste membre (il peut transférer la propriété à un autre membre)
-        (resource.data.owner == me() && request.resource.data.owner in request.resource.data.members)
-        // Membre : tout sauf la liste des membres et le propriétaire… ou se retirer lui-même
-        || (me() in resource.data.members
-            && request.resource.data.owner == resource.data.owner
-            && (request.resource.data.members == resource.data.members
-                || request.resource.data.members == resource.data.members.removeAll([me()])))
-        // Invité : s'ajouter lui-même, avec une invitation en attente et un email confirmé
-        || (request.auth.token.email_verified == true
-            && !(me() in resource.data.members)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberEmails'])
-            && request.resource.data.members == resource.data.members.concat([me()])
-            && get(/databases/$(database)/documents/invites/$(acc + '_' + myEmail())).data.status == 'pending')
-      );
+        && request.resource.data.members == [me()]
+        && request.resource.data.get('memberEmails', {}).keys().hasOnly([me()])
+        && myEntryOk()
+        && validColor(request.resource.data.get('color', ''));
+      allow update: if signedIn()
+        && (!('color' in changed()) || validColor(request.resource.data.get('color', '')))
+        && (ownerUpdate() || memberUpdate() || joinUpdate(acc));
       allow delete: if signedIn() && resource.data.owner == me();
 
-      // Mois, activité, sauvegardes du compte : membres seulement
-      match /{document=**} {
+      // Contenu du compte : chaque dossier est nommé, aucun joker récursif
+      match /months/{month} {
         allow read, write: if isMember(acc);
+      }
+      match /statements/{statement} {
+        allow read, write: if isMember(acc);
+      }
+      // Journal : on signe avec sa propre identité, et on ne réécrit pas l'histoire
+      match /activity/{entry} {
+        allow read: if isMember(acc);
+        allow create: if isMember(acc) && request.resource.data.by == me() && isMyEmail(request.resource.data.byEmail);
+        allow delete: if isOwner(acc);
+      }
+      // Sauvegardes : un membre en crée et les lit ; seul le propriétaire peut les modifier ou les effacer
+      match /backups/{backup} {
+        allow read: if isMember(acc);
+        allow create: if isMember(acc)
+          && (!('createdAt' in request.resource.data) || request.resource.data.createdAt <= request.time.toMillis() + 86400000);
+        allow update, delete: if isOwner(acc);
       }
     }
 
-    // Invitations à rejoindre un compte
-    match /invites/{id} {
-      allow create: if signedIn()
+    // ---------------------------------------------------------------- Invitations à rejoindre un compte
+    function freshInvite() {
+      return verified()
         && request.resource.data.from == me()
-        && id == request.resource.data.acc + '_' + request.resource.data.to
+        && isMyEmail(request.resource.data.fromEmail)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.to == request.resource.data.to.lower()
         && isMember(request.resource.data.acc);
+    }
+    match /invites/{id} {
+      allow create: if freshInvite() && id == request.resource.data.acc + '_' + request.resource.data.to;
       allow read: if signedIn() && (resource.data.from == me() || resource.data.to == myEmail());
       allow update: if signedIn() && (
-        resource.data.from == me()
-        || (resource.data.to == myEmail()
-            && request.auth.token.email_verified == true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answeredAt'])));
+        // La personne invitée répond une seule fois (elle ne peut pas « réactiver » une ancienne invitation)
+        (verified() && resource.data.to == myEmail() && resource.data.status == 'pending'
+          && request.resource.data.status in ['accepted', 'declined']
+          && changed().hasOnly(['status', 'answeredAt']))
+        // Un membre actuel (re)lance l'invitation
+        || (freshInvite() && request.resource.data.acc == resource.data.acc && request.resource.data.to == resource.data.to)
+      );
       allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == myEmail());
     }
 
-    // Annuaire : nom + banque des comptes proposés (aucun solde) — lisible seulement par les personnes connectées
-    function pair(e) { return e < myEmail() ? e + '__' + myEmail() : myEmail() + '__' + e; }
-    function linked(e) { return exists(/databases/$(database)/documents/links/$(pair(e)))
-      && get(/databases/$(database)/documents/links/$(pair(e))).data.status == 'accepted'; }
+    // ---------------------------------------------------------------- Annuaire
+    // Nom + banque des comptes proposés (aucun solde) et appareils à notifier : personnes connectées seulement
     match /directory/{email} {
-      allow read: if signedIn() && (email == myEmail() || linked(email));
-      allow create, update: if signedIn() && email == myEmail() && request.resource.data.uid == me();
+      allow read: if signedIn() && (email == myEmail() || (verified() && linked(email)));
+      allow create, update: if verified() && email == myEmail() && request.resource.data.uid == me()
+        && request.resource.data.get('push', []).size() <= 5;
       allow delete: if signedIn() && email == myEmail();
     }
 
-    // Connexions entre deux personnes (chacune doit accepter)
+    // ---------------------------------------------------------------- Connexions entre deux personnes
     match /links/{id} {
-      allow read: if signedIn() && myEmail() in resource.data.emails;
-      allow create: if signedIn()
+      allow read: if verified() && myEmail() in resource.data.emails;
+      allow create: if verified()
         && request.resource.data.from == me() && request.resource.data.fromEmail == myEmail()
         && request.resource.data.status == 'pending'
         && request.resource.data.emails.size() == 2 && myEmail() in request.resource.data.emails
         && request.resource.data.emails[0] < request.resource.data.emails[1]
         && id == request.resource.data.emails[0] + '__' + request.resource.data.emails[1]
-        && request.resource.data.to in request.resource.data.emails && request.resource.data.to != myEmail();
-      allow update: if signedIn() && resource.data.to == myEmail() && resource.data.status == 'pending'
+        && request.resource.data.to in request.resource.data.emails && request.resource.data.to != myEmail()
+        && request.resource.data.get('uids', {}).keys().hasOnly([me()])
+        && request.resource.data.get('uids', {}).get(me(), myEmail()) == myEmail();
+      allow update: if verified() && resource.data.to == myEmail() && resource.data.status == 'pending'
         && request.resource.data.status in ['accepted', 'declined']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answeredAt', 'uids']);
-      allow delete: if signedIn() && myEmail() in resource.data.emails;
+        && changed().hasOnly(['status', 'answeredAt', 'uids'])
+        // à l'acceptation, j'ajoute uniquement MON identifiant, avec MON adresse
+        && request.resource.data.get('uids', {}).diff(resource.data.get('uids', {})).affectedKeys().hasOnly([me()])
+        && request.resource.data.get('uids', {}).get(me(), myEmail()) == myEmail();
+      allow delete: if verified() && myEmail() in resource.data.emails;
     }
 
-    // Remboursements partagés entre deux personnes connectées
+    // ---------------------------------------------------------------- Avances partagées entre deux personnes
+    function otherOf(members) { return members[0] == me() ? members[1] : members[0]; }
+    function unchangedField(f) { return request.resource.data.get(f, null) == resource.data.get(f, null); }
+    // « delAsk » : chaque personne y inscrit SA demande de suppression. Retirer une demande est toujours permis.
+    function delAskDiff() { return request.resource.data.get('delAsk', {}).diff(resource.data.get('delAsk', {})); }
+    function delAskOk() { return delAskDiff().addedKeys().hasOnly([me()]) && delAskDiff().changedKeys().hasOnly([me()]); }
+    // Réponse à une part demandée : seule l'autre personne accepte ou refuse ; seul le créateur renvoie après un refus
+    function inviteOk() {
+      return unchangedField('invite')
+        || ('invite' in resource.data && 'invite' in request.resource.data && (
+             (resource.data.invite.status == 'pending' && me() != resource.data.get('createdBy', null)
+               && request.resource.data.invite.status in ['accepted', 'declined'])
+             || (resource.data.invite.status == 'declined' && me() == resource.data.get('createdBy', null)
+               && request.resource.data.invite.status == 'pending')));
+    }
+    // Clôturer (étape obligatoire avant de supprimer) : l'autre doit l'avoir demandé,
+    // ou bien c'est le créateur qui retire une part jamais acceptée
+    function closedOk() {
+      return unchangedField('closed')
+        || (request.resource.data.closed == true && (
+             ('invite' in resource.data && resource.data.invite.status != 'accepted' && me() == resource.data.get('createdBy', null))
+             || resource.data.get('delAsk', {}).get(otherOf(resource.data.members), false) == true));
+    }
+    // Remboursement automatique : il est exécuté par l'appli de la personne nommée dans « by ».
+    // Je ne peux le programmer ou le modifier qu'à MON nom (l'autre peut seulement l'arrêter).
+    function autoOk() {
+      return !('auto' in request.resource.data) || request.resource.data.auto == null
+        || request.resource.data.auto.by == me()
+        || ('auto' in resource.data && request.resource.data.auto == resource.data.auto);
+    }
     match /pdebts/{id} {
       allow read: if signedIn() && me() in resource.data.members;
-      // suppression seulement une fois acceptée par les deux (avance « fermée »)
+      allow create: if verified()
+        && me() in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && request.resource.data.createdBy == me()
+        && request.resource.data.get('closed', false) == false
+        && !('delAsk' in request.resource.data)
+        && (!('auto' in request.resource.data) || request.resource.data.auto == null || request.resource.data.auto.by == me())
+        && (!('invite' in request.resource.data) || request.resource.data.invite.status == 'pending')
+        && request.resource.data.emails[me()] == myEmail()
+        // impossible d'imposer une avance à quelqu'un qui n'a pas accepté de connexion avec moi
+        && linkedAs(otherOf(request.resource.data.members), request.resource.data.emails[otherOf(request.resource.data.members)]);
+      allow update: if signedIn() && me() in resource.data.members
+        && unchangedField('members') && unchangedField('emails') && unchangedField('createdBy')
+        && delAskOk() && inviteOk() && closedOk() && autoOk();
       allow delete: if signedIn() && me() in resource.data.members && resource.data.closed == true;
-      allow update: if signedIn() && me() in resource.data.members && request.resource.data.members == resource.data.members;
-      allow create: if signedIn() && me() in request.resource.data.members && request.resource.data.members.size() == 2;
     }
 
-    // Charges fixes partagées : proposition d'une charge fixe à une personne connectée (elle accepte ou refuse)
+    // ---------------------------------------------------------------- Charges fixes partagées
     match /shfix/{id} {
       allow read: if signedIn() && me() in resource.data.members;
-      allow create: if signedIn() && request.resource.data.from == me()
+      allow create: if verified()
+        && request.resource.data.from == me() && isMyEmail(request.resource.data.fromEmail)
         && me() in request.resource.data.members && request.resource.data.members.size() == 2
-        && request.resource.data.status == 'pending';
-      allow update: if signedIn() && me() in resource.data.members
-        && request.resource.data.members == resource.data.members
-        && request.resource.data.from == resource.data.from
-        && (resource.data.from == me() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answeredAt', 'toAcc', 'toAccName']));
+        && request.resource.data.to in request.resource.data.members && request.resource.data.to != me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.emails[me()] == myEmail()
+        && request.resource.data.emails[request.resource.data.to] == request.resource.data.toEmail
+        && linkedAs(request.resource.data.to, request.resource.data.toEmail);
+      // Seule la personne qui reçoit répond, une seule fois
+      allow update: if signedIn() && resource.data.to == me() && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'declined']
+        && changed().hasOnly(['status', 'answeredAt', 'toAcc', 'toAccName']);
       allow delete: if signedIn() && me() in resource.data.members;
     }
 
-    // Virements vers une autre personne (sa « boîte de réception »)
+    // ---------------------------------------------------------------- Virements vers une autre personne
+    function validAmount(a) { return a is number && a > 0; }
     match /transfers/{id} {
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.from == me()
+        && isMyEmail(request.resource.data.fromEmail)          // impossible de se faire passer pour quelqu'un d'autre
         && request.resource.data.status == 'sent'
-        && request.resource.data.to is string
-        && request.resource.data.amount is number && request.resource.data.amount > 0;
-      allow read: if signedIn() && (resource.data.from == me() || resource.data.to == myEmail());
+        && request.resource.data.to is string && request.resource.data.to == request.resource.data.to.lower()
+        && validAmount(request.resource.data.amount);
+      allow read: if signedIn() && (resource.data.from == me() || (verified() && resource.data.to == myEmail()));
       allow update: if signedIn() && resource.data.status == 'sent' && (
         // Expéditeur : peut corriger montant, date, libellé tant que ce n'est pas reçu
         (resource.data.from == me()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'date', 'label']))
+          && changed().hasOnly(['amount', 'date', 'label'])
+          && validAmount(request.resource.data.amount))
         // Destinataire : marque seulement « reçu »
-        || (resource.data.to == myEmail()
+        || (verified() && resource.data.to == myEmail()
           && request.resource.data.status == 'received'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'toAcc', 'toAccName', 'receivedAt'])));
-      allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == myEmail());
+          && changed().hasOnly(['status', 'toAcc', 'toAccName', 'receivedAt'])));
+      allow delete: if signedIn() && (resource.data.from == me() || (verified() && resource.data.to == myEmail()));
     }
   }
 }
