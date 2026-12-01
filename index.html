@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-P2+FxvbiRv8YO1sAg75Qgkgjd7XkaNiKMNI9p6OvWP4=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-B//mjOzwj4e/q8oOm3ljKwvGG2VC1mD3psvGOEVwPqc=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -454,8 +454,8 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ltiles .kp{padding:12px 14px;min-width:0}.ltiles .kp>b{font-size:18px}
 @media (max-width:520px){#dlg .tpl th,#dlg .tpl td{padding:6px 4px}}
 .fxrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:-6px}
-.fxsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);font-weight:600}
-.fxsel select{height:34px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;padding:0 6px}
+.fxsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);font-weight:600;min-width:0;max-width:100%}
+.fxsel select{max-width:230px;min-width:0;text-overflow:ellipsis;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;padding:0 6px}
 
 /* ============================================================
    6. MODE SIMPLE (gros boutons, mots simples)
@@ -2743,7 +2743,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 déc. · v38';
+const APP_VERSION = '1 déc. · v39';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let installEvt = null;
@@ -2886,15 +2886,30 @@ function vSimpleParametres() {
 /* ============================== DEVISES ==============================
    Taux de change : Banque centrale européenne (via frankfurter), gratuit, mis à jour chaque jour ouvré vers 16 h.
    Une dépense saisie en devise est convertie en € au taux du jour ; le montant d'origine est gardé.          */
-const CURS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'JPY', 'AUD', 'CNY', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'TRY', 'BRL', 'MXN', 'INR', 'THB', 'ZAR'];
+// Monnaies publiées par la BCE. Cette liste sert hors ligne ; en ligne, la liste suit ce que la BCE publie.
+const CURS = ['EUR', 'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'ZAR'];
+const CUR_CODE = /^[A-Z]{3}$/;
+const FX_TTL = 3600e3;     // la BCE publie un taux par jour ouvré : on revérifie au bout d'une heure
+const fxClean = r => Object.fromEntries(Object.entries(r || {}).filter(([c, v]) => CUR_CODE.test(c) && v > 0));
+let curNames = null; try { curNames = new Intl.DisplayNames('fr', { type: 'currency' }); } catch (e) {}
+// « RON · leu roumain » (le code seul si le navigateur ne connaît pas le nom)
+function curLabel(c) { let n = ''; try { n = (curNames && curNames.of(c)) || ''; } catch (e) {} return n && n !== c ? c + ' · ' + n : c; }
+const curAll = () => { const l = Object.keys(fxClean(FX && FX.rates)).filter(c => c !== 'EUR'); return ['EUR', ...(l.length ? l.sort() : CURS.slice(1))]; };
+// Mes monnaies : l'euro, la dernière choisie et celles déjà utilisées dans ce compte (les plus récentes d'abord)
+function curMine() {
+  const out = ['EUR'], add = c => { if (c && CUR_CODE.test(c) && !out.includes(c)) out.push(c); };
+  try { add(localStorage.getItem('lastCur')); } catch (e) {}
+  Object.keys(S.months).sort().reverse().forEach(k => S.months[k].expenses.concat(S.months[k].incomes).forEach(x => add(x.fx && x.fx.cur)));
+  return out.slice(0, 6);
+}
 let FX = (() => { try { return JSON.parse(localStorage.getItem('fx') || 'null'); } catch (e) { return null; } })();   // { date, at, rates } (1 € = rates[X] X)
 let fxBusy = null;
 function fxLoad(force) {
-  if (!force && FX && Date.now() - FX.at < 6 * 3600e3) return Promise.resolve(FX);
+  if (!force && FX && Date.now() - FX.at < FX_TTL) return Promise.resolve(FX);
   if (fxBusy) return fxBusy;
   const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
   const tryU = i => Promise.resolve().then(() => fetch(urls[i])).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
-  return fxBusy = tryU(0).then(j => { FX = { date: unmark(String(j.date || '')), at: Date.now(), rates: Object.assign({ EUR: 1 }, j.rates) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
+  return fxBusy = tryU(0).then(j => { FX = { date: unmark(String(j.date || '')), at: Date.now(), rates: Object.assign({ EUR: 1 }, fxClean(j.rates)) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
     .catch(() => FX).finally(() => { fxBusy = null; });
 }
 const fxRate = c => c === 'EUR' ? 1 : FX?.rates?.[c] || null;           // nombre d'unités de « c » pour 1 €
@@ -2904,12 +2919,19 @@ function fxLine() {
   if (!P || !P.cur || P.cur === 'EUR') return '';
   const a = parseAmt(P.d.amount), r = fxRate(P.cur);
   if (!r) return `<span style="color:var(--warn)">${fxBusy ? 'Chargement du taux…' : 'Taux indisponible (pas de connexion ?)'}</span>`;
-  return `≈ <b class="num">${eur(a / r)}</b> · 1 ${P.cur} = ${(1 / r).toLocaleString('fr-FR', { maximumFractionDigits: 4 })} € <span style="color:var(--mute)">(BCE, ${fxDate()})</span>`;
+  // petites unités (forint, roupie, won…) : « 1 € = 369,65 HUF » se lit mieux que « 1 HUF = 0,0027 € »
+  const per = r >= 50 ? `1 € = ${r.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${esc(P.cur)}` : `1 ${esc(P.cur)} = ${(1 / r).toLocaleString('fr-FR', { maximumFractionDigits: 4 })} €`;
+  return `≈ <b class="num">${eur(a / r)}</b> · ${per} <span style="color:var(--mute)">(BCE, ${fxDate()})</span>`;
 }
 function fxSelectHTML() {
   if (isSavAcc() || P.d.xfer) return '';
-  const list = CURS.filter(c => c === 'EUR' || !FX || FX.rates[c]);
-  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${list.map(c => `<option ${c === (P.cur || 'EUR') ? 'selected' : ''}>${c}</option>`).join('')}</select></label><span id="pn-fx" class="note" style="font-size:13px">${fxLine()}</span></div>`;
+  const cur = P.cur || 'EUR', all = curAll();
+  // la monnaie d'une ancienne dépense reste affichée même si la BCE ne la publie plus
+  const mine = curMine().filter(c => all.includes(c) || c === cur), rest = all.filter(c => !mine.includes(c));
+  if (!mine.includes(cur) && !rest.includes(cur)) mine.push(cur);
+  const opt = c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(curLabel(c))}</option>`;
+  const options = mine.length > 1 ? `<optgroup label="Mes monnaies">${mine.map(opt).join('')}</optgroup><optgroup label="Toutes les monnaies">${rest.map(opt).join('')}</optgroup>` : mine.concat(rest).map(opt).join('');
+  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${options}</select></label><span id="pn-fx" class="note" style="font-size:13px">${fxLine()}</span></div>`;
 }
 function fxPaint() { const e = $('pn-fx'); if (e) e.innerHTML = fxLine(); }
 

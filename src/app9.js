@@ -2,15 +2,30 @@
 /* ============================== DEVISES ==============================
    Taux de change : Banque centrale européenne (via frankfurter), gratuit, mis à jour chaque jour ouvré vers 16 h.
    Une dépense saisie en devise est convertie en € au taux du jour ; le montant d'origine est gardé.          */
-const CURS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'JPY', 'AUD', 'CNY', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'TRY', 'BRL', 'MXN', 'INR', 'THB', 'ZAR'];
+// Monnaies publiées par la BCE. Cette liste sert hors ligne ; en ligne, la liste suit ce que la BCE publie.
+const CURS = ['EUR', 'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'ZAR'];
+const CUR_CODE = /^[A-Z]{3}$/;
+const FX_TTL = 3600e3;     // la BCE publie un taux par jour ouvré : on revérifie au bout d'une heure
+const fxClean = r => Object.fromEntries(Object.entries(r || {}).filter(([c, v]) => CUR_CODE.test(c) && v > 0));
+let curNames = null; try { curNames = new Intl.DisplayNames('fr', { type: 'currency' }); } catch (e) {}
+// « RON · leu roumain » (le code seul si le navigateur ne connaît pas le nom)
+function curLabel(c) { let n = ''; try { n = (curNames && curNames.of(c)) || ''; } catch (e) {} return n && n !== c ? c + ' · ' + n : c; }
+const curAll = () => { const l = Object.keys(fxClean(FX && FX.rates)).filter(c => c !== 'EUR'); return ['EUR', ...(l.length ? l.sort() : CURS.slice(1))]; };
+// Mes monnaies : l'euro, la dernière choisie et celles déjà utilisées dans ce compte (les plus récentes d'abord)
+function curMine() {
+  const out = ['EUR'], add = c => { if (c && CUR_CODE.test(c) && !out.includes(c)) out.push(c); };
+  try { add(localStorage.getItem('lastCur')); } catch (e) {}
+  Object.keys(S.months).sort().reverse().forEach(k => S.months[k].expenses.concat(S.months[k].incomes).forEach(x => add(x.fx && x.fx.cur)));
+  return out.slice(0, 6);
+}
 let FX = (() => { try { return JSON.parse(localStorage.getItem('fx') || 'null'); } catch (e) { return null; } })();   // { date, at, rates } (1 € = rates[X] X)
 let fxBusy = null;
 function fxLoad(force) {
-  if (!force && FX && Date.now() - FX.at < 6 * 3600e3) return Promise.resolve(FX);
+  if (!force && FX && Date.now() - FX.at < FX_TTL) return Promise.resolve(FX);
   if (fxBusy) return fxBusy;
   const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
   const tryU = i => Promise.resolve().then(() => fetch(urls[i])).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
-  return fxBusy = tryU(0).then(j => { FX = { date: unmark(String(j.date || '')), at: Date.now(), rates: Object.assign({ EUR: 1 }, j.rates) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
+  return fxBusy = tryU(0).then(j => { FX = { date: unmark(String(j.date || '')), at: Date.now(), rates: Object.assign({ EUR: 1 }, fxClean(j.rates)) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
     .catch(() => FX).finally(() => { fxBusy = null; });
 }
 const fxRate = c => c === 'EUR' ? 1 : FX?.rates?.[c] || null;           // nombre d'unités de « c » pour 1 €
@@ -20,12 +35,19 @@ function fxLine() {
   if (!P || !P.cur || P.cur === 'EUR') return '';
   const a = parseAmt(P.d.amount), r = fxRate(P.cur);
   if (!r) return `<span style="color:var(--warn)">${fxBusy ? 'Chargement du taux…' : 'Taux indisponible (pas de connexion ?)'}</span>`;
-  return `≈ <b class="num">${eur(a / r)}</b> · 1 ${P.cur} = ${(1 / r).toLocaleString('fr-FR', { maximumFractionDigits: 4 })} € <span style="color:var(--mute)">(BCE, ${fxDate()})</span>`;
+  // petites unités (forint, roupie, won…) : « 1 € = 369,65 HUF » se lit mieux que « 1 HUF = 0,0027 € »
+  const per = r >= 50 ? `1 € = ${r.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${esc(P.cur)}` : `1 ${esc(P.cur)} = ${(1 / r).toLocaleString('fr-FR', { maximumFractionDigits: 4 })} €`;
+  return `≈ <b class="num">${eur(a / r)}</b> · ${per} <span style="color:var(--mute)">(BCE, ${fxDate()})</span>`;
 }
 function fxSelectHTML() {
   if (isSavAcc() || P.d.xfer) return '';
-  const list = CURS.filter(c => c === 'EUR' || !FX || FX.rates[c]);
-  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${list.map(c => `<option ${c === (P.cur || 'EUR') ? 'selected' : ''}>${c}</option>`).join('')}</select></label><span id="pn-fx" class="note" style="font-size:13px">${fxLine()}</span></div>`;
+  const cur = P.cur || 'EUR', all = curAll();
+  // la monnaie d'une ancienne dépense reste affichée même si la BCE ne la publie plus
+  const mine = curMine().filter(c => all.includes(c) || c === cur), rest = all.filter(c => !mine.includes(c));
+  if (!mine.includes(cur) && !rest.includes(cur)) mine.push(cur);
+  const opt = c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(curLabel(c))}</option>`;
+  const options = mine.length > 1 ? `<optgroup label="Mes monnaies">${mine.map(opt).join('')}</optgroup><optgroup label="Toutes les monnaies">${rest.map(opt).join('')}</optgroup>` : mine.concat(rest).map(opt).join('');
+  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${options}</select></label><span id="pn-fx" class="note" style="font-size:13px">${fxLine()}</span></div>`;
 }
 function fxPaint() { const e = $('pn-fx'); if (e) e.innerHTML = fxLine(); }
 

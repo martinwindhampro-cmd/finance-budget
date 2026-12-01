@@ -1,7 +1,7 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 déc. · v38`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 déc. · v39`** (constante `APP_VERSION`, dans `src/app7.js`).
 
 ---
 
@@ -46,7 +46,7 @@
   - SheetJS `xlsx` 0.20.3, chargé **à la demande** depuis cdn.sheetjs.com, uniquement pour lire un relevé Excel.
 - **PWA** : `manifest.webmanifest`, `sw.js` (cache `budget-v4` : réseau d'abord pour la page, cache d'abord pour les bibliothèques), icônes. L'app est **installée sur iPhone et PC**.
 - **Hors ligne** : `db.enablePersistence({ synchronizeTabs: true })`.
-- Taux de change via `api.frankfurter.app` (BCE, gratuit). Les banques n'ont pas d'API utilisable (CORS + CGU), c'est déjà expliqué à Robin.
+- Taux de change BCE via `api.frankfurter.dev` (gratuit) : toutes les monnaies publiées (29 + euro, dont RON ; liste de secours `CURS` hors ligne), taux revérifié au bout d’une heure, « Mes monnaies » en tête (`tests/t39.js`). `fx.rate` = valeur en euros d’une unité. Les banques n'ont pas d'API utilisable (CORS + CGU), c'est déjà expliqué à Robin.
 - Logos des marchands : service d'icônes Google (`www.google.com/s2/favicons`).
 
 ---
@@ -311,6 +311,7 @@ S = {
 - **v26–v27** : partage avec ses propres comptes ; compte joint vu à l'identique par ses 2 membres.
 - **v28** : intérêts des comptes épargne.
 - **v29–v32** : dépenses communes façon Tricount (compensation), lignes dans les 2 comptes, modification sans accord, montant réel sur le compte et ma part dans les stats, choix Non / Partagée / Déduire / Avance dans la fiche dépense.
+- **v39** : toutes les monnaies de la BCE (leu roumain…), noms en français, « Mes monnaies », taux du jour.
 - **v38** : sécurisation (règles Firestore réécrites et testées sur l'émulateur, filtre d'entrée, CSP, empreintes des bibliothèques, lecteur Excel à jour, virements d'inconnus à accepter, nettoyage à la déconnexion et à la suppression).
 - **v37** : notifications pour toutes les demandes (avance créée, dépense commune, remboursement noté, virement reçu), toucher la notification ouvre directement la question Oui / Non.
 - **v36** : relais branché (`PUSH_URL`), bouton « Envoyer une notification de test ».
