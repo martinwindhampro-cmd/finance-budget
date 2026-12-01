@@ -2,9 +2,9 @@
    • La page (index.html) : réseau d'abord → toujours la dernière version publiée ; copie de secours hors ligne.
    • Bibliothèques (Firebase, Chart.js, polices) et icônes : copie locale d'abord (leurs adresses ont un numéro de version).
    • Les données (Firestore, connexion) ne passent PAS par ici : Firebase gère lui-même le hors-ligne. */
-const V = 'budget-v3';
+const V = 'budget-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
-const LIBS = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|cdn\.jsdelivr\.net\/npm\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
+const LIBS = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|cdn\.jsdelivr\.net\/npm\/|cdn\.sheetjs\.com\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -22,7 +22,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (LIBS.test(r.url) || (url.origin === location.origin && /\.(png|webmanifest)$/.test(url.pathname))) {
-    e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));
+    // une copie « opaque » ne peut pas être vérifiée par son empreinte : on la retélécharge
+    e.respondWith(caches.match(r).then(hit => (hit && !(r.mode === 'cors' && hit.type === 'opaque')) ? hit : fetch(r).then(res => { if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));
   }
 });
 // Clic sur une notification : ouvre (ou ramène) l'app, directement sur la question à valider (act = « pc|avance|paiement »…)

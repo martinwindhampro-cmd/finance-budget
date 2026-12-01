@@ -10,7 +10,7 @@ function fxLoad(force) {
   if (fxBusy) return fxBusy;
   const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
   const tryU = i => Promise.resolve().then(() => fetch(urls[i])).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
-  return fxBusy = tryU(0).then(j => { FX = { date: j.date, at: Date.now(), rates: Object.assign({ EUR: 1 }, j.rates) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
+  return fxBusy = tryU(0).then(j => { FX = { date: unmark(String(j.date || '')), at: Date.now(), rates: Object.assign({ EUR: 1 }, j.rates) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
     .catch(() => FX).finally(() => { fxBusy = null; });
 }
 const fxRate = c => c === 'EUR' ? 1 : FX?.rates?.[c] || null;           // nombre d'unités de « c » pour 1 €

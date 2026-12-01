@@ -28,8 +28,36 @@ let currentUser = null;
 /* ============================== 2. OUTILS ============================== */
 const $ = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+document.addEventListener('click', e => { if (e.target.closest?.('[data-reload]')) location.reload(); });
 const uid = () => 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ---------- Sécurité : filtre d'entrée ----------
+   Tout ce qui vient de la base (écrit peut-être par une autre personne) ou d'un fichier passe ici.
+   • champs techniques (identifiants, couleurs, dates, statuts, images…) : jamais de < > " ` (impossible de sortir d'une balise) ;
+   • RIEN n'est vidé ni supprimé (un format ancien ou inhabituel est conservé tel quel, sinon l'enregistrement
+     suivant le perdrait). Les images venant d'une adresse extérieure sont bloquées à l'affichage par la CSP.
+   Les textes libres (noms, libellés) ne sont pas modifiés : ils sont nettoyés à l'affichage avec esc().          */
+const TECH_KEYS = new Set(('id ids tmplId cpid cpdebt newdebt comp xid rid gid split pid acc toAcc fromAcc debt inc exp ik k uid by owner members '
+  + 'from to until start color img date day next status kind type mode side via cur t d a n v rate amount amt at updatedAt updatedBy createdAt createdBy answeredAt receivedAt '
+  + 'month key lastDay thr pct every days before email fromEmail toEmail byEmail home recv invite remind auto bal gap todo done calc pay tax cap current est rav tx').split(' '));
+const ID_MAPS = new Set(['emails', 'memberEmails', 'uids', 'toAcc', 'delAsk']);
+const unmark = s => s.replace(/[<>"`]/g, '');
+function safeData(v, key, tech) {
+  if (typeof v === 'string') return tech || TECH_KEYS.has(key) ? unmark(v) : v;
+  if (Array.isArray(v)) return v.map(x => safeData(x, key, tech));
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const k2 of Object.keys(v)) {
+      if (k2 === '__proto__') continue;                                   // jamais une donnée : seulement une attaque
+      // une clé peut être un nom de catégorie (« Moins de <10 € ») : on n'y touche que si elle ressemble à une balise
+      o[/<[a-z\/!?]/i.test(k2) ? unmark(k2) : k2] = safeData(v[k2], k2, tech || ID_MAPS.has(key));
+    }
+    return o;
+  }
+  return v;
+}
+const dataOf = snap => safeData(snap.data());
+const parseSafe = str => safeData(JSON.parse(str));
 const num = v => Number(v) || 0;
 const eur = v => num(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const eur0 = v => num(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -384,7 +412,7 @@ function snapshot() {
 }
 
 /* ---------- Fusion de deux versions (base commune, la mienne, la distante) ---------- */
-const J = s => s ? JSON.parse(s) : null;
+const J = s => s ? parseSafe(s) : null;
 const js = x => JSON.stringify(x);
 function mergeList(b = [], l = [], r = [], key = 'id') {
   const bm = new Map(b.map(x => [x[key], js(x)])), lm = new Map(l.map(x => [x[key], x])), rm = new Map(r.map(x => [x[key], x]));
@@ -461,8 +489,8 @@ function onRemote(key, R) {
   let next = R;
   if (curStr != null && curStr !== base[key] && curStr !== R)
     next = canon(key === 'meta' ? mergeMeta(J(base[key]), J(curStr), J(R)) : mergeMonth(J(base[key]), J(curStr), J(R)));
-  if (key === 'meta') { const o = JSON.parse(next); o.months = S.months; S = normalize(o); }
-  else { S.months[key] = JSON.parse(next); S = normalize(S); }
+  if (key === 'meta') { const o = parseSafe(next); o.months = S.months; S = normalize(o); }
+  else { S.months[key] = parseSafe(next); S = normalize(S); }
   const norm = key === 'meta' ? metaOf(S) : canon(S.months[key]);
   if (next === R) { base[key] = sent[key] = norm; }
   else { base[key] = R; sent[key] = undefined; save(); }        // version fusionnée à renvoyer
@@ -499,8 +527,8 @@ function openAccount(id) {
   let meta = null, gotMeta = false, gotMonths = false, months = {};
   const start = () => {
     if (loaded || !gotMeta || !gotMonths || active !== id) return;
-    const o = meta ? JSON.parse(meta) : fresh(); o.months = {};
-    Object.entries(months).forEach(([k, v]) => { o.months[k] = JSON.parse(v); });
+    const o = meta ? parseSafe(meta) : fresh(); o.months = {};
+    Object.entries(months).forEach(([k, v]) => { o.months[k] = parseSafe(v); });
     S = normalize(o);
     Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); });   // versions normalisées : pas de réécriture inutile
     if (meta) base.meta = sent.meta = metaOf(S);
@@ -518,7 +546,7 @@ function openAccount(id) {
   };
   accSubs.push(accDoc(id).onSnapshot({ includeMetadataChanges: true }, d => {
     if (!d.exists) { if (!d.metadata.fromCache) accountGone(id); return; }
-    ACC[id] = d.data();
+    ACC[id] = dataOf(d);
     if (d.metadata.hasPendingWrites) return;
     if (!loaded) { meta = d.data().meta || null; gotMeta = true; return start(); }
     if (onRemote('meta', d.data().meta || null)) remoteToast(d.data().updatedBy); else renderChrome();
@@ -556,7 +584,7 @@ function syncAccountList(ids) {
   ids.filter(id => !listSubs[id]).forEach(id => {
     listSubs[id] = accDoc(id).onSnapshot(d => {
       if (!d.exists) return;
-      ACC[id] = d.data(); syncActivity(); if (XF.in.length) processTransfers(); publishDir();
+      ACC[id] = dataOf(d); syncActivity(); if (XF.in.length) processTransfers(); publishDir();
       if (loaded) { renderChrome(); if (UI.view === 'comptes' || UI.view === 'messages' || (UI.view === 'parametres' && id === active) || (UI.view === 'budgets' && id !== active)) render(); }
     }, () => { if (USER && (USER.accounts || []).includes(id)) accountGone(id); });
   });
@@ -577,7 +605,7 @@ async function migrateOrCreate() {
     if (await repairAccounts()) return;
     let legacy = null;
     try { const d = await legacyDoc().get({ source: 'server' }); if (d.exists) legacy = d.data().budgetData || null; } catch (e) {}
-    const o = legacy ? normalize(JSON.parse(legacy)) : normalize(fresh());
+    const o = legacy ? normalize(parseSafe(legacy)) : normalize(fresh());
     const id = db.collection('accounts').doc().id, now = Date.now(), me = currentUser.uid, batch = db.batch();
     batch.set(accDoc(id), { name: 'Compte principal', bank: '', color: '#4338CA', owner: me, members: [me], memberEmails: { [me]: currentUser.email }, meta: metaOf(o), createdAt: now, updatedAt: now, updatedBy: me });
     batch.set(userDoc(), { email: currentUser.email, emailLower: myEmail(), accounts: FV.arrayUnion(id), migratedFromV1: !!legacy, createdAt: now }, { merge: true });
@@ -589,7 +617,7 @@ async function migrateOrCreate() {
     if (legacy) toast('✅ Tes données sont maintenant dans « Compte principal ». Renomme-le dans Paramètres.');
   } catch (e) {
     console.error(e);
-    $('loading').innerHTML = '⚠ Impossible de préparer tes comptes (' + esc(e.code || e.message) + ').<br>Vérifie les règles Firestore puis <button class="btn p" onclick="location.reload()">Réessayer</button>';
+    $('loading').innerHTML = '⚠ Impossible de préparer tes comptes (' + esc(e.code || e.message) + ').<br>Vérifie les règles Firestore puis <button class="btn p" data-reload>Réessayer</button>';
   } finally { migrating = false; }
 }
 
@@ -645,7 +673,7 @@ async function deleteCol(ref) {
 }
 async function deleteAccountData(id) {
   if (id === active) stopAccount();
-  for (const c of ['months', 'activity', 'backups']) await deleteCol(accDoc(id).collection(c));
+  for (const c of ['months', 'statements', 'activity', 'backups']) await deleteCol(accDoc(id).collection(c));   // relevés bancaires compris
   const inv = await db.collection('invites').where('acc', '==', id).where('from', '==', currentUser.uid).get().catch(() => ({ docs: [] }));
   await Promise.all(inv.docs.map(d => d.ref.delete()));
   await accDoc(id).delete();
@@ -662,9 +690,9 @@ function syncActivity() {
   Object.keys(actSubs).filter(id => !shared.includes(id)).forEach(id => { actSubs[id](); delete actSubs[id]; delete ACT[id]; });
   shared.filter(id => !actSubs[id]).forEach(id => {
     actSubs[id] = accDoc(id).collection('activity').orderBy('at', 'desc').limit(30).onSnapshot(q => {
-      ACT[id] = q.docs.map(d => ({ id: d.id, acc: id, ...d.data() }));
+      ACT[id] = q.docs.map(d => ({ ...dataOf(d), id: d.id, acc: id }));
       q.docChanges().forEach(c => {
-        const a = c.doc.data();
+        const a = dataOf(c.doc);
         if (c.type === 'added' && a.by !== currentUser.uid && a.at > startedAt) browserNotify((a.byEmail || 'Quelqu\'un') + ' · ' + (ACC[id]?.name || 'Compte joint'), a.text);
       });
       if (loaded) { renderChrome(); if (UI.view === 'messages') render(); }
@@ -722,23 +750,24 @@ auth.onAuthStateChanged(user => {
   stopAll(); closePanel(true);
   if (!user) { currentUser = null; S = normalize(fresh()); showScreen('auth'); return; }
   currentUser = user; startedAt = Date.now();
+  syncVerified(user);
   $('who').textContent = user.email;
   showScreen('loading');
   subs.push(userDoc().onSnapshot({ includeMetadataChanges: true }, d => {
     if (d.metadata.hasPendingWrites) return;
     const ids = d.exists ? (d.data().accounts || []) : [];
     if (!ids.length) { if (!d.metadata.fromCache) migrateOrCreate(); return; }
-    USER = d.data(); loadU(USER);
+    USER = dataOf(d); loadU(USER);
     if (!repairAccounts.done) { repairAccounts.done = true; repairAccounts(); }
     if (!USER.emailLower) userDoc().set({ email: user.email, emailLower: myEmail() }, { merge: true }).catch(() => {});
     syncAccountList(ids);
     if (loaded) renderChrome();
   }, err => {
     console.error(err);
-    $('loading').innerHTML = '⚠ Impossible de charger ton profil (' + esc(err.code) + '). Vérifie les règles Firestore.<br><button class="btn p" onclick="location.reload()">Réessayer</button>';
+    $('loading').innerHTML = '⚠ Impossible de charger ton profil (' + esc(err.code) + '). Vérifie les règles Firestore.<br><button class="btn p" data-reload>Réessayer</button>';
   }));
   const inv = (field, val, key) => db.collection('invites').where(field, '==', val).onSnapshot(q => {
-    INV[key] = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+    INV[key] = q.docs.map(d => ({ ...dataOf(d), id: d.id })).sort((a, b) => b.at - a.at);
     if (key === 'in') q.docChanges().forEach(c => { if (c.type === 'added' && c.doc.data().status === 'pending' && c.doc.data().at > startedAt) browserNotify('Invitation à un compte partagé', (c.doc.data().fromEmail || '') + ' t\'invite sur « ' + (c.doc.data().accName || '') + ' »'); });
     if (loaded) { renderChrome(); if (UI.view === 'messages') render(); }
   }, err => console.warn('Invitations', err.code));
@@ -746,6 +775,28 @@ auth.onAuthStateChanged(user => {
   subs.push(xfListen('to', myEmail(), 'in'), xfListen('from', user.uid, 'out'), linkListen(), pdebtListen(), shfixListen());
   setTimeout(pushSetup, 3000);
 });
+
+// Les règles lisent « email confirmé » dans le jeton de connexion, qui peut être en retard d'une heure :
+// s'il ne correspond pas à l'état réel du compte, on le renouvelle puis on recharge.
+async function syncVerified(user) {
+  if (!user.getIdTokenResult) return;
+  try {
+    if (!user.emailVerified) await user.reload();
+    if (!auth.currentUser?.emailVerified) return;
+    if ((await user.getIdTokenResult()).claims.email_verified === true) return;
+    // on ne recharge que si le nouveau jeton est bien à jour (sinon : rechargement en boucle)
+    if ((await user.getIdTokenResult(true)).claims.email_verified === true) location.reload();
+  } catch (e) { console.warn('Vérification email', e.code || e.message); }
+}
+function verifyBar() {
+  let b = $('verify-bar');
+  const need = !!currentUser && !currentUser.emailVerified;
+  if (!need) { b?.remove(); return; }
+  if (b) return;
+  b = document.createElement('section'); b.id = 'verify-bar'; b.className = 'card'; b.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid var(--warn)';
+  b.innerHTML = '<span style="flex:1 1 220px"><b>Confirme ton email</b><br><small>C\'est nécessaire pour les connexions, virements, invitations et partages. Tes comptes restent utilisables.</small></span><span class="chips"><button class="btn sm p" data-a="verify-send">Recevoir l\'email</button><button class="btn sm" data-a="verify-check">J\'ai confirmé</button></span>';
+  $('v-accueil').before(b);
+}
 
 /* ============================== 6. CONNEXION & COMPTE ============================== */
 let isSignUp = false;
@@ -763,10 +814,11 @@ $('btn-login').onclick = () => {
   authErr('');
   if (!email || !pass) return authErr('Remplis l\'email et le mot de passe.');
   if (isSignUp && pass !== conf) return authErr('Les mots de passe ne correspondent pas.');
-  (isSignUp ? auth.createUserWithEmailAndPassword(email, pass) : auth.signInWithEmailAndPassword(email, pass)).catch(error => {
+  if (isSignUp && pass.length < 8) return authErr('Le mot de passe doit faire au moins 8 caractères.');
+  (isSignUp ? auth.createUserWithEmailAndPassword(email, pass).then(c => c.user.sendEmailVerification().catch(() => {})) : auth.signInWithEmailAndPassword(email, pass)).catch(error => {
     const M = { 'auth/email-already-in-use': 'Cet email est déjà utilisé.', 'auth/wrong-password': 'Email ou mot de passe incorrect.',
       'auth/user-not-found': 'Email ou mot de passe incorrect.', 'auth/invalid-credential': 'Email ou mot de passe incorrect.',
-      'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.', 'auth/network-request-failed': 'Pas de connexion internet.',
+      'auth/weak-password': 'Mot de passe trop faible : choisis-en un plus long.', 'auth/network-request-failed': 'Pas de connexion internet.',
       'auth/invalid-email': 'Adresse email invalide.' };
     authErr(M[error.code] || 'Erreur technique : ' + error.code);
   });
@@ -792,7 +844,7 @@ function pwdDialog({ title, msg, needNew, okLabel, danger, action }) {
   ok.onclick = async () => {
     const curP = $('pwd-cur').value, nw = $('pwd-new').value;
     if (!curP) return $('pwd-err').textContent = 'Mot de passe actuel requis.';
-    if (needNew && nw.length < 6) return $('pwd-err').textContent = 'Le nouveau mot de passe doit faire au moins 6 caractères.';
+    if (needNew && nw.length < 8) return $('pwd-err').textContent = 'Le nouveau mot de passe doit faire au moins 8 caractères.';
     ok.disabled = true; $('pwd-err').textContent = '';
     try {
       await currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(currentUser.email, curP));
@@ -816,13 +868,34 @@ const deleteAccount = () => pwdDialog({ title: 'Supprimer mon profil', danger: t
     stopAll();
     await deleteCol(userDoc(u).collection('backups')).catch(() => {});
     await legacyDoc(u).delete().catch(() => {});
+    // connexions, invitations, demandes : plus de trace de mon adresse chez les autres
+    const wipe = (q, keep = () => false) => q.get().then(s => Promise.all(s.docs.filter(d => !keep(d.data())).map(d => d.ref.delete().catch(() => {})))).catch(() => {});
+    await wipe(db.collection('shfix').where('members', 'array-contains', u));
+    await wipe(db.collection('invites').where('from', '==', u));
+    await wipe(db.collection('invites').where('to', '==', myEmail()));
+    await wipe(db.collection('transfers').where('from', '==', u), t => t.status !== 'sent');   // un virement déjà reçu reste dans l'historique de l'autre
+    await wipe(db.collection('links').where('emails', 'array-contains', myEmail()));
     await db.collection('directory').doc(myEmail()).delete().catch(() => {});
     await userDoc(u).delete().catch(() => {});
     await currentUser.delete();
+    await wipeDevice();
     alert('Ton profil et tes données ont été définitivement supprimés.');
     location.reload();
   } });
-function logout() {
+// Efface la copie hors ligne des données et les repères liés au compte (le thème et le mode d'affichage restent)
+async function wipeDevice() {
+  try { Object.keys(localStorage).filter(k => /^(acc_|aln_|payFrom$|lastCur$)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (!db.clearPersistence) return false;
+  try { await db.terminate(); await db.clearPersistence(); } catch (e) { console.warn('Cache non effacé', e.code); }
+  return true;
+}
+const within = (p, ms, other) => Promise.race([p, new Promise(r => setTimeout(() => r(other), ms))]);
+async function logout() {
   toast('Déconnexion…');
-  Promise.race([flush(), new Promise(r => setTimeout(r, 1500))]).finally(() => { stopAll(); auth.signOut(); });
+  await within(flush(), 1500);
+  // tout est-il bien arrivé sur le serveur ? Sinon (hors ligne) on garde la copie locale pour ne rien perdre
+  const synced = db.waitForPendingWrites ? await within(db.waitForPendingWrites().then(() => true, () => false), 4000, false) : false;
+  await within(pushForget(), 2500);          // cet appareil ne reçoit plus mes notifications
+  stopAll(); await auth.signOut();
+  if (synced && await wipeDevice()) location.reload();
 }

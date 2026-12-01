@@ -16,7 +16,7 @@ const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'I
 const savCfg = () => S.sav || null;
 function savDialog() {
   const c = savCfg() || {}, t0 = c.type || 'Livret A', d0 = Object.assign({}, SAVT[t0], c);
-  formDialog({ title: '💰 Caractéristiques · ' + esc(accName()), intro: 'Sert à estimer les intérêts de ce compte. Le taux est celui affiché par ta banque (il peut changer, pense à le mettre à jour).',
+  formDialog({ title: '💰 Caractéristiques · ' + accName(), intro: 'Sert à estimer les intérêts de ce compte. Le taux est celui affiché par ta banque (il peut changer, pense à le mettre à jour).',
     fields: [{ id: 'type', label: 'Type d\'épargne', type: 'select', options: Object.keys(SAVT), value: t0 },
       { id: 'rate', label: 'Taux annuel (%)', type: 'num', value: c.rate, ph: 'ex. 1,5' },
       { id: 'calc', label: 'Calcul des intérêts', type: 'select', options: Object.values(SCALC), value: SCALC[d0.calc] },

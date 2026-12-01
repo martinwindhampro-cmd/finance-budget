@@ -25,7 +25,7 @@ function xfLookup(e) {
   e = String(e || '').trim().toLowerCase(); if (!okEmail(e)) return paintDest();
   if (DIR_T[e] && Date.now() - DIR_T[e] < 15000) return paintDest();     // à jour (ou recherche en cours)
   DIR_T[e] = Date.now(); paintDest();
-  db.collection('directory').doc(e).get().then(s => { DIR[e] = s.exists ? s.data() : null; }).catch(() => { if (!(e in DIR)) DIR[e] = null; }).then(paintDest);
+  db.collection('directory').doc(e).get().then(s => { DIR[e] = s.exists ? dataOf(s) : null; }).catch(() => { if (!(e in DIR)) DIR[e] = null; }).then(paintDest);
 }
 function destHTML() {
   if (!P || P.xk !== 'person') return '';
@@ -69,7 +69,7 @@ function txMonth(accId, k, fn, metaFn) {
     const aRef = accDoc(accId), mRef = monthCol(accId).doc(k);
     const aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) throw new Error('Compte introuvable');
-    const m = mS.exists ? JSON.parse(mS.data().data) : monthFromMeta(aS.data().meta);
+    const m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
     const flow = x => sum((x.incomes || []).filter(i => i.status === 'Reçu')) - sum((x.expenses || []).filter(e => e.status === 'Payé'), cash), all = x => sum(x.incomes || []) - sum(x.expenses || [], eff);
     const before = flow(m), beforeAll = all(m);
     fn(m);
@@ -120,7 +120,7 @@ function xferTplSync(type, t, mode, old = t) {
     else o.templates[other] = L.filter(z => z !== dt);
     tx.update(aRef, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid });
     if (mS.exists) {
-      const m = JSON.parse(mS.data().data), paid = e => e.status === 'Payé' || e.status === 'Reçu';
+      const m = parseSafe(mS.data().data), paid = e => e.status === 'Payé' || e.status === 'Reçu';
       if (mode === 'del') m[other] = m[other].filter(e => e.tmplId !== dt.tmplId || paid(e));
       else if (mode === 'upd') m[other].forEach(e => { if (e.tmplId === dt.tmplId && !paid(e)) { e.name = dt.name; e.amount = dt.amount; e.date = dt.date; } });
       if (mode !== 'stop') tx.set(mRef, { data: canon(m), updatedAt: Date.now(), updatedBy: currentUser.uid });
@@ -208,13 +208,30 @@ async function saveXfer() {
 /* ---------- Réception des virements d'autres personnes ---------- */
 function xfListen(field, val, key) {
   return db.collection('transfers').where(field, '==', val).onSnapshot(q => {
-    XF[key] = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+    XF[key] = q.docs.map(d => ({ ...dataOf(d), id: d.id })).sort((a, b) => b.at - a.at);
     if (key === 'in') processTransfers();
     if (loaded) { renderChrome(); if (['messages','mouvements','accueil'].includes(UI.view)) render(); }
   }, err => console.warn('Virements', err.code));
 }
 function recvAccount() { const r = U.recvAcc; if (r && accIds.includes(r) && ACC[r]) return r; return accIds.find(id => ACC[id] && ACC[id].kind !== 'epargne') || accIds.find(id => ACC[id]) || null; }
-function processTransfers() { if (!sameUser() || !accIds.length) return; XF.in.filter(t => t.status === 'sent').forEach(receiveTransfer); }
+// Un virement d'une personne connectée est ajouté tout seul. D'un inconnu, il attend mon accord :
+// sinon n'importe quel inscrit pourrait modifier mon solde.
+const xfAccepted = new Set();
+const xfUnknown = () => XF.in.filter(t => t.status === 'sent' && !isLinked(t.fromEmail) && !xfAccepted.has(t.id));
+function processTransfers() { if (!sameUser() || !accIds.length) return; XF.in.filter(t => t.status === 'sent' && (isLinked(t.fromEmail) || xfAccepted.has(t.id))).forEach(receiveTransfer); }
+function xfAskAnswer(id, ok) {
+  const t = XF.in.find(x => x.id === id); if (!t || t.status !== 'sent') return;
+  if (ok) { xfAccepted.add(id); processTransfers(); return render(); }
+  if (!confirm('Refuser ce virement de ' + t.fromEmail + ' ? Rien ne sera ajouté à tes comptes.')) return;
+  return db.collection('transfers').doc(id).delete().then(() => toast('Virement refusé')).catch(e => toast('⚠ ' + (e.code || e.message)));
+}
+function xfAskHTML() {
+  const L = xfUnknown(); if (!L.length) return '';
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Virements à vérifier</h2>
+    ${L.map(t => `<div class="row" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">⚠️</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.fromEmail)}</b> (personne non connectée) · ${eur(t.amount)}</span><span class="rs" style="white-space:normal">${esc(t.label || 'Sans libellé')} · rien n'est ajouté tant que tu n'as pas accepté.</span></span>
+      <span class="chips"><button class="btn sm p" data-a="xf-ok" data-id="${esc(t.id)}">Ajouter</button><button class="btn sm" data-a="xf-no" data-id="${esc(t.id)}">Refuser</button></span></div>`).join('')}
+  </section>`;
+}
 async function receiveTransfer(t) {
   if (xfBusy.has(t.id)) return;
   let acc = recvAccount();
@@ -227,7 +244,7 @@ async function receiveTransfer(t) {
       const tRef = db.collection('transfers').doc(t.id), aRef = accDoc(acc), mRef = monthCol(acc).doc(t.k || nowK());
       const tS = await tx.get(tRef); if (!tS.exists || tS.data().status !== 'sent') return;
       const aS = await tx.get(aRef), mS = await tx.get(mRef); if (!aS.exists) return;
-      const v = tS.data(), m = mS.exists ? JSON.parse(mS.data().data) : monthFromMeta(aS.data().meta);
+      const v = dataOf(tS), m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
       const x = { id: uid(), name: v.label || 'Virement de ' + String(v.fromEmail || '').split('@')[0], amount: num(v.amount), date: day(v.date), status: 'Reçu', isFixed: false, xfer: { id: t.id, kind: 'person', from: v.fromEmail } };
       if (v.site) x.site = v.site; if (v.img) x.img = v.img;
       m.incomes.unshift(x);
@@ -241,7 +258,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '5 nov. · v37';
+const APP_VERSION = '1 déc. · v38';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let installEvt = null;

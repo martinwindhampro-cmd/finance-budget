@@ -99,7 +99,7 @@ async function bankImport(file) {
   const buf = await file.arrayBuffer();
   if (/\.xlsx?$/i.test(file.name) || new Uint8Array(buf.slice(0, 2)).join() === '80,75') {     // Excel (.xlsx commence par « PK »)
     try {
-      if (!window.XLSX) { toast('Lecture du fichier Excel…'); await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); }
+      if (!window.XLSX) { toast('Lecture du fichier Excel…'); await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; sc.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT'; sc.crossOrigin = 'anonymous'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); }
       const wb = XLSX.read(new Uint8Array(buf), { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]];
       const csv = XLSX.utils.sheet_to_csv(ws, { FS: ';', blankrows: false });
       const r = bkParse(csv, file.name);

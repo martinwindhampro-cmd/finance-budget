@@ -11,7 +11,7 @@
 let SHFIX = [];
 function shfixListen() {
   return db.collection('shfix').where('members', 'array-contains', currentUser.uid).onSnapshot(q => {
-    SHFIX = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    SHFIX = q.docs.map(d => ({ ...dataOf(d), id: d.id }));
     shfixNotify();
     if (loaded) { renderChrome(); if (['messages', 'parametres', 'accueil'].includes(UI.view)) render(); }
   }, e => console.warn('Charges fixes partagées', e.code));
@@ -30,7 +30,7 @@ function shfixDialog(tmplId) {
   const already = shfixOf(active, tmplId).map(s => s.to);
   const free = ppl.filter(p => !already.includes(p.uid));
   if (!free.length) return toast('Déjà partagée avec ' + ppl.map(p => shortName(p.email)).join(', '));
-  formDialog({ title: '👥 Partager « ' + esc(t.name) + ' »', ok: 'Envoyer la demande',
+  formDialog({ title: '👥 Partager « ' + t.name + ' »', ok: 'Envoyer la demande',
     intro: `<b>${esc(shfixWhat(t))}</b><br>La personne reçoit une demande. Si elle accepte, la même charge fixe est ajoutée dans ses comptes (elle choisit le compte d'où elle part). Chacun garde la sienne : ta charge fixe ne change pas.`,
     fields: [{ id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
     onSave: v => {
@@ -51,7 +51,7 @@ function shfixAnswerDialog(id) {
   const t = s.tpl, dest = t.xfer && myAcc(t.xfer.acc) ? t.xfer.acc : null;
   const A = allAccs().filter(a => a !== dest && ACC[a].kind !== 'epargne'); if (!A.length) return toast('Ajoute d\'abord un compte courant');
   const def = A.includes(recvAccount()) ? recvAccount() : A[0];
-  formDialog({ title: '👥 ' + esc(t.name), ok: 'Accepter', delLabel: 'Refuser',
+  formDialog({ title: '👥 ' + t.name, ok: 'Accepter', delLabel: 'Refuser',
     intro: `<b>${esc(shortName(s.fromEmail))}</b> te propose de partager cette charge fixe :<br><b>${esc(shfixWhat(t))}</b>.<br>Si tu acceptes, la même charge fixe est ajoutée dans ton compte${dest ? ', en virement automatique vers « ' + esc(ACC[dest].name) + ' »' : ''}.`,
     fields: [{ id: 'acc', label: dest ? 'Depuis quel compte part ton virement ?' : 'Dans quel compte ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => shfixAnswer(id, false),
@@ -101,7 +101,7 @@ function payConfirmDialog(id, pid) {
   const e = findDebt(id); const p = e && (e.d.payments || []).find(x => x.id === pid); if (!p || !p.pend) return;
   const A = allAccs(), who = shortName(borrowerOf(e.d).email || e.d.emails?.[p.by]);
   const def = myAcc(p.toAcc) ? p.toAcc : myAcc(p.to) ? p.to : lenderAcc(e) || A[0];
-  formDialog({ title: '💸 ' + esc(who) + ' t\'a remboursé ?', ok: 'Confirmer', delLabel: 'Pas reçu',
+  formDialog({ title: '💸 ' + who + ' t\'a remboursé ?', ok: 'Confirmer', delLabel: 'Pas reçu',
     intro: `<b>${eur(p.amount)}</b> le ${fmtD(p.date)} · ${esc(e.d.name)}${p.re ? '<br><small>Montant ou date modifié(e) après ta confirmation.</small>' : ''}<br>Vérifie sur ton compte bancaire que l'argent est bien arrivé.`,
     fields: [{ id: 'acc', label: 'Reçu sur quel compte ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => payConfirm(id, pid, false),
@@ -139,7 +139,7 @@ function payConfMsgHTML() {
       <span class="chips"><button class="btn sm p" data-a="shfix-yes" data-id="${s.id}">Voir et accepter</button><button class="btn sm" data-a="shfix-no" data-id="${s.id}">Refuser</button></span></div>`).join('')}
   </section>`;
 }
-const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length;
+const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length + xfUnknown().length;
 
 /* ---------- Notifications (app ouverte ou en arrière-plan) ---------- */
 let payStSeen = null, shSeen = null;
@@ -190,6 +190,16 @@ async function pushSetup() {
     await ref.set({ uid: currentUser.uid, push: L.slice(0, 5) }, { merge: true });
     pushOn = true; return true;
   } catch (e) { console.warn('Notifications', e.message); return false; }
+}
+// À la déconnexion : retire l'abonnement de CET appareil
+async function pushForget() {
+  try {
+    if (!pushOk() || !currentUser) return;
+    const reg = await navigator.serviceWorker.getRegistration(), s = await reg?.pushManager.getSubscription(); if (!s) return;
+    const ref = db.collection('directory').doc(myEmail()), cur = await ref.get().catch(() => null);
+    if (cur && cur.exists) await ref.set({ uid: currentUser.uid, push: (cur.data().push || []).filter(x => x.endpoint !== s.endpoint) }, { merge: true }).catch(() => {});
+    await s.unsubscribe(); pushOn = false;
+  } catch (e) { console.warn('Notifications', e.message); }
 }
 async function pushEnable() {
   if (!pushOk()) return toast(isIOS() && !standalone() ? 'Sur iPhone : ajoute d\'abord l\'app à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil), puis ouvre-la depuis l\'icône' : 'Ce navigateur ne permet pas les notifications');

@@ -12,10 +12,11 @@ const linkedPeople = () => LINKS.filter(l => l.status === 'accepted').map(l => (
 const shortName = e => { const s = String(e || '').split('@')[0]; return s.charAt(0).toUpperCase() + s.slice(1); };
 function linkListen() {
   return db.collection('links').where('emails', 'array-contains', myEmail()).onSnapshot(q => {
-    const before = LINKS; LINKS = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    const before = LINKS; LINKS = q.docs.map(d => ({ ...dataOf(d), id: d.id }));
     LINKS.filter(l => l.status === 'accepted' && before.some(b => b.id === l.id && b.status === 'pending') && l.fromEmail === myEmail())
       .forEach(l => { toast('🤝 ' + shortName(otherOf(l)) + ' a accepté la connexion'); Object.keys(DIR_T).forEach(e => delete DIR_T[e]); });
-    if (loaded) { renderChrome(); if (['messages', 'parametres', 'budgets'].includes(UI.view)) render(); }
+    processTransfers();
+    if (loaded) { renderChrome(); if (['messages', 'parametres', 'budgets', 'accueil'].includes(UI.view)) render(); }
   }, e => console.warn('Connexions', e.code));
 }
 async function linkRequest(email) {
@@ -78,7 +79,7 @@ function debtInfo(d) {
 }
 function pdebtListen() {
   return db.collection('pdebts').where('members', 'array-contains', currentUser.uid).onSnapshot(q => {
-    PDEBTS = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    PDEBTS = q.docs.map(d => ({ ...dataOf(d), id: d.id }));
     processDebtReqs(); splitNotify(); payNotify(); setTimeout(() => compSync(), 600);
     if (loaded) { renderChrome(); if (['budgets', 'accueil', 'messages'].includes(UI.view)) render(); }
   }, e => console.warn('Remboursements partagés', e.code));
@@ -171,7 +172,7 @@ function otherDebtsHTML(A) {
 }
 
 /* ---------- Création / modification ---------- */
-async function dirOf(email) { try { const s = await db.collection('directory').doc(email).get(); return s.exists ? s.data() : null; } catch (e) { return null; } }
+async function dirOf(email) { try { const s = await db.collection('directory').doc(email).get(); return s.exists ? dataOf(s) : null; } catch (e) { return null; } }
 // Sous un menu « personne », ajoute le choix de SON compte (lu dans son annuaire, visible car vous êtes connectés)
 function personAccPicker(selId, label, getPerson, current) {
   const sel = $(selId); if (!sel) return;
@@ -259,7 +260,7 @@ async function cleanMovs(p) {
   const jobs = accIds.filter(a => ACC[a]).map(async a => {
     if (a === active) { const m = S.months[p.k]; if (m && [...m.incomes, ...m.expenses].some(hit)) mutate(() => drop(month(p.k)), false); return; }
     const s = await monthCol(a).doc(p.k).get().catch(() => null); if (!s || !s.exists) return;
-    const m = JSON.parse(s.data().data); if ([...m.incomes, ...m.expenses].some(hit)) await txMonth(a, p.k, drop);
+    const m = parseSafe(s.data().data); if ([...m.incomes, ...m.expenses].some(hit)) await txMonth(a, p.k, drop);
   });
   if (p.toUser && p.xid && xfStatus(p.xid) === 'sent') jobs.push(db.collection('transfers').doc(p.xid).delete());
   Object.values(p.lines || {}).forEach(ln => { if (myAcc(ln.acc)) jobs.push(lineSet(ln.acc, ln.k, null, 'expenses', ln.id)); });   // lignes d'une dépense commune
@@ -290,9 +291,13 @@ async function removeDebt(e) {
   warnMembers(e, txt.charAt(0).toUpperCase() + txt.slice(1)); toast('Avance supprimée' + (mode === 'keep' ? ' · mouvements gardés' : '')); render();
 }
 // ---- Avance partagée : demande à l'autre personne, puis chacun nettoie ses propres comptes
+// « delAsk » : MON accord pour que l'avance soit clôturée puis effacée. Les règles Firestore ne laissent
+// clôturer que si l'autre a donné le sien : une personne seule ne peut plus rien faire disparaître.
+const closes = q => q.type === 'debt' && !(q.mode === 'keep' && !q.purge);
+function setDelAsk(x, on) { const a = Object.assign({}, x.delAsk); if (on) a[currentUser.uid] = true; else delete a[currentUser.uid]; if (Object.keys(a).length) x.delAsk = a; else delete x.delAsk; }
 async function debtRequest(e, r) {
   const other = e.d.members.find(u => !mine(u)), req = Object.assign({ id: uid(), by: currentUser.uid, at: Date.now(), status: 'pending', done: {} }, r);
-  await updateDebt(e, x => { x.reqs = (x.reqs || []).filter(q => !(q.status === 'pending' && q.by === currentUser.uid && q.type === r.type && q.pid === r.pid)); x.reqs.push(req); });
+  await updateDebt(e, x => { x.reqs = (x.reqs || []).filter(q => !(q.status === 'pending' && q.by === currentUser.uid && q.type === r.type && q.pid === r.pid)); x.reqs.push(req); if (req.type === 'debt') setDelAsk(x, closes(req)); });
   toast('Demande envoyée à ' + shortName(e.d.emails?.[other]) + ' : en attente de son accord');
   pushTo(e.d.emails?.[other], meName() + ' demande ton accord pour ' + reqText(e.d, req).replace(/ \(\d[^)]*\)/, ''), 'd|' + e.d.id);
 }
@@ -301,10 +306,13 @@ function debtAnswer(id, rid, ok) {
   return updateDebt(e, x => {
     const q = (x.reqs || []).find(z => z.id === rid); if (!q || q.status !== 'pending') return;
     q.status = ok ? 'approved' : 'declined'; q.answeredAt = Date.now();
+    const dropAsk = () => { if (x.delAsk) { delete x.delAsk[q.by]; if (!Object.keys(x.delAsk).length) delete x.delAsk; } };
+    if (q.type === 'debt' && (!ok || !closes(q))) dropAsk();       // refus, ou simple archivage : l'accord ne sert plus
     if (ok && q.type === 'pay') { q.pay = (x.payments || []).find(p => p.id === q.pid) || null; x.payments = (x.payments || []).filter(p => p.id !== q.pid); }
     if (ok && q.type === 'debt' && q.mode === 'keep' && !q.purge) { x.arch = { at: Date.now(), by: q.by, kind: 'abandon', left: debtInfo(x).left }; delete x.auto; x.reqs = x.reqs.filter(z => z.id !== rid); return; }
     if (ok && q.type === 'debt') { q.pays = x.payments || []; x.closed = true; }
-  }).then(() => { toast(ok ? 'Suppression acceptée' : 'Suppression refusée'); const q = (e.d.reqs || []).find(z => z.id === rid); if (q) pushTo(e.d.emails?.[q.by], meName() + (ok ? ' a accepté' : ' a refusé') + ' ta demande de suppression · ' + e.d.name, 'd|' + e.d.id); });
+  }).then(() => { toast(ok ? 'Suppression acceptée' : 'Suppression refusée'); const q = (e.d.reqs || []).find(z => z.id === rid); if (q) pushTo(e.d.emails?.[q.by], meName() + (ok ? ' a accepté' : ' a refusé') + ' ta demande de suppression · ' + e.d.name, 'd|' + e.d.id); })
+    .catch(er => toast(er.code === 'permission-denied' ? '⚠ Demande à confirmer : ' + shortName(e.d.emails?.[e.d.members?.find(u => !mine(u))]) + ' doit d\'abord ouvrir l\'app à jour' : '⚠ ' + (er.code || er.message)));
 }
 const reqText = (d, q) => (q.type === 'debt' ? (q.purge ? 'retirer de l\'historique « ' + d.name + ' »' : q.mode === 'keep' ? 'clôturer l\'avance « ' + d.name + ' » (abandonner le reste)' : 'supprimer l\'avance « ' + d.name + ' »') : 'supprimer un remboursement de « ' + d.name + ' » (' + eur(num((d.payments || []).find(p => p.id === q.pid)?.amount || q.pay?.amount)) + ')') + (q.type === 'debt' && q.mode === 'keep' ? '' : q.mode === 'keep' ? ', en gardant les mouvements' : ', avec ses mouvements');
 const pendingForMe = () => PDEBTS.flatMap(d => (d.reqs || []).filter(q => q.status === 'pending' && !mine(q.by)).map(q => ({ d, q })));
@@ -312,8 +320,12 @@ let reqSeen = new Set(), reqBusy = new Set();
 async function processDebtReqs() {
   for (const d of PDEBTS) for (const q of d.reqs || []) {
     const key = d.id + q.id;
+    // demande envoyée avec l'ancienne version : on y ajoute mon accord, sinon elle resterait bloquée
+    if (q.status === 'pending' && mine(q.by) && closes(q) && !d.delAsk?.[currentUser.uid] && !reqBusy.has(key + '+ask')) {
+      reqBusy.add(key + '+ask'); updateDebt({ d, home: { shared: d.id } }, x => setDelAsk(x, true)).catch(() => {});
+    }
     if (q.status === 'pending' && !mine(q.by) && !reqSeen.has(key)) { reqSeen.add(key); if (loaded) { toast('🤝 ' + shortName(d.emails?.[q.by]) + ' demande de ' + reqText(d, q)); notifyLocal('Demande de suppression', shortName(d.emails?.[q.by]) + ' : ' + reqText(d, q)); } }
-    if (q.status === 'declined' && mine(q.by) && !reqBusy.has(key)) { reqBusy.add(key); toast(shortName(d.emails?.[d.members.find(u => !mine(u))]) + ' a refusé de ' + reqText(d, q)); updateDebt({ d, home: { shared: d.id } }, x => { x.reqs = (x.reqs || []).filter(z => z.id !== q.id); }).catch(() => {}); }
+    if (q.status === 'declined' && mine(q.by) && !reqBusy.has(key)) { reqBusy.add(key); toast(shortName(d.emails?.[d.members.find(u => !mine(u))]) + ' a refusé de ' + reqText(d, q)); updateDebt({ d, home: { shared: d.id } }, x => { x.reqs = (x.reqs || []).filter(z => z.id !== q.id); if (q.type === 'debt') setDelAsk(x, false); }).catch(() => {}); }
     if (q.status === 'approved' && !(q.done || {})[currentUser.uid] && !reqBusy.has(key)) {
       reqBusy.add(key);
       try {
@@ -337,7 +349,7 @@ function debtReqsMsgHTML() {
 // Avance partagée : chacun règle son propre compte (où il reçoit / d'où il rembourse)
 function sharedEditDialog(e) {
   const d = e.d, iL = mine(lenderOf(d).uid), me = iL ? lenderOf(d) : borrowerOf(d), A = allAccs();
-  formDialog({ title: 'Modifier · ' + d.name, intro: 'Avance partagée avec ' + shortName((iL ? borrowerOf(d) : lenderOf(d)).email) + '.',
+  formDialog({ title: 'Modifier · ' + d.name, intro: 'Avance partagée avec ' + esc(shortName((iL ? borrowerOf(d) : lenderOf(d)).email)) + '.',
     fields: [{ id: 'name', label: 'Pour quoi ?', value: d.name }, { id: 'amount', label: 'Montant avancé', type: 'num', value: d.amount },
       { id: 'acc', label: iL ? 'Sur quel compte je reçois les remboursements ?' : 'Depuis quel compte je rembourse ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[me.acc]?.name || ACC[recvAccount()]?.name }],
     onDelete: () => removeDebt(e),
@@ -424,7 +436,7 @@ async function payDialog(id) {
   // Vers : mes comptes, ou les comptes de la personne (si connectés)
   let TO = A.map(a => [nm(a), { acc: a }]), toDef = lenderAcc(e);
   if (lenderIsOther) {
-    let D = null; try { const s = await db.collection('directory').doc(L.email).get(); D = s.exists ? s.data() : null; } catch (er) {}
+    let D = null; try { const s = await db.collection('directory').doc(L.email).get(); D = s.exists ? dataOf(s) : null; } catch (er) {}
     if (!D || !(D.accounts || []).length) TO = [['Son compte de réception (' + shortName(L.email) + ')', { user: L, acc: L.acc || '' }]];
     else TO = D.accounts.map(a => [a.name + ' · ' + shortName(L.email), { user: L, acc: a.id, accName: a.name }]);
     toDef = L.acc || D?.recv;
@@ -438,7 +450,7 @@ async function payDialog(id) {
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.left, ph: '0,00' },
       { id: 'date', label: 'Date', value: todayISO() },
       { id: 'from', label: 'Depuis quel compte ? (l\'argent sort)', type: 'select', options: A.map(nm).concat([OTHER]), value: fromSel ? nm(fromSel) : ((B.kind === 'user' && !mine(B.uid)) || B.kind === 'text' ? OTHER : A.find(x => x !== toDef) ? nm(A.find(x => x !== toDef)) : OTHER) },
-      { id: 'to', label: 'Vers quel compte ? (l\'argent arrive)', type: 'select', options: TO.map(t => t[0]), value: toLab, hint: lenderIsOther ? 'Fais le virement depuis ta banque : ' + shortName(L.email) + ' confirmera l\'avoir reçu.' : 'Les deux comptes sont mis à jour tout de suite.' },
+      { id: 'to', label: 'Vers quel compte ? (l\'argent arrive)', type: 'select', options: TO.map(t => t[0]), value: toLab, hint: lenderIsOther ? 'Fais le virement depuis ta banque : ' + esc(shortName(L.email)) + ' confirmera l\'avoir reçu.' : 'Les deux comptes sont mis à jour tout de suite.' },
       { id: 'label', label: 'Libellé', value: 'Remboursement ' + d.name, ph: 'Remboursement…' }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100;

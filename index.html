@@ -2,10 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-P2+FxvbiRv8YO1sAg75Qgkgjd7XkaNiKMNI9p6OvWP4=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1020" media="(prefers-color-scheme: dark)">
-<script>/* thème choisi sur cet appareil (avant l'affichage, pour éviter un flash) */
+<script>/* l'appli refuse de s'afficher dans le cadre d'un autre site (faux boutons superposés) */
+if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location.href}catch(e){}}
+/* thème choisi sur cet appareil (avant l'affichage, pour éviter un flash) */
 function applyTheme(t){try{t=t||localStorage.getItem('theme')||'auto'}catch(e){t='auto'}var r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
 var dk=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',dk?'#0D1020':'#F3F4F8');m.removeAttribute('media')});}
 applyTheme();try{if(localStorage.getItem('mode')==='simple')document.documentElement.classList.add('simple')}catch(e){}</script>
@@ -20,10 +25,10 @@ applyTheme();try{if(localStorage.getItem('mode')==='simple')document.documentEle
 <meta name="format-detection" content="telephone=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js?v=sri1" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js?v=sri1" integrity="sha384-3k8kxVAXIf47vgdf3Q4mXcBDdvMrYx80aK5RjODMB70JWXm6MEkDdtSu0zpHWpJ+" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js?v=sri1" integrity="sha384-uic5NV27Y056/arxaoI4ZEI+gCZOns0NP+6MM8z+eGF1ba9Lifv7ZHI+IdxTDYQn" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js?v=sri1" integrity="sha384-s3q5cinzvUVPMs5hsRxxJ/jMi6Ucz3jx9oZDEe6slHehCV56eHHqTx61zwoC9YVy" crossorigin="anonymous"></script>
 <style>
 /* ============================================================
    1. COULEURS & TAILLES (tout le thème est ici)
@@ -588,8 +593,36 @@ let currentUser = null;
 /* ============================== 2. OUTILS ============================== */
 const $ = id => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+document.addEventListener('click', e => { if (e.target.closest?.('[data-reload]')) location.reload(); });
 const uid = () => 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ---------- Sécurité : filtre d'entrée ----------
+   Tout ce qui vient de la base (écrit peut-être par une autre personne) ou d'un fichier passe ici.
+   • champs techniques (identifiants, couleurs, dates, statuts, images…) : jamais de < > " ` (impossible de sortir d'une balise) ;
+   • RIEN n'est vidé ni supprimé (un format ancien ou inhabituel est conservé tel quel, sinon l'enregistrement
+     suivant le perdrait). Les images venant d'une adresse extérieure sont bloquées à l'affichage par la CSP.
+   Les textes libres (noms, libellés) ne sont pas modifiés : ils sont nettoyés à l'affichage avec esc().          */
+const TECH_KEYS = new Set(('id ids tmplId cpid cpdebt newdebt comp xid rid gid split pid acc toAcc fromAcc debt inc exp ik k uid by owner members '
+  + 'from to until start color img date day next status kind type mode side via cur t d a n v rate amount amt at updatedAt updatedBy createdAt createdBy answeredAt receivedAt '
+  + 'month key lastDay thr pct every days before email fromEmail toEmail byEmail home recv invite remind auto bal gap todo done calc pay tax cap current est rav tx').split(' '));
+const ID_MAPS = new Set(['emails', 'memberEmails', 'uids', 'toAcc', 'delAsk']);
+const unmark = s => s.replace(/[<>"`]/g, '');
+function safeData(v, key, tech) {
+  if (typeof v === 'string') return tech || TECH_KEYS.has(key) ? unmark(v) : v;
+  if (Array.isArray(v)) return v.map(x => safeData(x, key, tech));
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const k2 of Object.keys(v)) {
+      if (k2 === '__proto__') continue;                                   // jamais une donnée : seulement une attaque
+      // une clé peut être un nom de catégorie (« Moins de <10 € ») : on n'y touche que si elle ressemble à une balise
+      o[/<[a-z\/!?]/i.test(k2) ? unmark(k2) : k2] = safeData(v[k2], k2, tech || ID_MAPS.has(key));
+    }
+    return o;
+  }
+  return v;
+}
+const dataOf = snap => safeData(snap.data());
+const parseSafe = str => safeData(JSON.parse(str));
 const num = v => Number(v) || 0;
 const eur = v => num(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const eur0 = v => num(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -944,7 +977,7 @@ function snapshot() {
 }
 
 /* ---------- Fusion de deux versions (base commune, la mienne, la distante) ---------- */
-const J = s => s ? JSON.parse(s) : null;
+const J = s => s ? parseSafe(s) : null;
 const js = x => JSON.stringify(x);
 function mergeList(b = [], l = [], r = [], key = 'id') {
   const bm = new Map(b.map(x => [x[key], js(x)])), lm = new Map(l.map(x => [x[key], x])), rm = new Map(r.map(x => [x[key], x]));
@@ -1021,8 +1054,8 @@ function onRemote(key, R) {
   let next = R;
   if (curStr != null && curStr !== base[key] && curStr !== R)
     next = canon(key === 'meta' ? mergeMeta(J(base[key]), J(curStr), J(R)) : mergeMonth(J(base[key]), J(curStr), J(R)));
-  if (key === 'meta') { const o = JSON.parse(next); o.months = S.months; S = normalize(o); }
-  else { S.months[key] = JSON.parse(next); S = normalize(S); }
+  if (key === 'meta') { const o = parseSafe(next); o.months = S.months; S = normalize(o); }
+  else { S.months[key] = parseSafe(next); S = normalize(S); }
   const norm = key === 'meta' ? metaOf(S) : canon(S.months[key]);
   if (next === R) { base[key] = sent[key] = norm; }
   else { base[key] = R; sent[key] = undefined; save(); }        // version fusionnée à renvoyer
@@ -1059,8 +1092,8 @@ function openAccount(id) {
   let meta = null, gotMeta = false, gotMonths = false, months = {};
   const start = () => {
     if (loaded || !gotMeta || !gotMonths || active !== id) return;
-    const o = meta ? JSON.parse(meta) : fresh(); o.months = {};
-    Object.entries(months).forEach(([k, v]) => { o.months[k] = JSON.parse(v); });
+    const o = meta ? parseSafe(meta) : fresh(); o.months = {};
+    Object.entries(months).forEach(([k, v]) => { o.months[k] = parseSafe(v); });
     S = normalize(o);
     Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); });   // versions normalisées : pas de réécriture inutile
     if (meta) base.meta = sent.meta = metaOf(S);
@@ -1078,7 +1111,7 @@ function openAccount(id) {
   };
   accSubs.push(accDoc(id).onSnapshot({ includeMetadataChanges: true }, d => {
     if (!d.exists) { if (!d.metadata.fromCache) accountGone(id); return; }
-    ACC[id] = d.data();
+    ACC[id] = dataOf(d);
     if (d.metadata.hasPendingWrites) return;
     if (!loaded) { meta = d.data().meta || null; gotMeta = true; return start(); }
     if (onRemote('meta', d.data().meta || null)) remoteToast(d.data().updatedBy); else renderChrome();
@@ -1116,7 +1149,7 @@ function syncAccountList(ids) {
   ids.filter(id => !listSubs[id]).forEach(id => {
     listSubs[id] = accDoc(id).onSnapshot(d => {
       if (!d.exists) return;
-      ACC[id] = d.data(); syncActivity(); if (XF.in.length) processTransfers(); publishDir();
+      ACC[id] = dataOf(d); syncActivity(); if (XF.in.length) processTransfers(); publishDir();
       if (loaded) { renderChrome(); if (UI.view === 'comptes' || UI.view === 'messages' || (UI.view === 'parametres' && id === active) || (UI.view === 'budgets' && id !== active)) render(); }
     }, () => { if (USER && (USER.accounts || []).includes(id)) accountGone(id); });
   });
@@ -1137,7 +1170,7 @@ async function migrateOrCreate() {
     if (await repairAccounts()) return;
     let legacy = null;
     try { const d = await legacyDoc().get({ source: 'server' }); if (d.exists) legacy = d.data().budgetData || null; } catch (e) {}
-    const o = legacy ? normalize(JSON.parse(legacy)) : normalize(fresh());
+    const o = legacy ? normalize(parseSafe(legacy)) : normalize(fresh());
     const id = db.collection('accounts').doc().id, now = Date.now(), me = currentUser.uid, batch = db.batch();
     batch.set(accDoc(id), { name: 'Compte principal', bank: '', color: '#4338CA', owner: me, members: [me], memberEmails: { [me]: currentUser.email }, meta: metaOf(o), createdAt: now, updatedAt: now, updatedBy: me });
     batch.set(userDoc(), { email: currentUser.email, emailLower: myEmail(), accounts: FV.arrayUnion(id), migratedFromV1: !!legacy, createdAt: now }, { merge: true });
@@ -1149,7 +1182,7 @@ async function migrateOrCreate() {
     if (legacy) toast('✅ Tes données sont maintenant dans « Compte principal ». Renomme-le dans Paramètres.');
   } catch (e) {
     console.error(e);
-    $('loading').innerHTML = '⚠ Impossible de préparer tes comptes (' + esc(e.code || e.message) + ').<br>Vérifie les règles Firestore puis <button class="btn p" onclick="location.reload()">Réessayer</button>';
+    $('loading').innerHTML = '⚠ Impossible de préparer tes comptes (' + esc(e.code || e.message) + ').<br>Vérifie les règles Firestore puis <button class="btn p" data-reload>Réessayer</button>';
   } finally { migrating = false; }
 }
 
@@ -1205,7 +1238,7 @@ async function deleteCol(ref) {
 }
 async function deleteAccountData(id) {
   if (id === active) stopAccount();
-  for (const c of ['months', 'activity', 'backups']) await deleteCol(accDoc(id).collection(c));
+  for (const c of ['months', 'statements', 'activity', 'backups']) await deleteCol(accDoc(id).collection(c));   // relevés bancaires compris
   const inv = await db.collection('invites').where('acc', '==', id).where('from', '==', currentUser.uid).get().catch(() => ({ docs: [] }));
   await Promise.all(inv.docs.map(d => d.ref.delete()));
   await accDoc(id).delete();
@@ -1222,9 +1255,9 @@ function syncActivity() {
   Object.keys(actSubs).filter(id => !shared.includes(id)).forEach(id => { actSubs[id](); delete actSubs[id]; delete ACT[id]; });
   shared.filter(id => !actSubs[id]).forEach(id => {
     actSubs[id] = accDoc(id).collection('activity').orderBy('at', 'desc').limit(30).onSnapshot(q => {
-      ACT[id] = q.docs.map(d => ({ id: d.id, acc: id, ...d.data() }));
+      ACT[id] = q.docs.map(d => ({ ...dataOf(d), id: d.id, acc: id }));
       q.docChanges().forEach(c => {
-        const a = c.doc.data();
+        const a = dataOf(c.doc);
         if (c.type === 'added' && a.by !== currentUser.uid && a.at > startedAt) browserNotify((a.byEmail || 'Quelqu\'un') + ' · ' + (ACC[id]?.name || 'Compte joint'), a.text);
       });
       if (loaded) { renderChrome(); if (UI.view === 'messages') render(); }
@@ -1282,23 +1315,24 @@ auth.onAuthStateChanged(user => {
   stopAll(); closePanel(true);
   if (!user) { currentUser = null; S = normalize(fresh()); showScreen('auth'); return; }
   currentUser = user; startedAt = Date.now();
+  syncVerified(user);
   $('who').textContent = user.email;
   showScreen('loading');
   subs.push(userDoc().onSnapshot({ includeMetadataChanges: true }, d => {
     if (d.metadata.hasPendingWrites) return;
     const ids = d.exists ? (d.data().accounts || []) : [];
     if (!ids.length) { if (!d.metadata.fromCache) migrateOrCreate(); return; }
-    USER = d.data(); loadU(USER);
+    USER = dataOf(d); loadU(USER);
     if (!repairAccounts.done) { repairAccounts.done = true; repairAccounts(); }
     if (!USER.emailLower) userDoc().set({ email: user.email, emailLower: myEmail() }, { merge: true }).catch(() => {});
     syncAccountList(ids);
     if (loaded) renderChrome();
   }, err => {
     console.error(err);
-    $('loading').innerHTML = '⚠ Impossible de charger ton profil (' + esc(err.code) + '). Vérifie les règles Firestore.<br><button class="btn p" onclick="location.reload()">Réessayer</button>';
+    $('loading').innerHTML = '⚠ Impossible de charger ton profil (' + esc(err.code) + '). Vérifie les règles Firestore.<br><button class="btn p" data-reload>Réessayer</button>';
   }));
   const inv = (field, val, key) => db.collection('invites').where(field, '==', val).onSnapshot(q => {
-    INV[key] = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+    INV[key] = q.docs.map(d => ({ ...dataOf(d), id: d.id })).sort((a, b) => b.at - a.at);
     if (key === 'in') q.docChanges().forEach(c => { if (c.type === 'added' && c.doc.data().status === 'pending' && c.doc.data().at > startedAt) browserNotify('Invitation à un compte partagé', (c.doc.data().fromEmail || '') + ' t\'invite sur « ' + (c.doc.data().accName || '') + ' »'); });
     if (loaded) { renderChrome(); if (UI.view === 'messages') render(); }
   }, err => console.warn('Invitations', err.code));
@@ -1306,6 +1340,28 @@ auth.onAuthStateChanged(user => {
   subs.push(xfListen('to', myEmail(), 'in'), xfListen('from', user.uid, 'out'), linkListen(), pdebtListen(), shfixListen());
   setTimeout(pushSetup, 3000);
 });
+
+// Les règles lisent « email confirmé » dans le jeton de connexion, qui peut être en retard d'une heure :
+// s'il ne correspond pas à l'état réel du compte, on le renouvelle puis on recharge.
+async function syncVerified(user) {
+  if (!user.getIdTokenResult) return;
+  try {
+    if (!user.emailVerified) await user.reload();
+    if (!auth.currentUser?.emailVerified) return;
+    if ((await user.getIdTokenResult()).claims.email_verified === true) return;
+    // on ne recharge que si le nouveau jeton est bien à jour (sinon : rechargement en boucle)
+    if ((await user.getIdTokenResult(true)).claims.email_verified === true) location.reload();
+  } catch (e) { console.warn('Vérification email', e.code || e.message); }
+}
+function verifyBar() {
+  let b = $('verify-bar');
+  const need = !!currentUser && !currentUser.emailVerified;
+  if (!need) { b?.remove(); return; }
+  if (b) return;
+  b = document.createElement('section'); b.id = 'verify-bar'; b.className = 'card'; b.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid var(--warn)';
+  b.innerHTML = '<span style="flex:1 1 220px"><b>Confirme ton email</b><br><small>C\'est nécessaire pour les connexions, virements, invitations et partages. Tes comptes restent utilisables.</small></span><span class="chips"><button class="btn sm p" data-a="verify-send">Recevoir l\'email</button><button class="btn sm" data-a="verify-check">J\'ai confirmé</button></span>';
+  $('v-accueil').before(b);
+}
 
 /* ============================== 6. CONNEXION & COMPTE ============================== */
 let isSignUp = false;
@@ -1323,10 +1379,11 @@ $('btn-login').onclick = () => {
   authErr('');
   if (!email || !pass) return authErr('Remplis l\'email et le mot de passe.');
   if (isSignUp && pass !== conf) return authErr('Les mots de passe ne correspondent pas.');
-  (isSignUp ? auth.createUserWithEmailAndPassword(email, pass) : auth.signInWithEmailAndPassword(email, pass)).catch(error => {
+  if (isSignUp && pass.length < 8) return authErr('Le mot de passe doit faire au moins 8 caractères.');
+  (isSignUp ? auth.createUserWithEmailAndPassword(email, pass).then(c => c.user.sendEmailVerification().catch(() => {})) : auth.signInWithEmailAndPassword(email, pass)).catch(error => {
     const M = { 'auth/email-already-in-use': 'Cet email est déjà utilisé.', 'auth/wrong-password': 'Email ou mot de passe incorrect.',
       'auth/user-not-found': 'Email ou mot de passe incorrect.', 'auth/invalid-credential': 'Email ou mot de passe incorrect.',
-      'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.', 'auth/network-request-failed': 'Pas de connexion internet.',
+      'auth/weak-password': 'Mot de passe trop faible : choisis-en un plus long.', 'auth/network-request-failed': 'Pas de connexion internet.',
       'auth/invalid-email': 'Adresse email invalide.' };
     authErr(M[error.code] || 'Erreur technique : ' + error.code);
   });
@@ -1352,7 +1409,7 @@ function pwdDialog({ title, msg, needNew, okLabel, danger, action }) {
   ok.onclick = async () => {
     const curP = $('pwd-cur').value, nw = $('pwd-new').value;
     if (!curP) return $('pwd-err').textContent = 'Mot de passe actuel requis.';
-    if (needNew && nw.length < 6) return $('pwd-err').textContent = 'Le nouveau mot de passe doit faire au moins 6 caractères.';
+    if (needNew && nw.length < 8) return $('pwd-err').textContent = 'Le nouveau mot de passe doit faire au moins 8 caractères.';
     ok.disabled = true; $('pwd-err').textContent = '';
     try {
       await currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(currentUser.email, curP));
@@ -1376,15 +1433,36 @@ const deleteAccount = () => pwdDialog({ title: 'Supprimer mon profil', danger: t
     stopAll();
     await deleteCol(userDoc(u).collection('backups')).catch(() => {});
     await legacyDoc(u).delete().catch(() => {});
+    // connexions, invitations, demandes : plus de trace de mon adresse chez les autres
+    const wipe = (q, keep = () => false) => q.get().then(s => Promise.all(s.docs.filter(d => !keep(d.data())).map(d => d.ref.delete().catch(() => {})))).catch(() => {});
+    await wipe(db.collection('shfix').where('members', 'array-contains', u));
+    await wipe(db.collection('invites').where('from', '==', u));
+    await wipe(db.collection('invites').where('to', '==', myEmail()));
+    await wipe(db.collection('transfers').where('from', '==', u), t => t.status !== 'sent');   // un virement déjà reçu reste dans l'historique de l'autre
+    await wipe(db.collection('links').where('emails', 'array-contains', myEmail()));
     await db.collection('directory').doc(myEmail()).delete().catch(() => {});
     await userDoc(u).delete().catch(() => {});
     await currentUser.delete();
+    await wipeDevice();
     alert('Ton profil et tes données ont été définitivement supprimés.');
     location.reload();
   } });
-function logout() {
+// Efface la copie hors ligne des données et les repères liés au compte (le thème et le mode d'affichage restent)
+async function wipeDevice() {
+  try { Object.keys(localStorage).filter(k => /^(acc_|aln_|payFrom$|lastCur$)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (!db.clearPersistence) return false;
+  try { await db.terminate(); await db.clearPersistence(); } catch (e) { console.warn('Cache non effacé', e.code); }
+  return true;
+}
+const within = (p, ms, other) => Promise.race([p, new Promise(r => setTimeout(() => r(other), ms))]);
+async function logout() {
   toast('Déconnexion…');
-  Promise.race([flush(), new Promise(r => setTimeout(r, 1500))]).finally(() => { stopAll(); auth.signOut(); });
+  await within(flush(), 1500);
+  // tout est-il bien arrivé sur le serveur ? Sinon (hors ligne) on garde la copie locale pour ne rien perdre
+  const synced = db.waitForPendingWrites ? await within(db.waitForPendingWrites().then(() => true, () => false), 4000, false) : false;
+  await within(pushForget(), 2500);          // cet appareil ne reçoit plus mes notifications
+  stopAll(); await auth.signOut();
+  if (synced && await wipeDevice()) location.reload();
 }
 
 
@@ -1458,12 +1536,16 @@ function logoFor(name) {
 const ddg = s => 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(s) + '.ico';
 function logoOk(im) { if (im.naturalWidth && im.naturalWidth < 24 && !im.dataset.alt) { im.dataset.alt = 1; im.src = ddg(im.dataset.site); } }
 function logoKo(im) { if (!im.dataset.alt) { im.dataset.alt = 1; im.src = ddg(im.dataset.site); } else im.remove(); }
+// Les images ne « remontent » pas leurs événements : on les écoute en phase de capture (aucun code dans le HTML, voir la CSP)
+const isLogo = t => !!t && t.tagName === 'IMG' && t.dataset.site !== undefined;
+document.addEventListener('load', e => { if (isLogo(e.target)) logoOk(e.target); }, true);
+document.addEventListener('error', e => { if (isLogo(e.target)) logoKo(e.target); }, true);
 // Icône d'un mouvement : image perso > icône du site web > icône de catégorie
 function ico(x, type, cls = '') {
   const ci = x.xfer && (type === 'incomes' || !x.cat || x.cat === 'Virement') ? { col: '#0EA5E9', ic: 'swap' } : type === 'incomes' ? { col: '#10B981', ic: 'up' } : catInfo(x.cat);
   const lg = (x.img || x.site) ? x : (logoFor(x.name) || {});
   const over = lg.img ? `<img src="${esc(lg.img)}" alt="">`
-    : lg.site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(lg.site)}&amp;sz=64" data-site="${esc(lg.site)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoKo(this)">` : '';
+    : lg.site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(lg.site)}&amp;sz=64" data-site="${esc(lg.site)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
   return `<span class="ico ${cls}" style="--c:${ci.col}">${svg(ci.ic, cls ? 17 : 20)}${over}</span>`;
 }
 
@@ -1559,6 +1641,7 @@ function render() {
   });
 }
 function renderChrome() {
+  verifyBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
   $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
@@ -1648,7 +1731,7 @@ function vAccueil() {
       <div class="chips"><button class="btn" data-a="ob-inc">1. Ajouter mon salaire</button><button class="btn" data-a="ob-fix">2. Ajouter une charge fixe</button><button class="btn" data-a="bank">3. Saisir mon solde bancaire</button></div>
       <p class="note">Salaire et charges fixes sont recopiés automatiquement chaque mois. Tu pourras tout modifier ensuite.</p></section>` : '';
 
-  V.innerHTML = `${onboard}${payConfMsgHTML()}
+  V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML()}
   <div class="grid2">
     <section class="hero" aria-label="Reste à vivre" style="background:color-mix(in srgb,${ACC[active]?.color || '#4338CA'} 42%,#0B0A24)">
       <div class="deco"><i style="right:-60px;top:-80px;width:260px;height:260px;background:var(--hero-2);opacity:.55"></i><i style="right:70px;top:90px;width:120px;height:120px;background:var(--hero-3);opacity:.35"></i></div>
@@ -2070,7 +2153,7 @@ function listBackups() {
     bkCache = {};
     const docs = q1.docs.concat(q2.docs.map(d => Object.assign(d, { old: true })));
     box.innerHTML = docs.map(d => {
-      const v = d.data(), bid = (d.old ? 'old_' : '') + d.id; bkCache[bid] = v.budgetData; if (d.old) v.kind = (v.kind || '') + ' · ancienne version';
+      const v = dataOf(d), bid = (d.old ? 'old_' : '') + d.id; bkCache[bid] = v.budgetData; if (d.old) v.kind = (v.kind || '') + ' · ancienne version';
       let info = ''; try { const j = JSON.parse(v.budgetData); info = Object.keys(j.months || {}).length + ' mois · ' + (j.templates?.expenses || []).length + ' charges fixes'; } catch (e) { info = 'illisible'; }
       const dt = new Date(v.createdAt).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       return `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(dt)} <span class="pill" style="min-height:0;padding:2px 8px">${esc(v.kind || '')}</span></span><span class="rs">${esc(info)}</span></span>
@@ -2082,7 +2165,7 @@ function restoreBackup(id) {
   const data = bkCache[id]; if (!data) return;
   if (!confirm("Remplacer tes données actuelles par cette sauvegarde ?\nL'état actuel sera sauvegardé avant, au cas où.")) return;
   backupNow('avant restauration');
-  try { S = normalize(JSON.parse(data)); } catch (e) { return toast('Sauvegarde illisible'); }
+  try { S = normalize(parseSafe(data)); } catch (e) { return toast('Sauvegarde illisible'); }
   undoSnap = null; allowDeletes = true; save(); flush(); render(); toast('✅ Sauvegarde restaurée'); listBackups();
 }
 
@@ -2237,7 +2320,7 @@ function formDialog({ title, intro, fields, ok = 'Enregistrer', onSave, onDelete
   const fh = f => f.type === 'select'
     ? `<label class="fl">${f.label}<select class="in" id="f_${f.id}">${f.options.map(o => `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>${f.hint ? `<small>${f.hint}</small>` : ''}</label>`
     : `<label class="fl">${f.label}<input class="in" id="f_${f.id}" ${f.type === 'num' ? 'inputmode="decimal"' : ''} value="${esc(f.type === 'num' ? fmtIn(f.value) : f.value ?? '')}" placeholder="${esc(f.ph || '')}">${f.hint ? `<small>${f.hint}</small>` : ''}</label>`;
-  d.innerHTML = `<form class="dw"><div class="dh"><h2>${title}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+  d.innerHTML = `<form class="dw"><div class="dh"><h2>${esc(title)}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
     ${intro ? `<p class="note">${intro}</p>` : ''}${fields.map(fh).join('')}
     <div class="dact">${onDelete ? `<button type="button" class="btn danger" data-del>${delLabel}</button>` : ''}<button class="btn p">${ok}</button></div></form>`;
   d.querySelector('[data-x]').onclick = () => d.close();
@@ -2427,7 +2510,7 @@ function xfLookup(e) {
   e = String(e || '').trim().toLowerCase(); if (!okEmail(e)) return paintDest();
   if (DIR_T[e] && Date.now() - DIR_T[e] < 15000) return paintDest();     // à jour (ou recherche en cours)
   DIR_T[e] = Date.now(); paintDest();
-  db.collection('directory').doc(e).get().then(s => { DIR[e] = s.exists ? s.data() : null; }).catch(() => { if (!(e in DIR)) DIR[e] = null; }).then(paintDest);
+  db.collection('directory').doc(e).get().then(s => { DIR[e] = s.exists ? dataOf(s) : null; }).catch(() => { if (!(e in DIR)) DIR[e] = null; }).then(paintDest);
 }
 function destHTML() {
   if (!P || P.xk !== 'person') return '';
@@ -2471,7 +2554,7 @@ function txMonth(accId, k, fn, metaFn) {
     const aRef = accDoc(accId), mRef = monthCol(accId).doc(k);
     const aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) throw new Error('Compte introuvable');
-    const m = mS.exists ? JSON.parse(mS.data().data) : monthFromMeta(aS.data().meta);
+    const m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
     const flow = x => sum((x.incomes || []).filter(i => i.status === 'Reçu')) - sum((x.expenses || []).filter(e => e.status === 'Payé'), cash), all = x => sum(x.incomes || []) - sum(x.expenses || [], eff);
     const before = flow(m), beforeAll = all(m);
     fn(m);
@@ -2522,7 +2605,7 @@ function xferTplSync(type, t, mode, old = t) {
     else o.templates[other] = L.filter(z => z !== dt);
     tx.update(aRef, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid });
     if (mS.exists) {
-      const m = JSON.parse(mS.data().data), paid = e => e.status === 'Payé' || e.status === 'Reçu';
+      const m = parseSafe(mS.data().data), paid = e => e.status === 'Payé' || e.status === 'Reçu';
       if (mode === 'del') m[other] = m[other].filter(e => e.tmplId !== dt.tmplId || paid(e));
       else if (mode === 'upd') m[other].forEach(e => { if (e.tmplId === dt.tmplId && !paid(e)) { e.name = dt.name; e.amount = dt.amount; e.date = dt.date; } });
       if (mode !== 'stop') tx.set(mRef, { data: canon(m), updatedAt: Date.now(), updatedBy: currentUser.uid });
@@ -2610,13 +2693,30 @@ async function saveXfer() {
 /* ---------- Réception des virements d'autres personnes ---------- */
 function xfListen(field, val, key) {
   return db.collection('transfers').where(field, '==', val).onSnapshot(q => {
-    XF[key] = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+    XF[key] = q.docs.map(d => ({ ...dataOf(d), id: d.id })).sort((a, b) => b.at - a.at);
     if (key === 'in') processTransfers();
     if (loaded) { renderChrome(); if (['messages','mouvements','accueil'].includes(UI.view)) render(); }
   }, err => console.warn('Virements', err.code));
 }
 function recvAccount() { const r = U.recvAcc; if (r && accIds.includes(r) && ACC[r]) return r; return accIds.find(id => ACC[id] && ACC[id].kind !== 'epargne') || accIds.find(id => ACC[id]) || null; }
-function processTransfers() { if (!sameUser() || !accIds.length) return; XF.in.filter(t => t.status === 'sent').forEach(receiveTransfer); }
+// Un virement d'une personne connectée est ajouté tout seul. D'un inconnu, il attend mon accord :
+// sinon n'importe quel inscrit pourrait modifier mon solde.
+const xfAccepted = new Set();
+const xfUnknown = () => XF.in.filter(t => t.status === 'sent' && !isLinked(t.fromEmail) && !xfAccepted.has(t.id));
+function processTransfers() { if (!sameUser() || !accIds.length) return; XF.in.filter(t => t.status === 'sent' && (isLinked(t.fromEmail) || xfAccepted.has(t.id))).forEach(receiveTransfer); }
+function xfAskAnswer(id, ok) {
+  const t = XF.in.find(x => x.id === id); if (!t || t.status !== 'sent') return;
+  if (ok) { xfAccepted.add(id); processTransfers(); return render(); }
+  if (!confirm('Refuser ce virement de ' + t.fromEmail + ' ? Rien ne sera ajouté à tes comptes.')) return;
+  return db.collection('transfers').doc(id).delete().then(() => toast('Virement refusé')).catch(e => toast('⚠ ' + (e.code || e.message)));
+}
+function xfAskHTML() {
+  const L = xfUnknown(); if (!L.length) return '';
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Virements à vérifier</h2>
+    ${L.map(t => `<div class="row" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">⚠️</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.fromEmail)}</b> (personne non connectée) · ${eur(t.amount)}</span><span class="rs" style="white-space:normal">${esc(t.label || 'Sans libellé')} · rien n'est ajouté tant que tu n'as pas accepté.</span></span>
+      <span class="chips"><button class="btn sm p" data-a="xf-ok" data-id="${esc(t.id)}">Ajouter</button><button class="btn sm" data-a="xf-no" data-id="${esc(t.id)}">Refuser</button></span></div>`).join('')}
+  </section>`;
+}
 async function receiveTransfer(t) {
   if (xfBusy.has(t.id)) return;
   let acc = recvAccount();
@@ -2629,7 +2729,7 @@ async function receiveTransfer(t) {
       const tRef = db.collection('transfers').doc(t.id), aRef = accDoc(acc), mRef = monthCol(acc).doc(t.k || nowK());
       const tS = await tx.get(tRef); if (!tS.exists || tS.data().status !== 'sent') return;
       const aS = await tx.get(aRef), mS = await tx.get(mRef); if (!aS.exists) return;
-      const v = tS.data(), m = mS.exists ? JSON.parse(mS.data().data) : monthFromMeta(aS.data().meta);
+      const v = dataOf(tS), m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
       const x = { id: uid(), name: v.label || 'Virement de ' + String(v.fromEmail || '').split('@')[0], amount: num(v.amount), date: day(v.date), status: 'Reçu', isFixed: false, xfer: { id: t.id, kind: 'person', from: v.fromEmail } };
       if (v.site) x.site = v.site; if (v.img) x.img = v.img;
       m.incomes.unshift(x);
@@ -2643,7 +2743,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '5 nov. · v37';
+const APP_VERSION = '1 déc. · v38';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let installEvt = null;
@@ -2794,7 +2894,7 @@ function fxLoad(force) {
   if (fxBusy) return fxBusy;
   const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
   const tryU = i => Promise.resolve().then(() => fetch(urls[i])).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
-  return fxBusy = tryU(0).then(j => { FX = { date: j.date, at: Date.now(), rates: Object.assign({ EUR: 1 }, j.rates) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
+  return fxBusy = tryU(0).then(j => { FX = { date: unmark(String(j.date || '')), at: Date.now(), rates: Object.assign({ EUR: 1 }, j.rates) }; try { localStorage.setItem('fx', JSON.stringify(FX)); } catch (e) {} return FX; })
     .catch(() => FX).finally(() => { fxBusy = null; });
 }
 const fxRate = c => c === 'EUR' ? 1 : FX?.rates?.[c] || null;           // nombre d'unités de « c » pour 1 €
@@ -2971,10 +3071,11 @@ const linkedPeople = () => LINKS.filter(l => l.status === 'accepted').map(l => (
 const shortName = e => { const s = String(e || '').split('@')[0]; return s.charAt(0).toUpperCase() + s.slice(1); };
 function linkListen() {
   return db.collection('links').where('emails', 'array-contains', myEmail()).onSnapshot(q => {
-    const before = LINKS; LINKS = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    const before = LINKS; LINKS = q.docs.map(d => ({ ...dataOf(d), id: d.id }));
     LINKS.filter(l => l.status === 'accepted' && before.some(b => b.id === l.id && b.status === 'pending') && l.fromEmail === myEmail())
       .forEach(l => { toast('🤝 ' + shortName(otherOf(l)) + ' a accepté la connexion'); Object.keys(DIR_T).forEach(e => delete DIR_T[e]); });
-    if (loaded) { renderChrome(); if (['messages', 'parametres', 'budgets'].includes(UI.view)) render(); }
+    processTransfers();
+    if (loaded) { renderChrome(); if (['messages', 'parametres', 'budgets', 'accueil'].includes(UI.view)) render(); }
   }, e => console.warn('Connexions', e.code));
 }
 async function linkRequest(email) {
@@ -3037,7 +3138,7 @@ function debtInfo(d) {
 }
 function pdebtListen() {
   return db.collection('pdebts').where('members', 'array-contains', currentUser.uid).onSnapshot(q => {
-    PDEBTS = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    PDEBTS = q.docs.map(d => ({ ...dataOf(d), id: d.id }));
     processDebtReqs(); splitNotify(); payNotify(); setTimeout(() => compSync(), 600);
     if (loaded) { renderChrome(); if (['budgets', 'accueil', 'messages'].includes(UI.view)) render(); }
   }, e => console.warn('Remboursements partagés', e.code));
@@ -3130,7 +3231,7 @@ function otherDebtsHTML(A) {
 }
 
 /* ---------- Création / modification ---------- */
-async function dirOf(email) { try { const s = await db.collection('directory').doc(email).get(); return s.exists ? s.data() : null; } catch (e) { return null; } }
+async function dirOf(email) { try { const s = await db.collection('directory').doc(email).get(); return s.exists ? dataOf(s) : null; } catch (e) { return null; } }
 // Sous un menu « personne », ajoute le choix de SON compte (lu dans son annuaire, visible car vous êtes connectés)
 function personAccPicker(selId, label, getPerson, current) {
   const sel = $(selId); if (!sel) return;
@@ -3218,7 +3319,7 @@ async function cleanMovs(p) {
   const jobs = accIds.filter(a => ACC[a]).map(async a => {
     if (a === active) { const m = S.months[p.k]; if (m && [...m.incomes, ...m.expenses].some(hit)) mutate(() => drop(month(p.k)), false); return; }
     const s = await monthCol(a).doc(p.k).get().catch(() => null); if (!s || !s.exists) return;
-    const m = JSON.parse(s.data().data); if ([...m.incomes, ...m.expenses].some(hit)) await txMonth(a, p.k, drop);
+    const m = parseSafe(s.data().data); if ([...m.incomes, ...m.expenses].some(hit)) await txMonth(a, p.k, drop);
   });
   if (p.toUser && p.xid && xfStatus(p.xid) === 'sent') jobs.push(db.collection('transfers').doc(p.xid).delete());
   Object.values(p.lines || {}).forEach(ln => { if (myAcc(ln.acc)) jobs.push(lineSet(ln.acc, ln.k, null, 'expenses', ln.id)); });   // lignes d'une dépense commune
@@ -3249,9 +3350,13 @@ async function removeDebt(e) {
   warnMembers(e, txt.charAt(0).toUpperCase() + txt.slice(1)); toast('Avance supprimée' + (mode === 'keep' ? ' · mouvements gardés' : '')); render();
 }
 // ---- Avance partagée : demande à l'autre personne, puis chacun nettoie ses propres comptes
+// « delAsk » : MON accord pour que l'avance soit clôturée puis effacée. Les règles Firestore ne laissent
+// clôturer que si l'autre a donné le sien : une personne seule ne peut plus rien faire disparaître.
+const closes = q => q.type === 'debt' && !(q.mode === 'keep' && !q.purge);
+function setDelAsk(x, on) { const a = Object.assign({}, x.delAsk); if (on) a[currentUser.uid] = true; else delete a[currentUser.uid]; if (Object.keys(a).length) x.delAsk = a; else delete x.delAsk; }
 async function debtRequest(e, r) {
   const other = e.d.members.find(u => !mine(u)), req = Object.assign({ id: uid(), by: currentUser.uid, at: Date.now(), status: 'pending', done: {} }, r);
-  await updateDebt(e, x => { x.reqs = (x.reqs || []).filter(q => !(q.status === 'pending' && q.by === currentUser.uid && q.type === r.type && q.pid === r.pid)); x.reqs.push(req); });
+  await updateDebt(e, x => { x.reqs = (x.reqs || []).filter(q => !(q.status === 'pending' && q.by === currentUser.uid && q.type === r.type && q.pid === r.pid)); x.reqs.push(req); if (req.type === 'debt') setDelAsk(x, closes(req)); });
   toast('Demande envoyée à ' + shortName(e.d.emails?.[other]) + ' : en attente de son accord');
   pushTo(e.d.emails?.[other], meName() + ' demande ton accord pour ' + reqText(e.d, req).replace(/ \(\d[^)]*\)/, ''), 'd|' + e.d.id);
 }
@@ -3260,10 +3365,13 @@ function debtAnswer(id, rid, ok) {
   return updateDebt(e, x => {
     const q = (x.reqs || []).find(z => z.id === rid); if (!q || q.status !== 'pending') return;
     q.status = ok ? 'approved' : 'declined'; q.answeredAt = Date.now();
+    const dropAsk = () => { if (x.delAsk) { delete x.delAsk[q.by]; if (!Object.keys(x.delAsk).length) delete x.delAsk; } };
+    if (q.type === 'debt' && (!ok || !closes(q))) dropAsk();       // refus, ou simple archivage : l'accord ne sert plus
     if (ok && q.type === 'pay') { q.pay = (x.payments || []).find(p => p.id === q.pid) || null; x.payments = (x.payments || []).filter(p => p.id !== q.pid); }
     if (ok && q.type === 'debt' && q.mode === 'keep' && !q.purge) { x.arch = { at: Date.now(), by: q.by, kind: 'abandon', left: debtInfo(x).left }; delete x.auto; x.reqs = x.reqs.filter(z => z.id !== rid); return; }
     if (ok && q.type === 'debt') { q.pays = x.payments || []; x.closed = true; }
-  }).then(() => { toast(ok ? 'Suppression acceptée' : 'Suppression refusée'); const q = (e.d.reqs || []).find(z => z.id === rid); if (q) pushTo(e.d.emails?.[q.by], meName() + (ok ? ' a accepté' : ' a refusé') + ' ta demande de suppression · ' + e.d.name, 'd|' + e.d.id); });
+  }).then(() => { toast(ok ? 'Suppression acceptée' : 'Suppression refusée'); const q = (e.d.reqs || []).find(z => z.id === rid); if (q) pushTo(e.d.emails?.[q.by], meName() + (ok ? ' a accepté' : ' a refusé') + ' ta demande de suppression · ' + e.d.name, 'd|' + e.d.id); })
+    .catch(er => toast(er.code === 'permission-denied' ? '⚠ Demande à confirmer : ' + shortName(e.d.emails?.[e.d.members?.find(u => !mine(u))]) + ' doit d\'abord ouvrir l\'app à jour' : '⚠ ' + (er.code || er.message)));
 }
 const reqText = (d, q) => (q.type === 'debt' ? (q.purge ? 'retirer de l\'historique « ' + d.name + ' »' : q.mode === 'keep' ? 'clôturer l\'avance « ' + d.name + ' » (abandonner le reste)' : 'supprimer l\'avance « ' + d.name + ' »') : 'supprimer un remboursement de « ' + d.name + ' » (' + eur(num((d.payments || []).find(p => p.id === q.pid)?.amount || q.pay?.amount)) + ')') + (q.type === 'debt' && q.mode === 'keep' ? '' : q.mode === 'keep' ? ', en gardant les mouvements' : ', avec ses mouvements');
 const pendingForMe = () => PDEBTS.flatMap(d => (d.reqs || []).filter(q => q.status === 'pending' && !mine(q.by)).map(q => ({ d, q })));
@@ -3271,8 +3379,12 @@ let reqSeen = new Set(), reqBusy = new Set();
 async function processDebtReqs() {
   for (const d of PDEBTS) for (const q of d.reqs || []) {
     const key = d.id + q.id;
+    // demande envoyée avec l'ancienne version : on y ajoute mon accord, sinon elle resterait bloquée
+    if (q.status === 'pending' && mine(q.by) && closes(q) && !d.delAsk?.[currentUser.uid] && !reqBusy.has(key + '+ask')) {
+      reqBusy.add(key + '+ask'); updateDebt({ d, home: { shared: d.id } }, x => setDelAsk(x, true)).catch(() => {});
+    }
     if (q.status === 'pending' && !mine(q.by) && !reqSeen.has(key)) { reqSeen.add(key); if (loaded) { toast('🤝 ' + shortName(d.emails?.[q.by]) + ' demande de ' + reqText(d, q)); notifyLocal('Demande de suppression', shortName(d.emails?.[q.by]) + ' : ' + reqText(d, q)); } }
-    if (q.status === 'declined' && mine(q.by) && !reqBusy.has(key)) { reqBusy.add(key); toast(shortName(d.emails?.[d.members.find(u => !mine(u))]) + ' a refusé de ' + reqText(d, q)); updateDebt({ d, home: { shared: d.id } }, x => { x.reqs = (x.reqs || []).filter(z => z.id !== q.id); }).catch(() => {}); }
+    if (q.status === 'declined' && mine(q.by) && !reqBusy.has(key)) { reqBusy.add(key); toast(shortName(d.emails?.[d.members.find(u => !mine(u))]) + ' a refusé de ' + reqText(d, q)); updateDebt({ d, home: { shared: d.id } }, x => { x.reqs = (x.reqs || []).filter(z => z.id !== q.id); if (q.type === 'debt') setDelAsk(x, false); }).catch(() => {}); }
     if (q.status === 'approved' && !(q.done || {})[currentUser.uid] && !reqBusy.has(key)) {
       reqBusy.add(key);
       try {
@@ -3296,7 +3408,7 @@ function debtReqsMsgHTML() {
 // Avance partagée : chacun règle son propre compte (où il reçoit / d'où il rembourse)
 function sharedEditDialog(e) {
   const d = e.d, iL = mine(lenderOf(d).uid), me = iL ? lenderOf(d) : borrowerOf(d), A = allAccs();
-  formDialog({ title: 'Modifier · ' + d.name, intro: 'Avance partagée avec ' + shortName((iL ? borrowerOf(d) : lenderOf(d)).email) + '.',
+  formDialog({ title: 'Modifier · ' + d.name, intro: 'Avance partagée avec ' + esc(shortName((iL ? borrowerOf(d) : lenderOf(d)).email)) + '.',
     fields: [{ id: 'name', label: 'Pour quoi ?', value: d.name }, { id: 'amount', label: 'Montant avancé', type: 'num', value: d.amount },
       { id: 'acc', label: iL ? 'Sur quel compte je reçois les remboursements ?' : 'Depuis quel compte je rembourse ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[me.acc]?.name || ACC[recvAccount()]?.name }],
     onDelete: () => removeDebt(e),
@@ -3383,7 +3495,7 @@ async function payDialog(id) {
   // Vers : mes comptes, ou les comptes de la personne (si connectés)
   let TO = A.map(a => [nm(a), { acc: a }]), toDef = lenderAcc(e);
   if (lenderIsOther) {
-    let D = null; try { const s = await db.collection('directory').doc(L.email).get(); D = s.exists ? s.data() : null; } catch (er) {}
+    let D = null; try { const s = await db.collection('directory').doc(L.email).get(); D = s.exists ? dataOf(s) : null; } catch (er) {}
     if (!D || !(D.accounts || []).length) TO = [['Son compte de réception (' + shortName(L.email) + ')', { user: L, acc: L.acc || '' }]];
     else TO = D.accounts.map(a => [a.name + ' · ' + shortName(L.email), { user: L, acc: a.id, accName: a.name }]);
     toDef = L.acc || D?.recv;
@@ -3397,7 +3509,7 @@ async function payDialog(id) {
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.left, ph: '0,00' },
       { id: 'date', label: 'Date', value: todayISO() },
       { id: 'from', label: 'Depuis quel compte ? (l\'argent sort)', type: 'select', options: A.map(nm).concat([OTHER]), value: fromSel ? nm(fromSel) : ((B.kind === 'user' && !mine(B.uid)) || B.kind === 'text' ? OTHER : A.find(x => x !== toDef) ? nm(A.find(x => x !== toDef)) : OTHER) },
-      { id: 'to', label: 'Vers quel compte ? (l\'argent arrive)', type: 'select', options: TO.map(t => t[0]), value: toLab, hint: lenderIsOther ? 'Fais le virement depuis ta banque : ' + shortName(L.email) + ' confirmera l\'avoir reçu.' : 'Les deux comptes sont mis à jour tout de suite.' },
+      { id: 'to', label: 'Vers quel compte ? (l\'argent arrive)', type: 'select', options: TO.map(t => t[0]), value: toLab, hint: lenderIsOther ? 'Fais le virement depuis ta banque : ' + esc(shortName(L.email)) + ' confirmera l\'avoir reçu.' : 'Les deux comptes sont mis à jour tout de suite.' },
       { id: 'label', label: 'Libellé', value: 'Remboursement ' + d.name, ph: 'Remboursement…' }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100;
@@ -3578,7 +3690,7 @@ function splitDialog(preset = {}) {
     </div>
     ${preset.expId ? '' : `<label class="chk"><input type="checkbox" id="sp-add" checked>Ajouter aussi la dépense dans ce compte</label>`}
     <div class="fl">Répartition<div class="seg" role="group"><button type="button" class="on" data-sp-mode="eq">Parts égales</button><button type="button" data-sp-mode="free">Montants libres</button></div></div>
-    <label class="chk"><input type="checkbox" id="sp-me" checked><span id="sp-me-l">${spMeLabel(acc0)}</span></label>
+    <label class="chk"><input type="checkbox" id="sp-me" checked><span id="sp-me-l">${esc(spMeLabel(acc0))}</span></label>
     <div id="sp-rows" style="display:flex;flex-direction:column;gap:8px"></div>
     <button type="button" class="btn sm" data-sp-add style="align-self:flex-start">${svg('plus', 15)} Ajouter une personne</button>
     <label class="chk" id="sp-comp-l" hidden><input type="checkbox" id="sp-comp" checked>Déduire des avances en cours (comme Tricount)</label>
@@ -3739,7 +3851,7 @@ function inviteDialog(id) {
   const d = PDEBTS.find(x => x.id === id); if (!d || !invPending(d)) return;
   const L = lenderOf(d), A = allAccs().filter(a => a !== L.acc), def = A.includes(recvAccount()) ? recvAccount() : A[0], g = d.grp;   // pas le compte qui a avancé (ex. compte joint)
   if (!A.length) return toast('Il te faut un autre compte que « ' + (L.accName || 'le compte joint') + ' » pour rembourser');
-  formDialog({ title: '👥 ' + esc(d.name), ok: 'Accepter', delLabel: 'Refuser',
+  formDialog({ title: '👥 ' + d.name, ok: 'Accepter', delLabel: 'Refuser',
     intro: `<b>${esc(myAcc(L.acc) ? ACC[L.acc].name : shortName(L.email))}</b> a payé <b>${eur(g?.total ?? d.amount)}</b>${g ? ' pour ' + g.parts.length + ' personnes' : ''}. Ta part : <b>${eur(d.amount)}</b>.${g ? '<br><small>' + g.parts.map(p => esc(p.who) + ' ' + eur(p.amount)).join(' · ') + '</small>' : ''}`,
     fields: [{ id: 'acc', label: 'Depuis quel compte tu rembourseras ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => inviteAnswer(id, false),
@@ -3897,7 +4009,7 @@ async function bankImport(file) {
   const buf = await file.arrayBuffer();
   if (/\.xlsx?$/i.test(file.name) || new Uint8Array(buf.slice(0, 2)).join() === '80,75') {     // Excel (.xlsx commence par « PK »)
     try {
-      if (!window.XLSX) { toast('Lecture du fichier Excel…'); await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); }
+      if (!window.XLSX) { toast('Lecture du fichier Excel…'); await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; sc.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT'; sc.crossOrigin = 'anonymous'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); }
       const wb = XLSX.read(new Uint8Array(buf), { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]];
       const csv = XLSX.utils.sheet_to_csv(ws, { FS: ';', blankrows: false });
       const r = bkParse(csv, file.name);
@@ -4217,7 +4329,7 @@ async function stmLoad(acc = active, force) {
   const c = STM[acc];
   if (c && !force && Date.now() - c.at < 60000) return c.L;
   const q = await stmCol(acc).get();
-  const L = q.docs.map(d => { const x = d.data(); let lines = []; try { lines = JSON.parse(x.lines || '[]'); } catch (e) {} return Object.assign({ id: d.id }, x, { L: lines }); })
+  const L = q.docs.map(d => { const x = dataOf(d); let lines = []; try { lines = parseSafe(x.lines || '[]'); } catch (e) {} return Object.assign({ id: d.id }, x, { L: lines }); })
     .sort((a, b) => b.to.localeCompare(a.to) || b.at - a.at);
   STM[acc] = { at: Date.now(), L }; return L;
 }
@@ -4295,7 +4407,7 @@ async function stmDelete(id) {
 }
 function stmDownload(id) {
   const s = STM[active]?.L.find(x => x.id === id); if (!s) return;
-  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const q = v => '"' + String(v).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""') + '"';   // un libellé commençant par = + - @ ne devient pas une formule
   const csv = '﻿Date;Libellé;Montant\n' + s.L.map(l => [l.d.split('-').reverse().join('/'), q(l.l), (l.a / 100).toFixed(2).replace('.', ',')].join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'releve_' + accName().replace(/[^\w-]+/g, '_') + '_' + s.from + '_' + s.to + '.csv'; document.body.appendChild(a); a.click(); a.remove();
@@ -4325,7 +4437,7 @@ const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'I
 const savCfg = () => S.sav || null;
 function savDialog() {
   const c = savCfg() || {}, t0 = c.type || 'Livret A', d0 = Object.assign({}, SAVT[t0], c);
-  formDialog({ title: '💰 Caractéristiques · ' + esc(accName()), intro: 'Sert à estimer les intérêts de ce compte. Le taux est celui affiché par ta banque (il peut changer, pense à le mettre à jour).',
+  formDialog({ title: '💰 Caractéristiques · ' + accName(), intro: 'Sert à estimer les intérêts de ce compte. Le taux est celui affiché par ta banque (il peut changer, pense à le mettre à jour).',
     fields: [{ id: 'type', label: 'Type d\'épargne', type: 'select', options: Object.keys(SAVT), value: t0 },
       { id: 'rate', label: 'Taux annuel (%)', type: 'num', value: c.rate, ph: 'ex. 1,5' },
       { id: 'calc', label: 'Calcul des intérêts', type: 'select', options: Object.values(SCALC), value: SCALC[d0.calc] },
@@ -4495,7 +4607,7 @@ function compDialog(id, pid) {
   const i = debtInfo(Object.assign({}, d, { payments: (d.payments || []).filter(p => p.id !== pid) }));
   const Ln = sideLabel(lenderOf(d, e.home.acc)) || 'celui qui a avancé', Bn = sideLabel(borrowerOf(d)) || 'celui qui rembourse';
   const O = [Bn + ' (doit l\'argent)', Ln + ' (a avancé)'], MK = ['Oui, dans les deux comptes', 'Seulement chez l\'autre (j\'ai déjà noté la mienne)', 'Non'];
-  formDialog({ title: '↔ ' + (p0 ? 'Modifier la dépense commune' : 'Dépense commune · ' + esc(d.name)),
+  formDialog({ title: '↔ ' + (p0 ? 'Modifier la dépense commune' : 'Dépense commune · ' + d.name),
     intro: p0 ? 'La modification s\'applique tout de suite, des deux côtés (les lignes de dépense suivent).' : `Reste ${eur(i.left)} à rembourser. Une dépense payée pour vous deux vient en déduction, sans virement : si ${esc(Bn)} paie, sa dette baisse ; si ${esc(Ln)} paie, elle augmente.`,
     fields: [{ id: 'label', label: 'C\'était quoi ?', value: p0?.label || '', ph: 'ex. Courses, Essence' }, { id: 'tot', label: 'Montant total payé', type: 'num', value: p0?.tot ?? '', ph: 'ex. 10' },
       { id: 'who', label: 'Qui a payé ?', type: 'select', options: O, value: p0?.side === 'L' ? O[1] : O[0] }, { id: 'part', label: 'Part de l\'autre (vide = la moitié)', type: 'num', value: p0 && !p0.half ? p0.part : '', ph: 'ex. 5' },
@@ -4692,7 +4804,7 @@ function balHTML() {
 function balDialog(key) {
   const g = balPeople().find(x => x.key === key); if (!g) return;
   const A = allAccs(), nm = a => ACC[a].name + (a === active ? ' (ce compte)' : ''), off = Math.min(g.due, g.owe), net = g.net;
-  formDialog({ title: '⚖️ Tout solder avec ' + esc(g.who), ok: 'Solder',
+  formDialog({ title: '⚖️ Tout solder avec ' + g.who, ok: 'Solder',
     intro: `${g.L.map(x => esc(x.e.d.name) + ' : ' + (x.sign > 0 ? 'te doit ' : 'tu dois ') + eur(x.left)).join('<br>')}${off > 0 ? `<br><br>Les avances dans les deux sens se compensent : <b>${eur(off)}</b> de chaque côté, sans virement.` : ''}<br><br>${net === 0 ? 'Vous êtes quittes.' : net < 0 ? `Il te reste <b>${eur(-net)}</b> à lui verser.` : `Il te reste <b>${eur(net)}</b> à recevoir.`}`,
     fields: net === 0 ? [] : [{ id: 'acc', label: net < 0 ? 'Depuis quel compte tu paies ?' : 'Sur quel compte tu reçois ?', type: 'select', options: A.map(nm), value: nm(active) }, { id: 'date', label: 'Date', value: todayISO() }],
     onSave: v => { balSolde(g, net === 0 ? null : A.find(a => nm(a) === v.acc), net === 0 ? todayISO() : v.date).catch(er => toast('⚠ ' + (er.code || er.message))); } });
@@ -4753,7 +4865,7 @@ function halfConvDialog() {
 let SHFIX = [];
 function shfixListen() {
   return db.collection('shfix').where('members', 'array-contains', currentUser.uid).onSnapshot(q => {
-    SHFIX = q.docs.map(d => ({ id: d.id, ...d.data() }));
+    SHFIX = q.docs.map(d => ({ ...dataOf(d), id: d.id }));
     shfixNotify();
     if (loaded) { renderChrome(); if (['messages', 'parametres', 'accueil'].includes(UI.view)) render(); }
   }, e => console.warn('Charges fixes partagées', e.code));
@@ -4772,7 +4884,7 @@ function shfixDialog(tmplId) {
   const already = shfixOf(active, tmplId).map(s => s.to);
   const free = ppl.filter(p => !already.includes(p.uid));
   if (!free.length) return toast('Déjà partagée avec ' + ppl.map(p => shortName(p.email)).join(', '));
-  formDialog({ title: '👥 Partager « ' + esc(t.name) + ' »', ok: 'Envoyer la demande',
+  formDialog({ title: '👥 Partager « ' + t.name + ' »', ok: 'Envoyer la demande',
     intro: `<b>${esc(shfixWhat(t))}</b><br>La personne reçoit une demande. Si elle accepte, la même charge fixe est ajoutée dans ses comptes (elle choisit le compte d'où elle part). Chacun garde la sienne : ta charge fixe ne change pas.`,
     fields: [{ id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
     onSave: v => {
@@ -4793,7 +4905,7 @@ function shfixAnswerDialog(id) {
   const t = s.tpl, dest = t.xfer && myAcc(t.xfer.acc) ? t.xfer.acc : null;
   const A = allAccs().filter(a => a !== dest && ACC[a].kind !== 'epargne'); if (!A.length) return toast('Ajoute d\'abord un compte courant');
   const def = A.includes(recvAccount()) ? recvAccount() : A[0];
-  formDialog({ title: '👥 ' + esc(t.name), ok: 'Accepter', delLabel: 'Refuser',
+  formDialog({ title: '👥 ' + t.name, ok: 'Accepter', delLabel: 'Refuser',
     intro: `<b>${esc(shortName(s.fromEmail))}</b> te propose de partager cette charge fixe :<br><b>${esc(shfixWhat(t))}</b>.<br>Si tu acceptes, la même charge fixe est ajoutée dans ton compte${dest ? ', en virement automatique vers « ' + esc(ACC[dest].name) + ' »' : ''}.`,
     fields: [{ id: 'acc', label: dest ? 'Depuis quel compte part ton virement ?' : 'Dans quel compte ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => shfixAnswer(id, false),
@@ -4843,7 +4955,7 @@ function payConfirmDialog(id, pid) {
   const e = findDebt(id); const p = e && (e.d.payments || []).find(x => x.id === pid); if (!p || !p.pend) return;
   const A = allAccs(), who = shortName(borrowerOf(e.d).email || e.d.emails?.[p.by]);
   const def = myAcc(p.toAcc) ? p.toAcc : myAcc(p.to) ? p.to : lenderAcc(e) || A[0];
-  formDialog({ title: '💸 ' + esc(who) + ' t\'a remboursé ?', ok: 'Confirmer', delLabel: 'Pas reçu',
+  formDialog({ title: '💸 ' + who + ' t\'a remboursé ?', ok: 'Confirmer', delLabel: 'Pas reçu',
     intro: `<b>${eur(p.amount)}</b> le ${fmtD(p.date)} · ${esc(e.d.name)}${p.re ? '<br><small>Montant ou date modifié(e) après ta confirmation.</small>' : ''}<br>Vérifie sur ton compte bancaire que l'argent est bien arrivé.`,
     fields: [{ id: 'acc', label: 'Reçu sur quel compte ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => payConfirm(id, pid, false),
@@ -4881,7 +4993,7 @@ function payConfMsgHTML() {
       <span class="chips"><button class="btn sm p" data-a="shfix-yes" data-id="${s.id}">Voir et accepter</button><button class="btn sm" data-a="shfix-no" data-id="${s.id}">Refuser</button></span></div>`).join('')}
   </section>`;
 }
-const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length;
+const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length + xfUnknown().length;
 
 /* ---------- Notifications (app ouverte ou en arrière-plan) ---------- */
 let payStSeen = null, shSeen = null;
@@ -4932,6 +5044,16 @@ async function pushSetup() {
     await ref.set({ uid: currentUser.uid, push: L.slice(0, 5) }, { merge: true });
     pushOn = true; return true;
   } catch (e) { console.warn('Notifications', e.message); return false; }
+}
+// À la déconnexion : retire l'abonnement de CET appareil
+async function pushForget() {
+  try {
+    if (!pushOk() || !currentUser) return;
+    const reg = await navigator.serviceWorker.getRegistration(), s = await reg?.pushManager.getSubscription(); if (!s) return;
+    const ref = db.collection('directory').doc(myEmail()), cur = await ref.get().catch(() => null);
+    if (cur && cur.exists) await ref.set({ uid: currentUser.uid, push: (cur.data().push || []).filter(x => x.endpoint !== s.endpoint) }, { merge: true }).catch(() => {});
+    await s.unsubscribe(); pushOn = false;
+  } catch (e) { console.warn('Notifications', e.message); }
 }
 async function pushEnable() {
   if (!pushOk()) return toast(isIOS() && !standalone() ? 'Sur iPhone : ajoute d\'abord l\'app à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil), puis ouvre-la depuis l\'icône' : 'Ce navigateur ne permet pas les notifications');
@@ -5015,7 +5137,7 @@ const guessSite = (...t) => { const s = t.filter(Boolean).join(' '); const f = B
 // Pastille d'un compte : logo de la banque (si site) sur fond de couleur
 function accBadge(a, size = 14) {
   const site = a.site || '';
-  return `<i style="--c:${a.color || '#4338CA'}">${(a.members || []).length > 1 ? svg('users', size, 2.2) : svg('wallet', size, 2.2)}${site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoKo(this)">` : ''}</i>`;
+  return `<i style="--c:${a.color || '#4338CA'}">${(a.members || []).length > 1 ? svg('users', size, 2.2) : svg('wallet', size, 2.2)}${site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" referrerpolicy="no-referrer">` : ''}</i>`;
 }
 const initials = e => String(e || '?').trim().charAt(0).toUpperCase();
 function membersOf(id) { const a = ACC[id] || {}; return (a.members || []).map(u => ({ uid: u, email: a.memberEmails?.[u] || '?', owner: u === a.owner, me: u === currentUser?.uid })); }
@@ -5091,6 +5213,7 @@ function vMessages() {
   const notifBtn = PUSH_URL ? (pushOn ? '' : '<button class="btn sm" data-a="push-on">🔔 Activer les notifications</button>') : window.Notification && Notification.permission === 'default' ? '<button class="btn sm" data-a="notif-on">Activer les notifications du navigateur</button>' : '';
   V.innerHTML = `
   ${linksMsgHTML()}
+  ${xfAskHTML()}
   ${payConfMsgHTML()}
   ${debtReqsMsgHTML()}
   ${splitMsgHTML()}
@@ -5114,7 +5237,7 @@ function vMessages() {
       return `<div class="row" style="padding:8px 6px;${nw ? 'background:var(--acc-s)' : ''}"><span class="ico" style="--c:${t.dir === 'in' ? '#10B981' : '#0EA5E9'}">${svg(t.dir === 'in' ? 'up' : 'swap')}</span><span class="rt"><span class="rn" style="white-space:normal">${t.dir === 'in' ? '<b>' + esc(String(t.fromEmail).split('@')[0]) + '</b> → toi' : 'Toi → <b>' + esc(String(t.to).split('@')[0]) + '</b>'}${t.label ? ' · ' + esc(t.label) : ''}</span><span class="rs">${ago(t.at)}${xfWhere(t)}</span></span><b class="num" style="color:${t.dir === 'in' ? 'var(--ok)' : 'var(--ink)'}">${t.dir === 'in' ? '+' : '−'}${eur(t.amount)}</b><span class="pill ${t.status === 'received' ? 'ok' : ''}" style="margin-left:8px">${t.status === 'received' ? 'Reçu' : 'Envoyé'}</span><button class="x" data-a="xf-hide" data-id="${esc(t.id)}" aria-label="Retirer de la liste" title="Retirer de la liste">${svg('x', 15)}</button></div>`; }).join('') || '<p class="empty" style="padding:12px">Aucun virement à afficher.</p>'}
   </section>` : ''}
   ${INV.out.length ? `<section class="card" style="display:flex;flex-direction:column;gap:2px"><h2 style="margin-bottom:8px">Invitations envoyées</h2>
-    ${INV.out.map(i => `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(i.to)} · « ${esc(i.accName)} »</span><span class="rs">${ago(i.at)}</span></span><span class="pill ${i.status === 'accepted' ? 'ok' : i.status === 'declined' ? 'warn' : ''}">${{ pending: 'En attente', accepted: 'Acceptée', declined: 'Refusée' }[i.status] || i.status}</span><button class="x" data-a="inv-cancel" data-id="${esc(i.id)}" aria-label="Supprimer">${svg('x', 15)}</button></div>`).join('')}
+    ${INV.out.map(i => `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(i.to)} · « ${esc(i.accName)} »</span><span class="rs">${ago(i.at)}</span></span><span class="pill ${i.status === 'accepted' ? 'ok' : i.status === 'declined' ? 'warn' : ''}">${esc({ pending: 'En attente', accepted: 'Acceptée', declined: 'Refusée' }[i.status] || i.status)}</span><button class="x" data-a="inv-cancel" data-id="${esc(i.id)}" aria-label="Supprimer">${svg('x', 15)}</button></div>`).join('')}
   </section>` : ''}`;
   clearTimeout(vMessages.t); vMessages.t = setTimeout(markSeen, 1500);
 }
@@ -5156,9 +5279,11 @@ document.addEventListener('click', ev => {
     case 'inv-accept': { const i = INV.in.find(x => x.id === id); if (!i) return;
       b.disabled = true; return acceptInvite(i).then(() => { toast('Bienvenue dans « ' + i.accName + ' » !'); UI.view = 'accueil'; openAccount(i.acc); })
         .catch(e => { b.disabled = false; fail(e.code === 'permission-denied' ? new Error('Refusé : confirme ton email puis réessaie (ou l\'invitation a été annulée).') : e); }); }
+    case 'xf-ok': return xfAskAnswer(id, true);
+    case 'xf-no': return xfAskAnswer(id, false);
     case 'inv-decline': return db.collection('invites').doc(id).update({ status: 'declined', answeredAt: Date.now() }).then(() => toast('Invitation refusée')).catch(fail);
     case 'verify-send': return currentUser.sendEmailVerification().then(() => toast('📧 Email envoyé à ' + currentUser.email + ' — clique sur le lien puis sur « J\'ai confirmé »')).catch(fail);
-    case 'verify-check': return currentUser.reload().then(() => currentUser.getIdToken(true)).then(() => { currentUser = auth.currentUser; render(); toast(currentUser.emailVerified ? '✅ Email confirmé' : 'Pas encore confirmé : clique sur le lien reçu par email'); }).catch(fail);
+    case 'verify-check': return currentUser.reload().then(() => currentUser.getIdToken(true)).then(() => { currentUser = auth.currentUser; if (currentUser.emailVerified && currentUser.getIdTokenResult) return location.reload(); render(); toast(currentUser.emailVerified ? '✅ Email confirmé' : 'Pas encore confirmé : clique sur le lien reçu par email'); }).catch(fail);
     case 'notif-on': return Notification.requestPermission().then(() => render());
     case 'push-on': return pushEnable();
     case 'push-test': return pushTest();
@@ -5340,7 +5465,7 @@ function importFile(f) {
   if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    try { const d = JSON.parse(r.result); if (!d.templates || !d.months) throw 0;
+    try { const d = parseSafe(r.result); if (!d.templates || !d.months) throw 0;
       if (!confirm('Remplacer tes données par ce fichier ? Une sauvegarde sera faite juste avant.')) return;
       backupNow('avant import'); allowDeletes = true; mutate(() => { S = normalize(d); }, 'Import réussi');
     } catch (e) { toast('Fichier invalide'); }

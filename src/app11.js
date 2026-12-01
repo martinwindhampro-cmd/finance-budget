@@ -29,7 +29,7 @@ function splitDialog(preset = {}) {
     </div>
     ${preset.expId ? '' : `<label class="chk"><input type="checkbox" id="sp-add" checked>Ajouter aussi la dépense dans ce compte</label>`}
     <div class="fl">Répartition<div class="seg" role="group"><button type="button" class="on" data-sp-mode="eq">Parts égales</button><button type="button" data-sp-mode="free">Montants libres</button></div></div>
-    <label class="chk"><input type="checkbox" id="sp-me" checked><span id="sp-me-l">${spMeLabel(acc0)}</span></label>
+    <label class="chk"><input type="checkbox" id="sp-me" checked><span id="sp-me-l">${esc(spMeLabel(acc0))}</span></label>
     <div id="sp-rows" style="display:flex;flex-direction:column;gap:8px"></div>
     <button type="button" class="btn sm" data-sp-add style="align-self:flex-start">${svg('plus', 15)} Ajouter une personne</button>
     <label class="chk" id="sp-comp-l" hidden><input type="checkbox" id="sp-comp" checked>Déduire des avances en cours (comme Tricount)</label>
@@ -190,7 +190,7 @@ function inviteDialog(id) {
   const d = PDEBTS.find(x => x.id === id); if (!d || !invPending(d)) return;
   const L = lenderOf(d), A = allAccs().filter(a => a !== L.acc), def = A.includes(recvAccount()) ? recvAccount() : A[0], g = d.grp;   // pas le compte qui a avancé (ex. compte joint)
   if (!A.length) return toast('Il te faut un autre compte que « ' + (L.accName || 'le compte joint') + ' » pour rembourser');
-  formDialog({ title: '👥 ' + esc(d.name), ok: 'Accepter', delLabel: 'Refuser',
+  formDialog({ title: '👥 ' + d.name, ok: 'Accepter', delLabel: 'Refuser',
     intro: `<b>${esc(myAcc(L.acc) ? ACC[L.acc].name : shortName(L.email))}</b> a payé <b>${eur(g?.total ?? d.amount)}</b>${g ? ' pour ' + g.parts.length + ' personnes' : ''}. Ta part : <b>${eur(d.amount)}</b>.${g ? '<br><small>' + g.parts.map(p => esc(p.who) + ' ' + eur(p.amount)).join(' · ') + '</small>' : ''}`,
     fields: [{ id: 'acc', label: 'Depuis quel compte tu rembourseras ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => inviteAnswer(id, false),

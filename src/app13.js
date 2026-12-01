@@ -9,7 +9,7 @@ async function stmLoad(acc = active, force) {
   const c = STM[acc];
   if (c && !force && Date.now() - c.at < 60000) return c.L;
   const q = await stmCol(acc).get();
-  const L = q.docs.map(d => { const x = d.data(); let lines = []; try { lines = JSON.parse(x.lines || '[]'); } catch (e) {} return Object.assign({ id: d.id }, x, { L: lines }); })
+  const L = q.docs.map(d => { const x = dataOf(d); let lines = []; try { lines = parseSafe(x.lines || '[]'); } catch (e) {} return Object.assign({ id: d.id }, x, { L: lines }); })
     .sort((a, b) => b.to.localeCompare(a.to) || b.at - a.at);
   STM[acc] = { at: Date.now(), L }; return L;
 }
@@ -87,7 +87,7 @@ async function stmDelete(id) {
 }
 function stmDownload(id) {
   const s = STM[active]?.L.find(x => x.id === id); if (!s) return;
-  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const q = v => '"' + String(v).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""') + '"';   // un libellé commençant par = + - @ ne devient pas une formule
   const csv = '﻿Date;Libellé;Montant\n' + s.L.map(l => [l.d.split('-').reverse().join('/'), q(l.l), (l.a / 100).toFixed(2).replace('.', ',')].join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'releve_' + accName().replace(/[^\w-]+/g, '_') + '_' + s.from + '_' + s.to + '.csv'; document.body.appendChild(a); a.click(); a.remove();

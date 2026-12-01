@@ -9,7 +9,7 @@ const guessSite = (...t) => { const s = t.filter(Boolean).join(' '); const f = B
 // Pastille d'un compte : logo de la banque (si site) sur fond de couleur
 function accBadge(a, size = 14) {
   const site = a.site || '';
-  return `<i style="--c:${a.color || '#4338CA'}">${(a.members || []).length > 1 ? svg('users', size, 2.2) : svg('wallet', size, 2.2)}${site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoKo(this)">` : ''}</i>`;
+  return `<i style="--c:${a.color || '#4338CA'}">${(a.members || []).length > 1 ? svg('users', size, 2.2) : svg('wallet', size, 2.2)}${site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" referrerpolicy="no-referrer">` : ''}</i>`;
 }
 const initials = e => String(e || '?').trim().charAt(0).toUpperCase();
 function membersOf(id) { const a = ACC[id] || {}; return (a.members || []).map(u => ({ uid: u, email: a.memberEmails?.[u] || '?', owner: u === a.owner, me: u === currentUser?.uid })); }
@@ -85,6 +85,7 @@ function vMessages() {
   const notifBtn = PUSH_URL ? (pushOn ? '' : '<button class="btn sm" data-a="push-on">🔔 Activer les notifications</button>') : window.Notification && Notification.permission === 'default' ? '<button class="btn sm" data-a="notif-on">Activer les notifications du navigateur</button>' : '';
   V.innerHTML = `
   ${linksMsgHTML()}
+  ${xfAskHTML()}
   ${payConfMsgHTML()}
   ${debtReqsMsgHTML()}
   ${splitMsgHTML()}
@@ -108,7 +109,7 @@ function vMessages() {
       return `<div class="row" style="padding:8px 6px;${nw ? 'background:var(--acc-s)' : ''}"><span class="ico" style="--c:${t.dir === 'in' ? '#10B981' : '#0EA5E9'}">${svg(t.dir === 'in' ? 'up' : 'swap')}</span><span class="rt"><span class="rn" style="white-space:normal">${t.dir === 'in' ? '<b>' + esc(String(t.fromEmail).split('@')[0]) + '</b> → toi' : 'Toi → <b>' + esc(String(t.to).split('@')[0]) + '</b>'}${t.label ? ' · ' + esc(t.label) : ''}</span><span class="rs">${ago(t.at)}${xfWhere(t)}</span></span><b class="num" style="color:${t.dir === 'in' ? 'var(--ok)' : 'var(--ink)'}">${t.dir === 'in' ? '+' : '−'}${eur(t.amount)}</b><span class="pill ${t.status === 'received' ? 'ok' : ''}" style="margin-left:8px">${t.status === 'received' ? 'Reçu' : 'Envoyé'}</span><button class="x" data-a="xf-hide" data-id="${esc(t.id)}" aria-label="Retirer de la liste" title="Retirer de la liste">${svg('x', 15)}</button></div>`; }).join('') || '<p class="empty" style="padding:12px">Aucun virement à afficher.</p>'}
   </section>` : ''}
   ${INV.out.length ? `<section class="card" style="display:flex;flex-direction:column;gap:2px"><h2 style="margin-bottom:8px">Invitations envoyées</h2>
-    ${INV.out.map(i => `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(i.to)} · « ${esc(i.accName)} »</span><span class="rs">${ago(i.at)}</span></span><span class="pill ${i.status === 'accepted' ? 'ok' : i.status === 'declined' ? 'warn' : ''}">${{ pending: 'En attente', accepted: 'Acceptée', declined: 'Refusée' }[i.status] || i.status}</span><button class="x" data-a="inv-cancel" data-id="${esc(i.id)}" aria-label="Supprimer">${svg('x', 15)}</button></div>`).join('')}
+    ${INV.out.map(i => `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(i.to)} · « ${esc(i.accName)} »</span><span class="rs">${ago(i.at)}</span></span><span class="pill ${i.status === 'accepted' ? 'ok' : i.status === 'declined' ? 'warn' : ''}">${esc({ pending: 'En attente', accepted: 'Acceptée', declined: 'Refusée' }[i.status] || i.status)}</span><button class="x" data-a="inv-cancel" data-id="${esc(i.id)}" aria-label="Supprimer">${svg('x', 15)}</button></div>`).join('')}
   </section>` : ''}`;
   clearTimeout(vMessages.t); vMessages.t = setTimeout(markSeen, 1500);
 }
@@ -150,9 +151,11 @@ document.addEventListener('click', ev => {
     case 'inv-accept': { const i = INV.in.find(x => x.id === id); if (!i) return;
       b.disabled = true; return acceptInvite(i).then(() => { toast('Bienvenue dans « ' + i.accName + ' » !'); UI.view = 'accueil'; openAccount(i.acc); })
         .catch(e => { b.disabled = false; fail(e.code === 'permission-denied' ? new Error('Refusé : confirme ton email puis réessaie (ou l\'invitation a été annulée).') : e); }); }
+    case 'xf-ok': return xfAskAnswer(id, true);
+    case 'xf-no': return xfAskAnswer(id, false);
     case 'inv-decline': return db.collection('invites').doc(id).update({ status: 'declined', answeredAt: Date.now() }).then(() => toast('Invitation refusée')).catch(fail);
     case 'verify-send': return currentUser.sendEmailVerification().then(() => toast('📧 Email envoyé à ' + currentUser.email + ' — clique sur le lien puis sur « J\'ai confirmé »')).catch(fail);
-    case 'verify-check': return currentUser.reload().then(() => currentUser.getIdToken(true)).then(() => { currentUser = auth.currentUser; render(); toast(currentUser.emailVerified ? '✅ Email confirmé' : 'Pas encore confirmé : clique sur le lien reçu par email'); }).catch(fail);
+    case 'verify-check': return currentUser.reload().then(() => currentUser.getIdToken(true)).then(() => { currentUser = auth.currentUser; if (currentUser.emailVerified && currentUser.getIdTokenResult) return location.reload(); render(); toast(currentUser.emailVerified ? '✅ Email confirmé' : 'Pas encore confirmé : clique sur le lien reçu par email'); }).catch(fail);
     case 'notif-on': return Notification.requestPermission().then(() => render());
     case 'push-on': return pushEnable();
     case 'push-test': return pushTest();

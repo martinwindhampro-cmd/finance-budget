@@ -89,7 +89,7 @@ function compDialog(id, pid) {
   const i = debtInfo(Object.assign({}, d, { payments: (d.payments || []).filter(p => p.id !== pid) }));
   const Ln = sideLabel(lenderOf(d, e.home.acc)) || 'celui qui a avancé', Bn = sideLabel(borrowerOf(d)) || 'celui qui rembourse';
   const O = [Bn + ' (doit l\'argent)', Ln + ' (a avancé)'], MK = ['Oui, dans les deux comptes', 'Seulement chez l\'autre (j\'ai déjà noté la mienne)', 'Non'];
-  formDialog({ title: '↔ ' + (p0 ? 'Modifier la dépense commune' : 'Dépense commune · ' + esc(d.name)),
+  formDialog({ title: '↔ ' + (p0 ? 'Modifier la dépense commune' : 'Dépense commune · ' + d.name),
     intro: p0 ? 'La modification s\'applique tout de suite, des deux côtés (les lignes de dépense suivent).' : `Reste ${eur(i.left)} à rembourser. Une dépense payée pour vous deux vient en déduction, sans virement : si ${esc(Bn)} paie, sa dette baisse ; si ${esc(Ln)} paie, elle augmente.`,
     fields: [{ id: 'label', label: 'C\'était quoi ?', value: p0?.label || '', ph: 'ex. Courses, Essence' }, { id: 'tot', label: 'Montant total payé', type: 'num', value: p0?.tot ?? '', ph: 'ex. 10' },
       { id: 'who', label: 'Qui a payé ?', type: 'select', options: O, value: p0?.side === 'L' ? O[1] : O[0] }, { id: 'part', label: 'Part de l\'autre (vide = la moitié)', type: 'num', value: p0 && !p0.half ? p0.part : '', ph: 'ex. 5' },
@@ -286,7 +286,7 @@ function balHTML() {
 function balDialog(key) {
   const g = balPeople().find(x => x.key === key); if (!g) return;
   const A = allAccs(), nm = a => ACC[a].name + (a === active ? ' (ce compte)' : ''), off = Math.min(g.due, g.owe), net = g.net;
-  formDialog({ title: '⚖️ Tout solder avec ' + esc(g.who), ok: 'Solder',
+  formDialog({ title: '⚖️ Tout solder avec ' + g.who, ok: 'Solder',
     intro: `${g.L.map(x => esc(x.e.d.name) + ' : ' + (x.sign > 0 ? 'te doit ' : 'tu dois ') + eur(x.left)).join('<br>')}${off > 0 ? `<br><br>Les avances dans les deux sens se compensent : <b>${eur(off)}</b> de chaque côté, sans virement.` : ''}<br><br>${net === 0 ? 'Vous êtes quittes.' : net < 0 ? `Il te reste <b>${eur(-net)}</b> à lui verser.` : `Il te reste <b>${eur(net)}</b> à recevoir.`}`,
     fields: net === 0 ? [] : [{ id: 'acc', label: net < 0 ? 'Depuis quel compte tu paies ?' : 'Sur quel compte tu reçois ?', type: 'select', options: A.map(nm), value: nm(active) }, { id: 'date', label: 'Date', value: todayISO() }],
     onSave: v => { balSolde(g, net === 0 ? null : A.find(a => nm(a) === v.acc), net === 0 ? todayISO() : v.date).catch(er => toast('⚠ ' + (er.code || er.message))); } });

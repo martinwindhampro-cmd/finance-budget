@@ -69,12 +69,16 @@ function logoFor(name) {
 const ddg = s => 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(s) + '.ico';
 function logoOk(im) { if (im.naturalWidth && im.naturalWidth < 24 && !im.dataset.alt) { im.dataset.alt = 1; im.src = ddg(im.dataset.site); } }
 function logoKo(im) { if (!im.dataset.alt) { im.dataset.alt = 1; im.src = ddg(im.dataset.site); } else im.remove(); }
+// Les images ne « remontent » pas leurs événements : on les écoute en phase de capture (aucun code dans le HTML, voir la CSP)
+const isLogo = t => !!t && t.tagName === 'IMG' && t.dataset.site !== undefined;
+document.addEventListener('load', e => { if (isLogo(e.target)) logoOk(e.target); }, true);
+document.addEventListener('error', e => { if (isLogo(e.target)) logoKo(e.target); }, true);
 // Icône d'un mouvement : image perso > icône du site web > icône de catégorie
 function ico(x, type, cls = '') {
   const ci = x.xfer && (type === 'incomes' || !x.cat || x.cat === 'Virement') ? { col: '#0EA5E9', ic: 'swap' } : type === 'incomes' ? { col: '#10B981', ic: 'up' } : catInfo(x.cat);
   const lg = (x.img || x.site) ? x : (logoFor(x.name) || {});
   const over = lg.img ? `<img src="${esc(lg.img)}" alt="">`
-    : lg.site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(lg.site)}&amp;sz=64" data-site="${esc(lg.site)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoKo(this)">` : '';
+    : lg.site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(lg.site)}&amp;sz=64" data-site="${esc(lg.site)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
   return `<span class="ico ${cls}" style="--c:${ci.col}">${svg(ci.ic, cls ? 17 : 20)}${over}</span>`;
 }
 
@@ -170,6 +174,7 @@ function render() {
   });
 }
 function renderChrome() {
+  verifyBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
   $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
@@ -259,7 +264,7 @@ function vAccueil() {
       <div class="chips"><button class="btn" data-a="ob-inc">1. Ajouter mon salaire</button><button class="btn" data-a="ob-fix">2. Ajouter une charge fixe</button><button class="btn" data-a="bank">3. Saisir mon solde bancaire</button></div>
       <p class="note">Salaire et charges fixes sont recopiés automatiquement chaque mois. Tu pourras tout modifier ensuite.</p></section>` : '';
 
-  V.innerHTML = `${onboard}${payConfMsgHTML()}
+  V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML()}
   <div class="grid2">
     <section class="hero" aria-label="Reste à vivre" style="background:color-mix(in srgb,${ACC[active]?.color || '#4338CA'} 42%,#0B0A24)">
       <div class="deco"><i style="right:-60px;top:-80px;width:260px;height:260px;background:var(--hero-2);opacity:.55"></i><i style="right:70px;top:90px;width:120px;height:120px;background:var(--hero-3);opacity:.35"></i></div>

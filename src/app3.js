@@ -260,7 +260,7 @@ function listBackups() {
     bkCache = {};
     const docs = q1.docs.concat(q2.docs.map(d => Object.assign(d, { old: true })));
     box.innerHTML = docs.map(d => {
-      const v = d.data(), bid = (d.old ? 'old_' : '') + d.id; bkCache[bid] = v.budgetData; if (d.old) v.kind = (v.kind || '') + ' · ancienne version';
+      const v = dataOf(d), bid = (d.old ? 'old_' : '') + d.id; bkCache[bid] = v.budgetData; if (d.old) v.kind = (v.kind || '') + ' · ancienne version';
       let info = ''; try { const j = JSON.parse(v.budgetData); info = Object.keys(j.months || {}).length + ' mois · ' + (j.templates?.expenses || []).length + ' charges fixes'; } catch (e) { info = 'illisible'; }
       const dt = new Date(v.createdAt).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       return `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(dt)} <span class="pill" style="min-height:0;padding:2px 8px">${esc(v.kind || '')}</span></span><span class="rs">${esc(info)}</span></span>
@@ -272,7 +272,7 @@ function restoreBackup(id) {
   const data = bkCache[id]; if (!data) return;
   if (!confirm("Remplacer tes données actuelles par cette sauvegarde ?\nL'état actuel sera sauvegardé avant, au cas où.")) return;
   backupNow('avant restauration');
-  try { S = normalize(JSON.parse(data)); } catch (e) { return toast('Sauvegarde illisible'); }
+  try { S = normalize(parseSafe(data)); } catch (e) { return toast('Sauvegarde illisible'); }
   undoSnap = null; allowDeletes = true; save(); flush(); render(); toast('✅ Sauvegarde restaurée'); listBackups();
 }
 
@@ -427,7 +427,7 @@ function formDialog({ title, intro, fields, ok = 'Enregistrer', onSave, onDelete
   const fh = f => f.type === 'select'
     ? `<label class="fl">${f.label}<select class="in" id="f_${f.id}">${f.options.map(o => `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>${f.hint ? `<small>${f.hint}</small>` : ''}</label>`
     : `<label class="fl">${f.label}<input class="in" id="f_${f.id}" ${f.type === 'num' ? 'inputmode="decimal"' : ''} value="${esc(f.type === 'num' ? fmtIn(f.value) : f.value ?? '')}" placeholder="${esc(f.ph || '')}">${f.hint ? `<small>${f.hint}</small>` : ''}</label>`;
-  d.innerHTML = `<form class="dw"><div class="dh"><h2>${title}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+  d.innerHTML = `<form class="dw"><div class="dh"><h2>${esc(title)}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
     ${intro ? `<p class="note">${intro}</p>` : ''}${fields.map(fh).join('')}
     <div class="dact">${onDelete ? `<button type="button" class="btn danger" data-del>${delLabel}</button>` : ''}<button class="btn p">${ok}</button></div></form>`;
   d.querySelector('[data-x]').onclick = () => d.close();

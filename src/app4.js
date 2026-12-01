@@ -158,7 +158,7 @@ function importFile(f) {
   if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    try { const d = JSON.parse(r.result); if (!d.templates || !d.months) throw 0;
+    try { const d = parseSafe(r.result); if (!d.templates || !d.months) throw 0;
       if (!confirm('Remplacer tes données par ce fichier ? Une sauvegarde sera faite juste avant.')) return;
       backupNow('avant import'); allowDeletes = true; mutate(() => { S = normalize(d); }, 'Import réussi');
     } catch (e) { toast('Fichier invalide'); }
