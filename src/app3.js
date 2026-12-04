@@ -325,7 +325,8 @@ function paintPanel() {
   <div class="pbody">
     <div class="dh"><h2 id="pn-title">${P.isNew ? 'Nouveau mouvement' : 'Modifier'}</h2><button class="ib sm" data-p="close" aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
     ${P.isNew ? typeSeg() : ''}
-    ${d.xfer ? `<div class="fixinfo" style="background:color-mix(in srgb,#0EA5E9 14%,var(--card));color:var(--ink)"><b>${svg('swap', 16)} ${esc(xferLabel(d, P.type))}</b><span style="font-size:12px">${d.xfer.kind === 'acc' && d.xfer.id ? 'Montant, date et suppression sont répercutés sur l\'autre compte.' : d.xfer.kind === 'person' && P.type === 'expenses' ? (xfStatus(d.xfer.id) === 'received' ? 'Déjà reçu : une modification ne change que ton côté.' : 'Pas encore reçu : tes modifications lui seront transmises.') : d.xfer.kind === 'person' ? 'Reçu de ' + esc(d.xfer.from || '') : ''}</span>${d.tri && P.type === 'expenses' ? `<span style="font-size:12px">⚖️ ${triSummary(d.tri)}</span>` : ''}${d.xfer.kind === 'person' && P.type === 'incomes' && !P.isNew && accIds.filter(id => id !== active && ACC[id]).length ? `<span style="font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">Déplacer vers ${accIds.filter(id => id !== active && ACC[id]).map(id => `<button class="chip" data-p="xmove" data-v="${id}">${accBadge(ACC[id], 14)} ${esc(ACC[id].name)}</button>`).join('')}</span>` : ''}</div>` : ''}
+    ${d.tri && !d.xfer ? `<div class="fixinfo" style="background:color-mix(in srgb,#0EA5E9 14%,var(--card));color:var(--ink)"><b>${svg('swap', 16)} Remboursement</b><span style="font-size:12px">⚖️ ${triSummary(d.tri)}</span></div>` : ''}
+    ${d.xfer ? `<div class="fixinfo" style="background:color-mix(in srgb,#0EA5E9 14%,var(--card));color:var(--ink)"><b>${svg('swap', 16)} ${esc(xferLabel(d, P.type))}</b><span style="font-size:12px">${d.xfer.kind === 'acc' && d.xfer.id ? 'Montant, date et suppression sont répercutés sur l\'autre compte.' : d.xfer.kind === 'person' && P.type === 'expenses' ? (xfStatus(d.xfer.id) === 'received' ? 'Déjà reçu : une modification ne change que ton côté.' : 'Pas encore reçu : tes modifications lui seront transmises.') : d.xfer.kind === 'person' ? 'Reçu de ' + esc(d.xfer.from || '') : ''}</span>${d.tri ? `<span style="font-size:12px">⚖️ ${triSummary(d.tri)}</span>` : d.triSrc ? '<span style="font-size:12px">⚖️ Compté dans vos comptes : modifier ou supprimer ici met aussi les avances à jour (si le virement vient de toi).</span>' : ''}${d.xfer.kind === 'person' && P.type === 'incomes' && !P.isNew && accIds.filter(id => id !== active && ACC[id]).length ? `<span style="font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">Déplacer vers ${accIds.filter(id => id !== active && ACC[id]).map(id => `<button class="chip" data-p="xmove" data-v="${id}">${accBadge(ACC[id], 14)} ${esc(ACC[id].name)}</button>`).join('')}</span>` : ''}</div>` : ''}
     <label class="amt"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>${P.cur && P.cur !== 'EUR' ? esc(P.cur) : '€'}</span></label>
     ${quickHTML()}
     ${fxSelectHTML()}
@@ -381,11 +382,17 @@ function panelClick(b) {
     case 'sugg': d.email = b.dataset.v; P.toAccPicked = false; xfLookup(d.email); break;
     case 'linkreq': linkRequest(d.email).then(() => paintDest()); return;
     case 'tacc': P.toAcc = b.dataset.v; P.toAccPicked = true; break;
-    case 'tri': P.tri = b.checked ? triEmail() : ''; break;
+    case 'tri': P.tri = b.checked ? triKey() : ''; break;
     case 'xmove': return xferMove(b.dataset.v);
-    case 'dup': { const t = P.type, src = month()[t].find(e => e.id === P.id); mutate(() => { const c = JSON.parse(JSON.stringify(src)); Object.assign(c, { id: uid(), isFixed: false, status: t === 'incomes' ? 'En attente' : 'Prévu' }); delete c.tmplId; delete c.tri; const arr = month()[t]; arr.splice(arr.indexOf(src) + 1, 0, c); }, 'Dupliqué'); return closePanel(); }
+    case 'dup': { const t = P.type, src = month()[t].find(e => e.id === P.id); mutate(() => { const c = JSON.parse(JSON.stringify(src)); Object.assign(c, { id: uid(), isFixed: false, status: t === 'incomes' ? 'En attente' : 'Prévu' }); delete c.tmplId; delete c.tri; delete c.triSrc; const arr = month()[t]; arr.splice(arr.indexOf(src) + 1, 0, c); }, 'Dupliqué'); return closePanel(); }
     case 'del': { const t = P.type, id = P.id, xf = month()[t].find(e => e.id === id)?.xfer, x0 = month()[t].find(e => e.id === id), k0 = ck();
-      if (x0?.tri && x0.tri.by === currentUser.uid) {   // virement compté dans nos comptes : je choisis ce que deviennent les avances
+      if (x0?.triSrc && myAcc(x0.triSrc) && xf?.id) {    // la recette d'un virement compté : la question se pose pour la sortie en face
+        closePanel();
+        return triQueue.then(() => triFind(x0.triSrc, k0, xf.id)).then(async y => { const v = y ? await triAsk(y.tri) : 'keep'; if (!v) return;
+          mutate(() => { const m = month(k0); m[t] = m[t].filter(e => e.id !== id); }, false); toast('Virement supprimé'); await xferPropagate(xf, null); if (y && v === 'undo') return triUndo(y.tri); })
+          .catch(er => toast('⚠ ' + (er.code || er.message)));
+      }
+      if (x0?.tri && triBy(x0.tri) === currentUser.uid) {   // virement compté dans nos comptes : je choisis ce que deviennent les avances
         let tr = x0.tri; closePanel();  // on attend la mise à jour en cours, puis on lit la ligne à jour
         return triQueue.then(() => { tr = JSON.parse(JSON.stringify(month(k0)[t].find(e => e.id === id)?.tri || tr)); return triAsk(tr); })
           .then(v => { if (!v) return; mutate(() => { const m = month(k0); m[t] = m[t].filter(e => e.id !== id); }, false); toast('Virement supprimé'); xferPropagate(xf, null); if (xf?.id) { (U.xfHide = U.xfHide || []).push(xf.id); saveUser(); } if (v === 'undo') return triUndo(tr); })
@@ -404,8 +411,10 @@ function savePanel() {
   const fr = fxRate(cur); if (!fr) return toast('Taux de change indisponible : vérifie ta connexion');
   if (!isSavAcc()) try { localStorage.setItem('lastCur', cur); } catch (e) {}
   const amt = cur === 'EUR' ? raw : Math.round(raw / fr * 100) / 100, fx = cur === 'EUR' ? null : { cur, amt: Math.round(raw * 100) / 100, rate: Math.round(1 / fr * 1e6) / 1e6, date: FX.date };
-  const k = ck(), isNew = P.isNew, id = P.id, repeat = P.repeat, every = t === 'expenses' ? +P.every || 1 : 1, trip = P.trip, tripFor = P.tripFor, future = P.future, icon = P.icon, xf = d.xfer, tri0 = !isNew && t === 'expenses' ? month()[t].find(e => e.id === id && e.tri?.by === currentUser.uid) : null, triWas = tri0 && (!tri0.tri.back && !tri0.tri.more ? '' : tri0.amount + '|' + tri0.date), cmo = t === 'expenses' && !isSavAcc() && !d.xfer ? { mode: P.cm || 'none', comp: P.comp, part: d.cmPart, who: d.cmWho, name: d.cmName } : null; let saved = null;
-  if (xf && !isNew) setTimeout(() => xferPropagate(xf, { amount: Math.round(amt * 100) / 100, date: day(d.date), label: d.name.trim(), paid: isPaid(d, t) }), 0);
+  const k = ck(), isNew = P.isNew, id = P.id, repeat = P.repeat, every = t === 'expenses' ? +P.every || 1 : 1, trip = P.trip, tripFor = P.tripFor, future = P.future, icon = P.icon, xf = d.xfer, tri0 = !isNew ? month()[t].find(e => e.id === id && e.tri && triBy(e.tri) === currentUser.uid) : null, triWas = tri0 && (!tri0.tri.back && !tri0.tri.more ? '' : tri0.amount + '|' + tri0.date), cmo = t === 'expenses' && !isSavAcc() && !d.xfer ? { mode: P.cm || 'none', comp: P.comp, part: d.cmPart, who: d.cmWho, name: d.cmName } : null; let saved = null;
+  const in0 = !isNew && month(k)[t].find(e => e.id === id && e.triSrc), inCh = !!in0 && in0.amount + '|' + in0.date !== Math.round(amt * 100) / 100 + '|' + day(d.date);
+  if (xf && !isNew) setTimeout(() => { const sent = xferPropagate(xf, { amount: Math.round(amt * 100) / 100, date: day(d.date), label: d.name.trim(), paid: isPaid(d, t) });
+    if (inCh) sent.then(() => triFind(in0.triSrc, k, xf.id)).then(y => y && triSync(in0.triSrc, k, y.id)).catch(er => console.warn(er)); }, 0);
   const x0 = !isNew && month(k)[t].find(e => e.id === id), tp0 = x0?.isFixed && future && x0.xfer && S.templates[t].find(z => z.tmplId === x0.tmplId), old = tp0 && { name: tp0.name, amount: tp0.amount };
   if (tp0) setTimeout(() => xferTplSync(t, tp0, 'upd', old), 0);
   mutate(() => {

@@ -11,7 +11,7 @@ function publishDir() {
   dirTimer = setTimeout(() => {
     if (!sameUser() || !accIds.length || accIds.some(id => !ACC[id])) return;
     const hide = U.recvHide || [], def = recvAccount();
-    const accounts = accIds.filter(id => id === def || !hide.includes(id)).map(id => { const a = ACC[id]; return { id, name: a.name || 'Compte', bank: a.bank || '', site: a.site || '', color: a.color || '', kind: a.kind || 'courant' }; });
+    const accounts = accIds.filter(id => id === def || !hide.includes(id)).map(id => { const a = ACC[id]; return Object.assign({ id, name: a.name || 'Compte', bank: a.bank || '', site: a.site || '', color: a.color || '', kind: a.kind || 'courant' }, isShared(id) ? { joint: true } : {}); });
     const doc = { uid: currentUser.uid, recv: def, accounts }, j = JSON.stringify(doc);
     if (j === dirLast) return; dirLast = j;
     db.collection('directory').doc(myEmail()).set(Object.assign(doc, { at: Date.now() }), { merge: true }).catch(e => { dirLast = ''; console.warn('Annuaire', e.code); });
@@ -34,68 +34,123 @@ function destHTML() {
   if (D === undefined) return '<p class="note" style="font-size:12px">Recherche de ses comptes…</p>';
   if (!D || !(D.accounts || []).length) return `<p class="note" style="font-size:12px">${isLinked(e) ? 'Ses comptes ne sont pas encore visibles (app pas à jour chez elle ?)' : 'Pour choisir sur quel compte elle reçoit, connectez-vous (elle doit accepter).'} Sinon, le virement arrivera sur son compte par défaut.${isLinked(e) || linkWith(e)?.status === 'pending' ? '' : ' <button class="lnk" data-p="linkreq">Demander la connexion</button>'}${linkWith(e)?.status === 'pending' ? ' <b>Demande en attente.</b>' : ''}</p>`;
   if (!P.toAccPicked || !D.accounts.some(a => a.id === P.toAcc)) P.toAcc = D.accounts.some(a => a.id === D.recv) ? D.recv : D.accounts[0].id;
-  return `<div class="fl">Sur quel compte de ${esc(e.split('@')[0])} ?${D.accounts.map(a => `<button class="row rowb${P.toAcc === a.id ? ' on' : ''}" data-p="tacc" data-v="${esc(a.id)}" style="border:1px solid ${P.toAcc === a.id ? 'var(--acc)' : 'var(--line)'};${P.toAcc === a.id ? 'background:var(--acc-s)' : ''}"><span class="accbig">${accBadge(a, 18)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, a.kind === 'epargne' ? 'Épargne' : 'Courant', a.id === D.recv ? 'par défaut' : ''].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>`;
+  return `<div class="fl">Sur quel compte de ${esc(shortName(e))} ?${D.accounts.map(a => `<button class="row rowb${P.toAcc === a.id ? ' on' : ''}" data-p="tacc" data-v="${esc(a.id)}" aria-pressed="${P.toAcc === a.id}" style="border:1px solid ${P.toAcc === a.id ? 'var(--acc)' : 'var(--line)'};${P.toAcc === a.id ? 'background:var(--acc-s)' : ''}"><span class="accbig">${accBadge(jointEntry(a) ? Object.assign({ members: [1, 2] }, a) : a, 18)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, jointEntry(a) ? (/joint/i.test(a.name) ? 'Partagé' : 'Compte joint') : a.kind === 'epargne' ? 'Épargne' : 'Courant', a.id === D.recv ? 'par défaut' : ''].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>`;
 }
 function paintDest() { const el = $('pn-dacc'); if (el) el.innerHTML = destHTML(); triPaint(); }
 
 /* ---------- Virement « compté dans nos comptes » (façon Tricount) ----------
-   Avec une personne connectée, au choix : le virement rembourse d'abord ce que je lui dois (de la plus ancienne
-   avance à la plus récente), et le surplus devient une avance qu'elle me doit. L'argent ne bouge qu'une fois (la
-   ligne du virement) ; les avances sont tenues à jour à côté, sans aucun autre mouvement.
-   Ligne : tri = { u: uid, to: email, toAcc, toAccName, at, label, pays: [{ d: avance, p: remboursement }],
-                   adv: avance créée | '', back: remboursé, more: ce qu'elle me doit en plus }                       */
+   Au choix : le virement rembourse d'abord ce que celui qui paie doit à celui qui reçoit (de la plus ancienne avance
+   à la plus récente), et le surplus devient une avance dans l'autre sens. L'argent ne bouge qu'une fois (la ligne du
+   virement) ; les avances sont tenues à jour à côté, sans aucun autre mouvement.
+   Une « partie » : une personne {t:'u', uid, email}, un compte joint {t:'j', acc, name, uid, email} (jamais confondu
+   avec la personne qui l'a créé), ou un de mes comptes perso {t:'a', acc, name} entre deux de mes comptes.
+   Ligne : tri = { by (by2 pour les cas ignorés par la v41), F, T, fa, ta, xid, first, u, to, toAcc, toAccName, at,
+                   label, pays: [{ d: avance, p: remboursement }], adv: avance créée | '', back: remboursé, more: surplus }
+   Lignes v41 : ni F ni T → de moi (by) vers la personne (u, to).                                                    */
 const triRound = n => Math.round(n * 100) / 100;
 const triEmail = () => String(P?.d?.email || '').trim().toLowerCase();
 const triPerson = email => linkedPeople().find(p => p.uid && p.email === email);
-// Mes avances en cours envers cette personne, de la plus ancienne à la plus récente
-const triOwed = u => allDebts().filter(e => e.home.shared && compOpen(e) && lenderOf(e.d).uid === u && mine(borrowerOf(e.d).uid) && debtInfo(e.d).left > 0).sort((a, b) => (a.d.at || 0) - (b.d.at || 0));
-const triDue = u => sum(allDebts().filter(e => e.home.shared && compOpen(e) && borrowerOf(e.d).uid === u && mine(lenderOf(e.d).uid)), e => debtInfo(e.d).left);
-function triInfo(pp) {
-  const who = esc(shortName(pp.email));
-  if (P.tri !== pp.email) return 'Décoché : un simple virement, vos avances ne bougent pas.';
-  const amt = triRound(parseAmt(P.d.amount) || 0), owe = triRound(sum(triOwed(pp.uid), e => debtInfo(e.d).left)), due = triRound(triDue(pp.uid));
-  if (!(amt > 0)) return owe ? `Tu dois ${eur(owe)} à ${who} : le virement les rembourse d'abord, le surplus devient ce que ${who} te doit.` : `${who} te devra le montant envoyé.`;
+const pMe = () => ({ t: 'u', uid: currentUser.uid, email: myEmail() });
+const pJoint = (acc, name, uid = '', email = '') => ({ t: 'j', acc, name: name || ACC[acc]?.name || 'Compte joint', uid, email });
+const pAcc = acc => ({ t: 'a', acc, name: ACC[acc]?.name || 'Compte' });
+const isMe = p => p.t === 'u' && mine(p.uid);
+const triName = p => p.t === 'u' ? (mine(p.uid) ? 'toi' : shortName(p.email)) : ACC[p.acc]?.name || p.name;
+const triBy = t => t.by || t.by2;
+const triF = t => t.F || { t: 'u', uid: t.by, email: myEmail() };
+const triT = t => t.T || { t: 'u', uid: t.u, email: t.to };
+// Ce côté d'une avance est-il cette partie ?
+function sideIs(s, p, home) {
+  if (!s || s.kind === 'text') return false;
+  if (p.t === 'j') return s.acc === p.acc;
+  if (jointSide(s)) return false;
+  if (p.t === 'a') return s.acc === p.acc && ownerUid(s, home) === currentUser.uid;
+  return ownerUid(s, home) === p.uid;
+}
+// Avances en cours que F doit à T, de la plus ancienne à la plus récente
+const triOwed = (F, T) => allDebts().filter(e => compOpen(e) && sideIs(borrowerOf(e.d), F, e.home.acc) && sideIs(lenderOf(e.d, e.home.acc), T, e.home.acc) && debtInfo(e.d).left > 0).sort((a, b) => (a.d.at || 0) - (b.d.at || 0));
+const triSum = (F, T) => triRound(sum(triOwed(F, T), e => debtInfo(e.d).left));
+// Les deux parties du virement en cours de saisie (key : ce que mémorise la case cochée)
+function triChoice() {
+  if (!P || P.type !== 'xfer' || isSavAcc()) return null;
+  if (P.xk === 'person') {
+    const to = triEmail(); if (!okEmail(to) || to === myEmail()) return null;
+    const pp = triPerson(to); if (!pp) return { unlinked: true, key: '' };
+    const ta = (DIR[to]?.accounts || []).find(a => a.id === P.toAcc);
+    const T = ta && jointEntry(ta) ? pJoint(ta.id, ta.name, pp.uid, to) : { t: 'u', uid: pp.uid, email: to };
+    const F = isShared() ? pJoint(active, accName()) : pMe();
+    return F.t === 'j' && T.t === 'j' && F.acc === T.acc ? null : { F, T, key: to };
+  }
+  const dest = P.dest; if (P.repeat || !dest || !ACC[dest] || dest === active) return null;
+  const js = isShared(), jd = isShared(dest);
+  const F = js ? pJoint(active) : jd ? pMe() : pAcc(active), T = jd ? pJoint(dest) : js ? pMe() : pAcc(dest);
+  if (!js && !jd && !triSum(F, T) && !triSum(T, F)) return null;      // deux comptes perso sans avance entre eux : rien à compter
+  return { F, T, key: 'acc:' + dest };
+}
+const capFirst = s => s.charAt(0).toUpperCase() + s.slice(1);
+// « T devra x à F », tourné comme on le dirait
+const triWill = (F, T, x) => isMe(T) ? `tu devras ${x} à ${esc(triName(F))}` : isMe(F) ? `${esc(triName(T))} te devra ${x}` : `${esc(triName(T))} devra ${x} à ${esc(triName(F))}`;
+function triInfo(c) {
+  if (P.tri !== c.key) return 'Décoché : un simple virement, vos avances ne bougent pas.';
+  const { F, T } = c, nF = esc(triName(F)), nT = esc(triName(T)), amt = triRound(parseAmt(P.d.amount) || 0), owe = triSum(F, T), due = triSum(T, F);
+  if (!(amt > 0)) {
+    if (!owe) return capFirst(triWill(F, T, 'le montant envoyé')) + '.';
+    return isMe(F) ? `Tu dois ${eur(owe)} à ${nT} : le virement les rembourse d'abord, le surplus devient ce que ${nT} te doit.` : `${nF} doit ${eur(owe)} à ${nT} : le virement les rembourse d'abord, le surplus se compte dans l'autre sens.`;
+  }
   const back = Math.min(amt, owe), more = triRound(amt - back), L = [];
-  if (back > 0) L.push(`<b>${eur(back)}</b> remboursent ce que tu dois à ${who}${owe > back ? ` (il restera ${eur(triRound(owe - back))})` : ''}`);
-  if (more > 0) L.push(`${who} te devra <b>${eur(more)}</b>${due > 0 ? ` de plus (${eur(triRound(due + more))} au total)` : ''}`);
-  return L.join(' · ') + '.';
+  if (back > 0) L.push(`<b>${eur(back)}</b> remboursent ${isMe(F) ? 'ce que tu dois à ' + nT : 'ce que ' + nF + ' doit à ' + nT}${owe > back ? ` (il restera ${eur(triRound(owe - back))})` : ''}`);
+  if (more > 0) L.push(`${triWill(F, T, '<b>' + eur(more) + '</b>')}${due > 0 ? ` de plus (${eur(triRound(due + more))} au total)` : ''}`);
+  return capFirst(L.join(' · ')) + '.';
 }
 function triHTML() {
-  if (!P || P.xk !== 'person' || isSavAcc()) return '';
-  const to = triEmail(); if (!okEmail(to) || to === myEmail()) return '';
-  const pp = triPerson(to);
-  if (!pp) return '<p class="note" style="font-size:12px;margin:0"><b>Compter dans nos comptes</b> : possible avec une personne connectée (demande de connexion acceptée).</p>';
-  return `<label class="chk"><input type="checkbox" data-p="tri" ${P.tri === to ? 'checked' : ''}>Compter dans nos comptes (façon Tricount)</label><small class="note" id="pn-tri-info" style="font-size:12px;margin-top:-8px">${triInfo(pp)}</small>`;
+  const c = triChoice(); if (!c) return '';
+  if (c.unlinked) return '<p class="note" style="font-size:12px;margin:0"><b>Compter dans nos comptes</b> : possible avec une personne connectée (demande de connexion acceptée).</p>';
+  return `<label class="chk"><input type="checkbox" data-p="tri" ${P.tri === c.key ? 'checked' : ''}>Compter dans nos comptes (façon Tricount)</label><small class="note" id="pn-tri-info" style="font-size:12px;margin-top:-8px">${triInfo(c)}</small>`;
 }
+const triKey = () => triChoice()?.key || '';
 function triPaint() {
   const el = $('pn-tri'); if (!el || !P) return;
-  const i = $('pn-tri-info'), pp = triPerson(triEmail());
-  if (i && pp && el.dataset.to === pp.email) i.innerHTML = triInfo(pp);          // on ne reconstruit pas la case pendant la frappe
-  else { el.innerHTML = triHTML(); el.dataset.to = pp ? pp.email : ''; }
+  const i = $('pn-tri-info'), c = triChoice();
+  if (i && c?.key && el.dataset.to === c.key) i.innerHTML = triInfo(c);          // on ne reconstruit pas la case pendant la frappe
+  else { el.innerHTML = triHTML(); el.dataset.to = c?.key || ''; }
+}
+// Ce qui est noté sur la ligne. La v41 ne connaît que « moi → une personne » : les autres cas lui restent invisibles (by2)
+function triNew(c, more) {
+  const classic = isMe(c.F) && c.T.t === 'u';
+  return Object.assign({ [classic ? 'by' : 'by2']: currentUser.uid, u: c.T.uid || '', to: c.T.email || '', toAcc: '', toAccName: '', at: Date.now(), label: '', F: c.F, T: c.T, pays: [], adv: '', back: 0, more: 0 }, more);
 }
 // Ce que dit la fiche d'un virement compté
 function triSummary(t) {
-  const who = esc(shortName(t.to)), L = [];
-  if (t.back > 0) L.push(`<b>${eur(t.back)}</b> remboursés à ${who}`);
-  if (t.more > 0) L.push(`avance de <b>${eur(t.more)}</b> : ${who} te les doit`);
+  const F = triF(t), T = triT(t), nF = esc(triName(F)), nT = esc(triName(T)), L = [];
+  if (t.back > 0) L.push(isMe(F) ? `<b>${eur(t.back)}</b> remboursés à ${nT}` : `<b>${eur(t.back)}</b> remboursés par ${nF} à ${nT}`);
+  if (t.more > 0) L.push(isMe(F) ? `avance de <b>${eur(t.more)}</b> : ${nT} te les doit` : isMe(T) ? `tu dois <b>${eur(t.more)}</b> à ${nF}` : `${nT} doit <b>${eur(t.more)}</b> à ${nF}`);
   return 'Compté dans vos comptes' + (L.length ? ' : ' + L.join(' · ') : '') + '. Modifier le montant ou la date met les avances à jour (voir Budgets › Remboursements).';
 }
 let triQueue = Promise.resolve();
-// Met les avances en accord avec la ligne du virement (à la création comme après une modification)
+// Met les avances en accord avec la ligne (à la création comme après une modification)
 function triSync(acc, k, id) {
   return triQueue = triQueue.then(() => triRun(acc, k, id)).catch(er => { console.warn('Virement compté', er); toast('⚠ Virement enregistré, mais vos avances n\'ont pas pu être mises à jour (' + (er.code || er.message) + '). Vérifie ta connexion.'); });
 }
+async function readMonth(acc, k) {
+  if (acc === active) return month(k);
+  const s = await monthCol(acc).doc(k).get(); return s.exists ? parseSafe(s.data().data) : null;
+}
+// La ligne « comptée » à l'origine d'une recette entre deux comptes (notée sur la sortie, chez celui qui a envoyé)
+async function triFind(acc, k, xid) {
+  if (!myAcc(acc)) return null;
+  const y = (await readMonth(acc, k))?.expenses.find(e => e.xfer?.id === xid && e.tri);
+  return y && triBy(y.tri) === currentUser.uid ? y : null;
+}
 async function triRun(acc, k, id) {
-  let m = acc === active ? month(k) : null;
-  if (!m) { const s = await monthCol(acc).doc(k).get(); if (!s.exists) return; m = parseSafe(s.data().data); }
-  const x = m.expenses.find(e => e.id === id); if (!x || !x.tri || !x.xfer) return;
-  const t = JSON.parse(JSON.stringify(x.tri)), amount = triRound(num(x.amount));
+  const m = await readMonth(acc, k); if (!m) return;
+  const type = m.expenses.some(e => e.id === id) ? 'expenses' : 'incomes';
+  const x = m[type].find(e => e.id === id); if (!x || !x.tri) return;
+  const t = JSON.parse(JSON.stringify(x.tri)), amount = triRound(num(x.amount)), F = triF(t), T = triT(t);
   const date = k + '-' + String(parseInt(x.date) || (k === nowK() ? today() : 1)).padStart(2, '0'), label = t.label || 'Virement du ' + fmtD(date);
-  const old = new Map(t.pays.map(z => [z.d, z.p])), key = 'tri' + x.xfer.id, first = !t.back && !t.more;
-  // 1. rembourser : les avances déjà touchées par ce virement, puis les autres que je lui devais déjà à ce moment-là
+  const old = new Map(t.pays.map(z => [z.d, z.p])), xid = t.xid || x.xfer?.id || x.id, key = 'tri' + xid, first = !t.back && !t.more;
+  // 1. rembourser : l'avance visée, celles déjà touchées par ce virement, puis les autres déjà dues à ce moment-là
   const done = allDebts().filter(e => (e.d.payments || []).some(p => p.id === key)).map(e => e.d.id);   // déjà notés avant une coupure
-  const L = [...new Set([...old.keys(), ...done, ...triOwed(t.u).filter(e => first || (e.d.at || 0) <= t.at).map(e => e.d.id)])]
-    .map(findDebt).filter(e => e && e.d.id !== (t.adv || key)).sort((a, b) => (a.d.at || 0) - (b.d.at || 0));
+  const L = [...new Set([t.first, ...old.keys(), ...done, ...triOwed(F, T).filter(e => first || (e.d.at || 0) <= t.at).map(e => e.d.id)].filter(Boolean))]
+    .map(findDebt).filter(e => e && e.d.id !== (t.adv || key)).sort((a, b) => (b.d.id === t.first) - (a.d.id === t.first) || (a.d.at || 0) - (b.d.at || 0));
   let rest = amount; const pays = [];
   for (const e of L) {
     if (rest <= 0 && !old.has(e.d.id) && !done.includes(e.d.id)) continue;
@@ -103,50 +158,132 @@ async function triRun(acc, k, id) {
     await updateDebt(e, d => {
       const P_ = d.payments = d.payments || [], i = P_.findIndex(p => p.id === pid);
       used = triRound(Math.max(0, Math.min(rest, debtInfo(Object.assign({}, d, { payments: P_.filter(p => p.id !== pid) })).left)));
-      if (used > 0) { const p = { id: pid, amount: used, date, label, k, from: acc, fromName: ACC[acc]?.name || '', to: '', toName: shortName(t.to), toUser: '', inc: '', exp: '', xid: '', tri: x.xfer.id, by: currentUser.uid }; if (i >= 0) P_[i] = p; else P_.push(p); }
+      if (used > 0) { const p = { id: pid, amount: used, date, label, k, from: type === 'expenses' ? acc : '', fromName: type === 'expenses' ? ACC[acc]?.name || '' : 'Autre', to: '', toName: t.toName || shortName(t.to), toUser: '', inc: '', exp: '', xid: '', tri: xid, by: currentUser.uid }; if (i >= 0) P_[i] = p; else P_.push(p); }
       else if (i >= 0) P_.splice(i, 1);
       compDone(d);
     });
     if (used > 0) { pays.push({ d: e.d.id, p: pid }); rest = triRound(rest - used); }
   }
-  // 2. le surplus : l'avance qu'elle me doit (créée, ajustée, ou vidée)
+  // 2. le surplus : l'avance dans l'autre sens (créée, ajustée, ou vidée)
   let adv = t.adv || key; const e = findDebt(adv);
   if (e) await updateDebt(e, d => {
     d.amount = rest; d.name = label;
     if (rest > 0) { if (d.arch?.kind === 'tri') delete d.arch; } else if (!d.arch) d.arch = { at: Date.now(), by: currentUser.uid, kind: 'tri', left: 0 };
     compDone(d);
   });
-  else if (rest > 0) {
-    const now = Date.now();
-    await db.collection('pdebts').doc(adv).set({ id: adv, name: label, amount: rest, emo: '💸', at: now, payments: [], tri: x.xfer.id,
-      lender: { kind: 'user', uid: currentUser.uid, email: myEmail(), acc, accName: ACC[acc]?.name || '' },
-      borrower: Object.assign({ kind: 'user', uid: t.u, email: t.to }, t.toAcc ? { acc: t.toAcc, accName: t.toAccName || '' } : {}),
-      members: [currentUser.uid, t.u], emails: { [currentUser.uid]: myEmail(), [t.u]: t.to }, createdBy: currentUser.uid, updatedAt: now });
-  } else adv = '';
+  else if (rest > 0) await triCreate(adv, rest, label, { F, T, fa: t.fa || { acc: type === 'expenses' ? acc : '', name: ACC[acc]?.name || '' }, ta: t.ta || { acc: t.toAcc || '', name: t.toAccName || '' } }, { tri: xid });
+  else adv = '';
   const back = triRound(amount - rest);
-  await onAcc(acc, k, mm => { const y = mm.expenses.find(z => z.id === id); if (y && y.tri) Object.assign(y.tri, { pays, adv: adv || '', back, more: rest }); });
-  toast('⚖️ Compté dans vos comptes' + (back > 0 ? ' · ' + eur(back) + ' remboursés' : '') + (rest > 0 ? ' · ' + shortName(t.to) + ' te doit ' + eur(rest) : '')); render();
+  await onAcc(acc, k, mm => { const y = mm[type].find(z => z.id === id); if (y && y.tri) Object.assign(y.tri, { pays, adv: adv || '', back, more: rest }); });
+  toast('⚖️ Compté dans vos comptes' + (back > 0 ? ' · ' + eur(back) + ' remboursés' : '') + (rest > 0 ? ' · ' + triWill(F, T, eur(rest)) : '')); render();
+}
+// L'avance du surplus : F a payé en trop, T le lui doit. Rangée dans nos comptes, ou partagée avec l'autre personne
+async function triCreate(id, amount, name, o, more) {
+  const { F, T, fa, ta } = o, now = Date.now(), base = Object.assign({ id, name, amount, emo: '💸', at: now, payments: [] }, more);
+  const ours = p => p.t === 'u' ? mine(p.uid) : myAcc(p.acc);
+  const priv = a => myAcc(a) && !isShared(a) ? a : [recvAccount(), ...allAccs()].find(x => x && !isShared(x) && ACC[x].kind !== 'epargne') || recvAccount();
+  if (ours(F) && ours(T)) {
+    const side = (p, a) => { const acc = p.t === 'u' ? priv(a.acc) : p.acc; return { kind: 'acc', acc, accName: ACC[acc]?.name || '' }; };
+    return storeDebt(Object.assign(base, { lender: side(F, fa), borrower: side(T, ta) }));
+  }
+  const side = (p, a) => {
+    if (p.t === 'j') return { kind: 'user', uid: myAcc(p.acc) ? currentUser.uid : p.uid, email: myAcc(p.acc) ? myEmail() : p.email, acc: p.acc, accName: triName(p), joint: true };
+    const s = { kind: 'user', uid: p.uid, email: p.email }, acc = mine(p.uid) ? (myAcc(a.acc) && !isShared(a.acc) ? a.acc : '') : a.acc;
+    return acc ? Object.assign(s, { acc, accName: mine(p.uid) ? ACC[acc].name : a.name || '' }) : s;
+  };
+  const lender = side(F, fa), borrower = side(T, ta), other = [lender, borrower].find(s => !mine(s.uid));
+  if (!other) throw new Error('autre personne introuvable');
+  await db.collection('pdebts').doc(id).set(Object.assign(base, { lender, borrower, members: [currentUser.uid, other.uid], emails: { [currentUser.uid]: myEmail(), [other.uid]: other.email }, createdBy: currentUser.uid, updatedAt: now }));
 }
 // Suppression d'un virement compté : que faire des avances ? « undo », « keep » ou null (on ne supprime rien)
 function triAsk(t) {
   return new Promise(res => {
     const d = $('dlg'); d.onclick = null; let done = false; const end = v => { if (done) return; done = true; d.close(); res(v); };
+    const F = triF(t), T = triT(t), o = isMe(T) ? F : T, shared = [...(t.pays || []).map(z => z.d), t.adv].some(id => id && findDebt(id)?.home.shared);
     d.innerHTML = `<div class="dw"><div class="dh"><h2>Supprimer ce virement ?</h2><button class="ib sm" data-x aria-label="Annuler">${svg('x', 16, 2.4)}</button></div>
-      <p class="note">Il est compté dans vos comptes avec ${esc(shortName(t.to))}${t.back > 0 ? ' · ' + eur(t.back) + ' remboursés' : ''}${t.more > 0 ? ' · avance de ' + eur(t.more) : ''}.</p>
-      <button class="row rowb modeopt" data-m="undo"><span class="ico" style="--c:#E11D48">${svg('trash')}</span><span class="rt"><span class="rn">Annuler aussi dans nos comptes</span><span class="rs" style="white-space:normal">${esc(shortName(t.to))} reçoit une demande : les avances changent quand elle est acceptée.</span></span></button>
+      <p class="note">Il est compté dans vos comptes avec ${esc(triName(o))}${t.back > 0 ? ' · ' + eur(t.back) + ' remboursés' : ''}${t.more > 0 ? ' · avance de ' + eur(t.more) : ''}.</p>
+      <button class="row rowb modeopt" data-m="undo"><span class="ico" style="--c:#E11D48">${svg('trash')}</span><span class="rt"><span class="rn">Annuler aussi dans nos comptes</span><span class="rs" style="white-space:normal">${shared ? 'L\'autre personne reçoit une demande : les avances changent quand elle est acceptée.' : 'Les remboursements et l\'avance créés par ce virement sont retirés.'}</span></span></button>
       <button class="row rowb modeopt" data-m="keep"><span class="ico" style="--c:#10B981">${svg('check')}</span><span class="rt"><span class="rn">Supprimer seulement la ligne</span><span class="rs" style="white-space:normal">Les remboursements et l'avance restent tels quels.</span></span></button>
       <button class="btn" data-x>Annuler</button></div>`;
     d.onclick = ev => { if (ev.target.closest('[data-x]')) return end(null); const b = ev.target.closest('[data-m]'); if (b) end(b.dataset.m); };
     d.showModal();
   });
 }
-// Annuler dans les comptes : même règle que partout, rien ne disparaît sans l'accord de l'autre
+// Annuler dans les comptes : entre deux personnes, rien ne disparaît sans l'accord de l'autre
 async function triUndo(t) {
   let kept = false;
-  for (const z of t.pays || []) { const e = findDebt(z.d); if (e && (e.d.payments || []).some(p => p.id === z.p)) await debtRequest(e, { type: 'pay', pid: z.p, mode: 'keep' }); }
+  for (const z of t.pays || []) { const e = findDebt(z.d); if (!e || !(e.d.payments || []).some(p => p.id === z.p)) continue;
+    if (e.home.shared) await debtRequest(e, { type: 'pay', pid: z.p, mode: 'keep' });
+    else await updateDebt(e, d => { d.payments = (d.payments || []).filter(p => p.id !== z.p); compDone(d); }); }
   const a = t.adv && findDebt(t.adv);
-  if (a) { if ((a.d.payments || []).length) kept = true; else await debtRequest(a, { type: 'debt', mode: 'all', purge: false }); }
+  if (a) { if ((a.d.payments || []).length) kept = true; else if (a.home.shared) await debtRequest(a, { type: 'debt', mode: 'all', purge: false }); else await dropDebt(a); }
   if (kept) toast('ℹ L\'avance « ' + a.d.name + ' » a déjà des remboursements : elle est gardée');
+}
+
+/* ---------- Remboursement plus grand que ce qui reste (Budgets › Remboursements) ----------
+   L'argent bouge une seule fois (montant entier) ; il est « compté » : l'avance visée d'abord, les autres dans le
+   même sens ensuite, et le surplus devient une avance dans l'autre sens.                                            */
+// Qui rembourse (F) et qui reçoit (T) pour cette avance ; null si ce n'est pas comptable (simple nom, pas connectés)
+function debtParties(e) {
+  const h = e.home.acc, B = borrowerOf(e.d), L = lenderOf(e.d, h);
+  if (B.kind === 'text' || L.kind === 'text') return null;
+  const own = s => !jointSide(s) && !!s.acc && ownerUid(s, h) === currentUser.uid, both = own(B) && own(L);
+  const party = s => {
+    if (jointSide(s)) return myAcc(s.acc) || isLinked(s.email) ? pJoint(s.acc, sideLabel(s, h), s.uid || '', s.email || '') : null;
+    const u = ownerUid(s, h); if (!u) return null;
+    if (both) return pAcc(s.acc);
+    if (mine(u)) return pMe();
+    const email = s.email || memberEmail(h, u);
+    return isLinked(email) ? { t: 'u', uid: u, email } : null;
+  };
+  const F = party(B), T = party(L); return F && T ? { F, T, B, L } : null;
+}
+function overPlan(e, f, t) {
+  const c = debtParties(e); if (!c) return null;
+  const fa = f ? { acc: f, name: ACC[f].name } : { acc: c.B.acc || '', name: c.B.accName || '' };
+  const ta = { acc: t.acc || '', name: t.user ? t.accName || '' : ACC[t.acc].name };
+  return { F: c.F, T: c.T, fa, ta };
+}
+function overText(e, c, amt) {
+  const left = debtInfo(e.d).left, others = triRound(sum(triOwed(c.F, c.T).filter(x => x.d.id !== e.d.id), x => debtInfo(x.d).left));
+  const back = triRound(Math.min(amt - left, others)), more = triRound(amt - left - back), plain = s => s.replace(/&#39;/g, '\'').replace(/&amp;/g, '&');
+  return `${eur(triRound(amt - left))} de plus que ce qu'il reste (${eur(left)}).\n\n` + (back > 0 ? `${eur(back)} remboursent aussi les autres avances dans le même sens.\n` : '')
+    + (more > 0 ? capFirst(plain(triWill(c.F, c.T, eur(more)))) + ' (nouvelle avance dans l\'autre sens).\n' : '') + '\nEnregistrer ?';
+}
+function xferSend(xid, to, amount, label, dd, k, t) {
+  return db.collection('transfers').doc(xid).set(Object.assign({ from: currentUser.uid, fromEmail: currentUser.email, to, amount, label, date: dd, k, site: '', img: '', status: 'sent', at: Date.now() }, t.acc ? { toAcc: t.acc, toAccName: t.accName || '' } : {}));
+}
+async function payOver(id, c, p) {
+  const e = findDebt(id); if (!e) return;
+  const k = p.date.slice(0, 7), dd = String(+p.date.slice(8, 10)), xid = uid(), lid = uid(), f = p.from, t = p.to, main = f || t.acc;
+  const tri = triNew(c, { xid, first: id, label: p.label, fa: c.fa, ta: c.ta, toAcc: c.ta.acc, toAccName: c.ta.name, toName: c.ta.name || triName(c.T) });
+  const base = (lineId, status, acc) => Object.assign({ id: lineId, name: p.label, amount: p.amount, date: dd, status, isFixed: false }, isShared(acc) ? { by: currentUser.email } : {});
+  const out = xf => Object.assign(base(lid, 'Payé', f), { cat: 'Virement', isDivided: false, tri, xfer: xf });
+  try {
+    if (!f) await onAcc(t.acc, k, m => m.incomes.unshift(Object.assign(base(lid, 'Reçu', t.acc), { tri })));
+    else if (t.user) {
+      await onAcc(f, k, m => m.expenses.unshift(out(Object.assign({ id: xid, kind: 'person', to: t.user.email }, t.accName ? { toAccName: t.accName } : {}))));
+      await xferSend(xid, t.user.email, p.amount, p.label, dd, k, t); pushTo(t.user.email, meName() + ' t\'a fait un virement · ' + p.label, 'm');
+    } else {
+      await onAcc(f, k, m => m.expenses.unshift(out({ id: xid, kind: 'acc', acc: t.acc, accName: ACC[t.acc].name })));
+      await onAcc(t.acc, k, m => m.incomes.unshift(Object.assign(base(uid(), 'Reçu', t.acc), { triSrc: f, xfer: { id: xid, kind: 'acc', acc: f, accName: ACC[f].name } })));
+    }
+    warnMembers(e, 'Remboursement de ' + eur(p.amount) + ' · « ' + e.d.name + ' »');
+    await triSync(main, k, lid);
+  } catch (er) { toast('⚠ Remboursement non enregistré en entier (' + (er.code || er.message) + '). Vérifie ta connexion.'); }
+  setTimeout(() => findDebt(id) && debtView(id), 500);
+}
+// Une avance déjà remboursée en trop (saisie avant cette version) : le surplus devient l'avance dans l'autre sens
+async function overFix(id) {
+  const e = findDebt(id), c = e && debtParties(e); if (!c) return;
+  const i = debtInfo(e.d), extra = triRound(i.r - i.t); if (!(extra > 0)) return;
+  const L = (e.d.payments || []).filter(p => !p.rej && num(p.amount) > 0), last = L[L.length - 1], nid = 'over' + last.id;
+  const fa = { acc: last.from || c.B.acc || '', name: last.fromName || c.B.accName || '' }, ta = { acc: last.to || last.toAcc || c.L.acc || '', name: last.toName || c.L.accName || '' };
+  try {
+    if (!findDebt(nid)) await triCreate(nid, extra, 'Surplus · ' + e.d.name, { F: c.F, T: c.T, fa, ta }, { over: id });
+    await updateDebt(e, d => { let r = extra; for (const p of (d.payments || []).filter(p => !p.rej && num(p.amount) > 0).reverse()) { const a = triRound(Math.max(0, Math.min(r, num(p.amount) - num(p.over)))); if (a > 0) { p.over = triRound(num(p.over) + a); r = triRound(r - a); } } compDone(d); });
+    toast('⚖️ ' + capFirst(triWill(c.F, c.T, eur(extra)))); render(); setTimeout(() => findDebt(id) && debtView(id), 400);
+  } catch (er) { toast('⚠ ' + (er.code || er.message)); }
 }
 function xfWhere(t) {
   if (t.dir === 'in') { const a = (U.xfAcc || {})[t.id] || t.toAcc; return ACC[a] ? ' · sur ' + esc(ACC[a].name) : t.toAccName ? ' · sur ' + esc(t.toAccName) : ''; }
@@ -165,7 +302,7 @@ async function xferMove(dest) {
 const xfStatus = id => (XF.out.find(t => t.id === id) || {}).status;
 function xferLabel(x, type) {
   const f = x.xfer || {};
-  if (f.kind === 'acc') return (type === 'incomes' ? 'Virement de ' : 'Virement vers ') + (f.accName || 'un compte');
+  if (f.kind === 'acc') return (type === 'incomes' ? 'Virement de ' : 'Virement vers ') + (f.accName || 'un compte') + (x.tri || x.triSrc ? ' · ⚖️ compté' : '');
   if (f.kind === 'person' && type === 'expenses') { const st = xfStatus(f.id); return 'Virement à ' + String(f.to || '').split('@')[0] + (f.toAccName ? ' (' + f.toAccName + ')' : '') + (st === 'received' ? ' · reçu ✓' : st === 'sent' ? ' · envoyé' : '') + (x.tri ? ' · ⚖️ compté' : ''); }
   if (f.kind === 'person') return 'Virement de ' + String(f.from || '').split('@')[0];
   return 'Virement';
@@ -200,8 +337,9 @@ const xfMatch = (e, xf) => !!e.xfer && e.xfer.kind === 'acc' && (xf.id && e.xfer
 function xferPropagate(xf, upd) {
   if (!xf || (!xf.id && !xf.rid)) return;
   const k = ck();
+  let done = Promise.resolve();
   if (xf.kind === 'acc' && xf.acc && accIds.includes(xf.acc)) {
-    txMonth(xf.acc, k, m => {
+    done = txMonth(xf.acc, k, m => {
       ['expenses','incomes'].forEach(t => {
         if (!upd) m[t] = m[t].filter(e => !xfMatch(e, xf));
         else m[t].forEach(e => { if (!xfMatch(e, xf)) return;
@@ -214,6 +352,7 @@ function xferPropagate(xf, upd) {
     const r = db.collection('transfers').doc(xf.id);
     (upd ? r.update({ amount: upd.amount, date: upd.date, label: upd.label }) : r.delete()).catch(() => {});
   }
+  return done;
 }
 // Virement automatique modifié / supprimé ici → même chose sur le compte d'en face (modèle + mois affiché)
 function xferTplSync(type, t, mode, old = t) {
@@ -263,11 +402,12 @@ function paintXfer() {
     <label class="amt"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>€</span></label>
     <div class="seg" role="group" aria-label="Destination"><button class="${P.xk === 'acc' ? 'on' : ''}" data-p="xk" data-v="acc">Vers un de mes comptes</button><button class="${P.xk === 'person' ? 'on' : ''}" data-p="xk" data-v="person">Vers une personne</button></div>
     ${P.xk === 'acc' ? `<div class="fl">Compte d'arrivée
-        ${others.map(id => { const a = ACC[id]; return `<button class="row rowb${P.dest === id ? ' on' : ''}" data-p="dest" data-v="${id}" style="border:1px solid ${P.dest === id ? 'var(--acc)' : 'var(--line)'};${P.dest === id ? 'background:var(--acc-s)' : ''}"><span class="accbig">${accBadge(a, 18)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc(accSub(id))}</span></span></button>`; }).join('') || '<p class="note">Crée d\'abord un autre compte (sélecteur de compte › Nouveau compte).</p>'}</div>`
+        ${others.map(id => { const a = ACC[id]; return `<button class="row rowb${P.dest === id ? ' on' : ''}" data-p="dest" data-v="${id}" style="border:1px solid ${P.dest === id ? 'var(--acc)' : 'var(--line)'};${P.dest === id ? 'background:var(--acc-s)' : ''}"><span class="accbig">${accBadge(a, 18)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc(accSub(id))}</span></span></button>`; }).join('') || '<p class="note">Crée d\'abord un autre compte (sélecteur de compte › Nouveau compte).</p>'}</div>
+      <div id="pn-tri" style="display:contents" data-to="${esc(triKey())}">${triHTML()}</div>`
     : `<label class="fl">Destinataire (email)<input class="in" id="pn-e" type="email" list="pn-el" value="${esc(d.email || '')}" data-pf="email" placeholder="email de la personne" autocomplete="off"><datalist id="pn-el">${sug.map(e => `<option value="${esc(e)}">`).join('')}</datalist></label>
       ${sug.length ? `<div class="chips" style="margin-top:-6px">${sug.map(e => `<button class="chip${String(d.email || '').toLowerCase() === e ? ' on' : ''}" data-p="sugg" data-v="${esc(e)}"><span class="avatar">${initials(e)}</span>${esc(e.split('@')[0])}</button>`).join('')}</div>` : ''}
       <div id="pn-dacc" style="display:contents">${destHTML()}</div>
-      <div id="pn-tri" style="display:contents" data-to="${esc(triPerson(triEmail())?.email || '')}">${triHTML()}</div>
+      <div id="pn-tri" style="display:contents" data-to="${esc(triKey())}">${triHTML()}</div>
       <small class="note" style="font-size:12px;margin-top:-8px">La personne doit avoir un compte sur l'app avec cet email. Elle le reçoit en direct comme recette.</small>`}
     <label class="fl">Libellé<input class="in" id="pn-n" list="pn-xl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="ex. Super U, EDF, Loyer… (sinon « ${esc(auto)} »)"><datalist id="pn-xl">${[...new Set(Object.values(S.months).flatMap(m => m.expenses.map(e => e.name)).filter(Boolean))].slice(-80).map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     <div class="fl">Catégorie <small style="font-weight:500;color:var(--mute)">— pour qu'il compte dans la bonne dépense (courses, énergie…)</small>
@@ -289,30 +429,36 @@ async function saveXfer() {
   const site = P.icon === 'site' ? cleanSite(d.site) : '', img = P.icon === 'img' ? (d.img || '') : '', deco = Object.assign({}, site ? { site } : {}, img ? { img } : {});
   if (P.xk === 'acc') {
     const dest = P.dest; if (!dest || !ACC[dest] || dest === src) return toast('Choisis le compte d\'arrivée');
-    const dn = ACC[dest].name, repeat = P.repeat, rid = repeat ? uid() : null, stid = uid(), dtid = uid(); closePanel();
+    const dn = ACC[dest].name, repeat = P.repeat, rid = repeat ? uid() : null, stid = uid(), dtid = uid(), lid = uid();
+    const c = P.tri === 'acc:' + dest ? triChoice() : null;                               // « compter dans nos comptes » coché
+    const tri = c && triNew(c, { xid, label, fa: { acc: src, name: srcName }, ta: { acc: dest, name: dn }, toAcc: dest, toAccName: dn, toName: dn });
+    closePanel();
     const link = repeat ? { rid } : {};
     mutate(() => {
-      month(k).expenses.unshift(Object.assign({ id: uid(), name: label || 'Virement vers ' + dn, amount: amt, date: dd, status: 'Payé', cat, isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: dest, accName: dn }, link) }, repeat ? { tmplId: stid } : {}, deco));
+      month(k).expenses.unshift(Object.assign({ id: lid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, status: 'Payé', cat, isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: dest, accName: dn }, link) }, repeat ? { tmplId: stid } : {}, tri ? { tri } : {}, deco));
       if (repeat) tplAdd('expenses', Object.assign({ tmplId: stid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, cat, isDivided: false, xfer: { kind: 'acc', acc: dest, accName: dn, auto: true, rid } }, deco), shiftK(k, 1));
-    }, (label || 'Virement') + ' → ' + dn + ' · ' + eur(amt) + (cat !== 'Virement' ? ' (' + cat + ')' : ''));
+    }, tri ? false : (label || 'Virement') + ' → ' + dn + ' · ' + eur(amt) + (cat !== 'Virement' ? ' (' + cat + ')' : ''));
+    if (tri) logActivity((label || 'Virement') + ' → ' + dn + ' · ' + eur(amt));
     try {
-      await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
+      await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
         repeat ? o => o.templates.incomes.push(Object.assign({ tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, auto: true, rid } }, deco)) : null);
       if (isShared(dest)) accDoc(dest).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: 'Virement reçu de « ' + srcName + ' » · ' + eur(amt), at: Date.now(), month: k }).catch(() => {});
     } catch (e) { toast('⚠ Enregistré ici, mais pas sur « ' + dn + ' » (' + (e.code || e.message) + '). Vérifie ta connexion.'); }
+    if (tri) await triSync(src, k, lid);
   } else {
     const to = String(d.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { $('pn-e')?.focus(); return toast('Email du destinataire invalide'); }
     if (to === myEmail()) return toast('Pour toi-même, choisis « Vers un de mes comptes »');
     const D = DIR[to], ta = D && (D.accounts || []).find(a => a.id === P.toAcc), taN = ta ? ta.name : '';
-    const pp = !isSavAcc() && P.tri === to ? triPerson(to) : null, lid = uid();       // « compter dans nos comptes » coché
+    const c0 = P.tri === to ? triChoice() : null, lid = uid();                            // « compter dans nos comptes » coché
+    const tri = c0 && c0.F && triNew(c0, { xid, label, fa: { acc: src, name: srcName }, ta: Object.assign({ acc: ta ? ta.id : '', name: taN }), toAcc: ta ? ta.id : '', toAccName: taN, toName: c0.T.t === 'j' ? taN : shortName(to) });
     closePanel();
     mutate(() => {
       const x = { id: lid, name: label || 'Virement à ' + to.split('@')[0], amount: amt, date: dd, status: 'Payé', cat, isFixed: false, xfer: Object.assign({ id: xid, kind: 'person', to }, taN ? { toAccName: taN } : {}) };
-      if (pp) x.tri = { by: currentUser.uid, u: pp.uid, to, toAcc: ta ? ta.id : '', toAccName: taN, at: Date.now(), label, pays: [], adv: '', back: 0, more: 0 };
+      if (tri) x.tri = Object.assign(tri, { to });
       if (site) x.site = site; if (img) x.img = img; month(k).expenses.unshift(x);
-    }, pp ? false : 'Virement à ' + to.split('@')[0] + ' · ' + eur(amt));
-    if (pp) { logActivity('Virement à ' + to.split('@')[0] + ' · ' + eur(amt)); triSync(src, k, lid); }
+    }, tri ? false : 'Virement à ' + to.split('@')[0] + ' · ' + eur(amt));
+    if (tri) { logActivity('Virement à ' + to.split('@')[0] + ' · ' + eur(amt)); triSync(src, k, lid); }
     const c = (U.contacts = U.contacts || []).find(z => z.email === to); if (c) { c.n++; c.last = Date.now(); } else U.contacts.push({ email: to, n: 1, last: Date.now() }); saveUser();
     pushTo(to, meName() + ' t\'a fait un virement' + (label ? ' · ' + label : ''), 'm');
     db.collection('transfers').doc(xid).set({ from: currentUser.uid, fromEmail: currentUser.email, to, amount: amt, label, date: dd, k, site, img, status: 'sent', at: Date.now(), ...(ta ? { toAcc: ta.id, toAccName: taN } : {}) })
@@ -373,7 +519,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '4 déc. · v41';
+const APP_VERSION = '4 déc. · v42';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let installEvt = null;

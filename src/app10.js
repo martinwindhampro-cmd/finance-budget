@@ -74,7 +74,7 @@ let PDEBTS = [];
 const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function debtInfo(d) {
   // dépenses communes « ajoutées » (montant négatif) : augmentent ce qui est dû
-  const P = (d.payments || []).filter(p => !p.rej), t = Math.round((num(d.amount) + sum(P.filter(p => num(p.amount) < 0), p => -num(p.amount))) * 100) / 100, r = sum(P.filter(p => num(p.amount) > 0), p => num(p.amount)), left = Math.max(0, Math.round((t - r) * 100) / 100);
+  const P = (d.payments || []).filter(p => !p.rej), t = Math.round((num(d.amount) + sum(P.filter(p => num(p.amount) < 0), p => -num(p.amount))) * 100) / 100, r = sum(P.filter(p => num(p.amount) > 0), p => Math.max(0, num(p.amount) - num(p.over))), left = Math.max(0, Math.round((t - r) * 100) / 100);
   return { t, r, left, p: t > 0 ? Math.min(100, r / t * 100) : 0, done: t > 0 && left <= 0 };
 }
 function pdebtListen() {
@@ -87,6 +87,42 @@ function pdebtListen() {
 // Ancien format (v11-v12) : to = compte qui a avancé, who = texte
 const lenderOf = (d, home) => d.lender || { kind: 'acc', acc: d.to || home };
 const borrowerOf = d => d.borrower || { kind: 'text', who: d.who || '' };
+/* ---------- Compte joint : une « personne » à part ----------
+   Un côté rattaché à un compte partagé est CE compte, jamais la personne qui l'a créé : « Marion doit au compte
+   joint » et « Marion doit à Robin » restent deux choses. joint / owner : notés dans l'avance pour ceux qui ne
+   voient pas le compte.                                                                                          */
+const jointSide = s => !!s && !!s.acc && (ACC[s.acc] ? isShared(s.acc) : !!s.joint);
+const jointEntry = a => ACC[a.id] ? isShared(a.id) : !!a.joint;              // compte lu dans un annuaire
+const memberEmail = (home, u) => ACC[home]?.memberEmails?.[u] || linkedPeople().find(p => p.uid === u)?.email || '';
+// À qui est un côté. « acc » que je ne vois pas, rangé dans un compte joint : compte perso d'un autre membre
+function ownerUid(s, home) {
+  if (!s || s.kind === 'text') return '';
+  if (s.kind === 'user') return s.uid;
+  if (myAcc(s.acc)) return currentUser.uid;
+  if (s.owner) return s.owner;
+  const m = (ACC[home]?.members || []).filter(u => !mine(u)); return m.length === 1 ? m[0] : '';
+}
+// Le même côté vu par moi : le compte perso d'un autre devient « cette personne »
+function viewSide(s, home) {
+  if (!s || s.kind !== 'acc' || ACC[s.acc]) return s;
+  const u = ownerUid(s, home); if (!u || mine(u)) return s;
+  return Object.assign({ kind: 'user', uid: u, email: memberEmail(home, u), acc: s.acc, accName: s.accName || '' }, s.joint ? { joint: true } : {});
+}
+// Précision après le nom d'un compte dans une liste : sa banque, et « joint »
+function tagOf(name, bank, joint) {
+  const n = String(name || '').toLowerCase();
+  return (bank && !n.includes(String(bank).toLowerCase()) ? ' · ' + bank : '') + (joint && !n.includes('joint') ? ' · joint' : '');
+}
+const accOpt = a => ACC[a].name + (a === active ? ' (ce compte)' : '') + tagOf(ACC[a].name, allAccs().some(b => b !== a && ACC[b].name === ACC[a].name) ? ACC[a].bank : '', isShared(a));
+// Sous une liste de comptes : le compte choisi en entier, avec le logo de sa banque
+const myPick = a => a && ACC[a] ? { a: ACC[a], sub: accSub(a) } : null;
+const dirPick = (a, email) => a ? { a: jointEntry(a) ? Object.assign({ members: [1, 2] }, a) : a, sub: [a.bank, jointEntry(a) ? 'Compte joint' : '', 'compte de ' + shortName(email)].filter(Boolean).join(' · ') } : null;
+function showPick(selId, find) {
+  const sel = $(selId); if (!sel) return;
+  const box = document.createElement('span'); box.className = 'accpick accbig'; box.id = selId + '-pick'; sel.after(box);
+  const upd = () => { const p = find(sel.value); box.hidden = !p; box.innerHTML = p ? accBadge(p.a, 15) + `<span class="rt"><span class="rn">${esc(p.a.name)}</span><span class="rs">${esc(p.sub)}</span></span>` : ''; };
+  sel.addEventListener('change', upd); upd();
+}
 // Toutes les avances que je vois : celles de mes comptes + celles partagées avec des personnes
 function allDebts() {
   const out = [];
@@ -100,16 +136,20 @@ const mine = u => u === currentUser.uid;
 const myAcc = a => !!a && accIds.includes(a) && !!ACC[a];
 function lenderAcc(e) { const l = lenderOf(e.d, e.home.acc); if (l.kind === 'acc') return l.acc;
   if (l.kind === 'user') { if (mine(l.uid)) return myAcc(l.acc) ? l.acc : recvAccount(); if (myAcc(l.acc)) return l.acc; } return null; }
-function borrowerAcc(e) { const b = borrowerOf(e.d); if (b.kind === 'acc') return b.acc; if (b.kind !== 'user' || !mine(b.uid)) return null;
-  const la = lenderOf(e.d, e.home.acc).acc; let a = myAcc(b.acc) ? b.acc : recvAccount();
+function borrowerAcc(e) { const b = borrowerOf(e.d); if (b.kind === 'acc') return b.acc; if (b.kind !== 'user') return null;
+  const la = lenderOf(e.d, e.home.acc).acc;
+  if (!mine(b.uid)) return myAcc(b.acc) && isShared(b.acc) && b.acc !== la ? b.acc : null;      // dette de mon compte joint, au nom de l'autre membre
+  let a = myAcc(b.acc) ? b.acc : recvAccount();
   if (a && a === la) a = allAccs().find(x => x !== la && ACC[x].kind !== 'epargne') || null;     // jamais le compte qui a avancé lui-même
   return a; }
 const lenderIsMine = L => L.kind !== 'user' || mine(L.uid) || myAcc(L.acc);
 function sideLabel(s, home) {
   if (!s) return '';
-  if (s.kind === 'acc') return ACC[s.acc]?.name || s.accName || 'un compte';
+  if (s.kind === 'text') return s.who || '';
+  if (jointSide(s)) return ACC[s.acc]?.name || (s.accName || 'compte joint') + (s.kind === 'user' && !mine(s.uid) ? ' (' + shortName(s.email) + ')' : '');
+  if (s.kind === 'acc') { if (ACC[s.acc]) return ACC[s.acc].name; const v = viewSide(s, home); return v.kind === 'user' ? shortName(v.email) + (s.accName ? ' (' + s.accName + ')' : '') : s.accName || 'un compte'; }
   if (s.kind === 'user') return mine(s.uid) ? 'Moi' + (s.acc && ACC[s.acc] ? ' (' + ACC[s.acc].name + ')' : '') : myAcc(s.acc) ? ACC[s.acc].name : shortName(s.email);
-  return s.who || '';
+  return '';
 }
 // Modifie une avance là où elle est rangée
 function updateDebt(e, fn) {
@@ -126,7 +166,7 @@ function updateDebt(e, fn) {
 }
 function debtRowHTML(e, role) {
   const d = e.d, i = debtInfo(d), other = role === 'in' ? borrowerOf(d) : lenderOf(d, e.home.acc);
-  const who = sideLabel(other); const col = role === 'in' ? '#10B981' : '#F59E0B';
+  const who = sideLabel(other, e.home.acc); const col = role === 'in' ? '#10B981' : '#F59E0B';
   return `<button class="drow${i.done ? ' done' : ''}" data-a="debt-open" data-id="${d.id}">
     <span class="gemo">${i.done ? '✅' : esc(d.emo || '💸')}</span>
     <span class="rt"><span class="rn">${esc(d.name)}${who ? ` <span class="note" style="font-weight:500">· ${role === 'in' ? 'par ' : 'à '}${esc(who)}</span>` : ''}</span><span class="rs">${i.done ? 'Entièrement remboursé' : 'Reste <b class="num" style="color:var(--ink)">' + eur(i.left) + '</b> sur ' + eur(i.t)}${e.home.shared ? ' · 🤝 partagé' : ''}${invPending(d) ? ' · ⏳ en attente de son accord' : ''}${invDeclined(d) ? ' · <b style="color:var(--bad)">❌ refusé</b>' : ''}${(d.reqs || []).some(q => q.status === 'pending') ? ' · <b style="color:var(--warn)">⏳ suppression demandée</b>' : ''}</span>
@@ -183,14 +223,14 @@ function personAccPicker(selId, label, getPerson, current) {
     const D = await dirOf(p.email), L = (D?.accounts || []);
     if (!L.length) { box.innerHTML = `<span>${label(p)}</span><p class="note" style="font-size:12px">Ses comptes ne sont pas visibles : il faut qu'elle ouvre l'app à jour (et que vous soyez connectés). En attendant, ce sera son compte par défaut.</p>`; return; }
     const cur = L.some(a => a.id === current) ? current : D.recv;
-    box.innerHTML = `<label class="fl">${label(p)}<select class="in" id="${selId}-acc">${L.map(a => `<option value="${esc(a.id)}" ${a.id === cur ? 'selected' : ''}>${esc(a.name)}${a.bank ? ' · ' + esc(a.bank) : ''}</option>`).join('')}</select></label>`;
+    box.innerHTML = `<label class="fl">${label(p)}<select class="in" id="${selId}-acc">${L.map(a => `<option value="${esc(a.id)}" data-name="${esc(a.name)}"${jointEntry(a) ? ' data-joint="1"' : ''} ${a.id === cur ? 'selected' : ''}>${esc(a.name + tagOf(a.name, a.bank, jointEntry(a)))}</option>`).join('')}</select></label>`;
   };
   sel.addEventListener('change', upd); upd();
 }
-const pickedAcc = selId => { const s = $(selId + '-acc'); return s ? { acc: s.value, accName: s.options[s.selectedIndex]?.text.split(' · ')[0] || '' } : {}; };
+const pickedAcc = selId => { const s = $(selId + '-acc'); if (!s) return {}; const o = s.options[s.selectedIndex]; return Object.assign({ acc: s.value, accName: o?.dataset.name || '' }, o?.dataset.joint ? { joint: true } : {}); };
 const allAccs = () => accIds.filter(a => ACC[a]);
 function partyOptions() {      // [libellé, valeur] : mes comptes, puis les personnes connectées
-  return allAccs().map(a => [ACC[a].name + (a === active ? ' (ce compte)' : ''), { kind: 'acc', acc: a, accName: ACC[a].name }])
+  return allAccs().map(a => [accOpt(a), { kind: 'acc', acc: a, accName: ACC[a].name }])
     .concat(linkedPeople().filter(p => p.uid).map(p => ['👤 ' + shortName(p.email) + ' (' + p.email + ')', { kind: 'user', uid: p.uid, email: p.email }]));
 }
 const sameParty = (a, b) => a && b && a.kind === b.kind && (a.kind === 'acc' ? a.acc === b.acc : a.kind === 'user' ? a.uid === b.uid : a.who === b.who);
@@ -199,6 +239,7 @@ function debtDialog(id, preset) {
   if (e?.home.shared && d) return sharedEditDialog(e);
   const O = partyOptions(), TXT = 'Quelqu\'un d\'autre (juste un nom)', lab = p => (O.find(o => sameParty(o[1], p)) || [])[0];
   const L0 = d ? lenderOf(d, e.home.acc) : v.lender || { kind: 'acc', acc: active }, B0 = d ? borrowerOf(d) : v.borrower || { kind: 'text', who: v.who || '' };
+  if (d) [L0, B0].forEach(s => { if (s.kind !== 'text' && !lab(s)) O.push([sideLabel(s, e.home.acc), s]); });   // compte d'un autre membre : gardé tel quel
   formDialog({ title: d ? 'Modifier l\'avance' : 'Nouvelle avance', intro: d ? '' : 'Qui a avancé l\'argent, et qui le rembourse ? Pour une autre personne, connectez-vous d\'abord (Paramètres › Profil & app › Mes connexions).',
     fields: [{ id: 'name', label: 'Pour quoi ?', value: v.name || '', ph: 'ex. Mariage, Restaurant, BlaBlaCar' }, { id: 'amount', label: 'Montant avancé', type: 'num', value: v.amount, ph: 'ex. 270' },
       { id: 'lend', label: 'Qui a avancé l\'argent ? (à recevoir)', type: 'select', options: O.map(o => o[0]), value: lab(L0) || O[0][0] },
@@ -216,6 +257,7 @@ function debtDialog(id, preset) {
       if (d) { updateDebt(e, x => Object.assign(x, base)).then(() => toast('Avance modifiée')).catch(er => toast('⚠ ' + (er.code || er.message))); return; }
       createDebt(Object.assign(base, { id: uid(), at: Date.now(), payments: (preset && preset.payments) || [] }), preset?.fromGoal);
     } });
+  ['f_lend', 'f_borr'].forEach(f => showPick(f, v => { const p = (O.find(o => o[0] === v) || [])[1]; return p?.kind === 'acc' ? myPick(p.acc) : null; }));
   personAccPicker('f_lend', p => 'Sur quel compte de ' + esc(shortName(p.email)) + ' la rembourser ?', () => (O.find(o => o[0] === $('f_lend').value) || [])[1], L0.acc);
 }
 async function createDebt(d, fromGoal) {
@@ -223,19 +265,35 @@ async function createDebt(d, fromGoal) {
   try {
     if (other) {                                             // avec une autre personne : document partagé
       d.members = [currentUser.uid, other.uid]; d.emails = { [currentUser.uid]: myEmail(), [other.uid]: other.email };
-      if (d.lender.kind === 'acc') d.lender = { kind: 'user', uid: currentUser.uid, email: myEmail(), acc: d.lender.acc, accName: d.lender.accName };
-      if (d.borrower.kind === 'acc') d.borrower = { kind: 'user', uid: currentUser.uid, email: myEmail(), acc: d.borrower.acc, accName: d.borrower.accName };
+      const asMe = s => Object.assign({ kind: 'user', uid: currentUser.uid, email: myEmail(), acc: s.acc, accName: s.accName || '' }, isShared(s.acc) ? { joint: true } : {});
+      if (d.lender.kind === 'acc') d.lender = asMe(d.lender);
+      if (d.borrower.kind === 'acc') d.borrower = asMe(d.borrower);
       await db.collection('pdebts').doc(d.id).set(Object.assign(d, { createdBy: currentUser.uid, updatedAt: Date.now() }));
       pushTo(other.email, meName() + ' a créé une avance avec toi · ' + d.name, 'd|' + d.id);
-    } else {
-      const home = d.lender.acc;                             // rangée dans le compte qui a avancé
-      if (home === active) mutate(() => debts().push(d), false);
-      else await db.runTransaction(async tx => { const ref = accDoc(home), s = await tx.get(ref), o = J(s.data().meta) || {}; o.debts = (o.debts || []).concat([d]); tx.update(ref, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }); });
-    }
+    } else await storeDebt(d);
     if (fromGoal) { U.goals = goals().filter(g => g.id !== fromGoal); saveUser(); }
     toast('Avance ajoutée : ' + d.name); render();
     setTimeout(() => debtView(d.id), 400);
   } catch (er) { toast('⚠ Avance non enregistrée (' + (er.code || er.message) + ')'); }
+}
+// Avance entre mes comptes (ou avec un nom) : rangée dans le compte joint concerné, sinon dans celui qui a avancé
+const debtHome = d => jointSide(d.lender) ? d.lender.acc : jointSide(d.borrower) ? d.borrower.acc : d.lender.acc;
+function storeDebts(list) {
+  const H = {};
+  list.forEach(d => { const home = debtHome(d);
+    if (isShared(home)) [d.lender, d.borrower].forEach(s => { if (s.kind !== 'acc') return; if (isShared(s.acc)) s.joint = true; else if (myAcc(s.acc)) s.owner = currentUser.uid; });
+    (H[home] = H[home] || []).push(d); });
+  const add = (L, o) => (o.debts || []).filter(x => !L.some(d => d.id === x.id)).concat(L);
+  return Promise.all(Object.entries(H).map(([home, L]) => {
+    if (home === active) return mutate(() => { S.debts = add(L, S); }, false);
+    return db.runTransaction(async tx => { const ref = accDoc(home), s = await tx.get(ref), o = J(s.data().meta) || {}; o.debts = add(L, o); tx.update(ref, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }); });
+  }));
+}
+const storeDebt = d => storeDebts([d]);
+// Retire une avance rangée dans un compte (sans toucher aux mouvements)
+async function dropDebt(e) {
+  if (e.home.acc === active) return mutate(() => { S.debts = debts().filter(x => x.id !== e.d.id); }, false);
+  await db.runTransaction(async tx => { const ref = accDoc(e.home.acc), s = await tx.get(ref), o = J(s.data().meta) || {}; o.debts = (o.debts || []).filter(x => x.id !== e.d.id); tx.update(ref, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }); });
 }
 // ---- Suppression : choix de garder ou non les mouvements, accord des deux pour une avance partagée
 const payHasMov = p => !!(p.inc || p.exp || p.xid || (p.lines && Object.keys(p.lines).length));
@@ -274,7 +332,7 @@ function warnMembers(e, text) {
 async function removeDebt(e) {
   const d = e.d, shared = !!e.home.shared, purge = !!d.arch || debtInfo(d).done;
   if (shared && d.invite && d.invite.status !== 'accepted') {                // demande pas (encore) acceptée : retrait direct
-    if (!confirm('Retirer la part de ' + sideLabel(borrowerOf(d)) + ' (' + eur(d.amount) + ') ?')) return;
+    if (!confirm('Retirer la part de ' + sideLabel(borrowerOf(d), e.home.acc) + ' (' + eur(d.amount) + ') ?')) return;
     return declinedAction(d.id, 'drop');
   }
   const mode = await askDeleteMode((purge ? 'définitivement ' : '') + '« ' + d.name + ' »', (d.payments || []).some(payHasMov), shared, purge); if (!mode) return;
@@ -284,9 +342,7 @@ async function removeDebt(e) {
     warnMembers(e, 'Avance « ' + d.name + ' » clôturée (' + eur(debtInfo(d).left) + ' abandonnés, mouvements gardés)'); toast('Avance clôturée · dans l\'historique'); return render();
   }
   if (mode === 'all') for (const p of d.payments || []) await cleanMovs(p);
-  const drop = () => { S.debts = debts().filter(x => x.id !== d.id); };
-  if (e.home.acc === active) mutate(drop, false);
-  else await db.runTransaction(async tx => { const ref = accDoc(e.home.acc), s = await tx.get(ref), o = J(s.data().meta) || {}; o.debts = (o.debts || []).filter(x => x.id !== d.id); tx.update(ref, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }); });
+  await dropDebt(e);
   const txt = 'a supprimé l\'avance « ' + d.name + ' »' + (mode === 'keep' ? ' (mouvements gardés)' : ' et ses mouvements');
   warnMembers(e, txt.charAt(0).toUpperCase() + txt.slice(1)); toast('Avance supprimée' + (mode === 'keep' ? ' · mouvements gardés' : '')); render();
 }
@@ -365,10 +421,11 @@ function sharedEditDialog(e) {
 /* ---------- Fiche d'une avance ---------- */
 function debtView(id) {
   const e = findDebt(id); if (!e) return; const d = e.d, i = debtInfo(d), P_ = (d.payments || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-  const L = lenderOf(d, e.home.acc), B = borrowerOf(d);
+  const L = lenderOf(d, e.home.acc), B = borrowerOf(d), nL = sideLabel(L, e.home.acc), nB = sideLabel(B, e.home.acc);
+  const extra = !d.arch && i.r > i.t + 0.005 && debtParties(e) ? triRound(i.r - i.t) : 0;        // remboursé en trop
   const dl = $('dlg'); dl.onclick = null;
   dl.innerHTML = `<div class="dw" style="max-height:88vh;overflow:auto"><div class="dh"><h2>${esc(d.emo || '💸')} ${esc(d.name)}</h2><button class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
-    <div class="dwho"><span><small>A avancé</small><b>${esc(sideLabel(L) || '—')}</b></span>${svg('right', 16)}<span><small>Rembourse</small><b>${esc(sideLabel(B) || '—')}</b></span></div>
+    <div class="dwho"><span><small>A avancé</small><b>${esc(nL || '—')}</b></span>${svg('right', 16)}<span><small>Rembourse</small><b>${esc(nB || '—')}</b></span></div>
     <div class="dbig"><span class="note">${i.done ? 'Tout est remboursé 🎉' : 'Reste à rembourser'}</span><b class="num">${eur(i.left)}</b><span class="note">sur ${eur(i.t)} avancés · <b style="color:var(--ink)">${Math.round(i.p)} % remboursé</b></span>
       <span class="bar" style="display:block;height:10px"><i style="width:${i.p}%;--c:${i.done ? 'var(--ok)' : '#F59E0B'}"></i></span></div>
     ${(d.reqs || []).filter(q => q.status === 'pending').map(q => mine(q.by) ? `<div class="alert"><span>⏳ En attente de l'accord de ${esc(shortName(d.emails?.[d.members.find(u => !mine(u))]))} pour ${esc(reqText(d, q))}.</span><button class="lnk" data-rq-cancel="${q.id}">Annuler</button></div>`
@@ -376,22 +433,24 @@ function debtView(id) {
     ${d.grp ? `<button class="dopt" data-grp style="width:100%">👥 <span><b>Partage « ${esc(d.grp.name)} » · ${eur(d.grp.total)}</b><small>${esc(d.grp.parts.map(p => p.who + ' ' + eur(p.amount)).join(' · '))}${mine(d.grp.by) || myAcc(lenderAcc(e)) ? ' · voir tout' : ''}</small></span></button>` : ''}
     ${(d.payments || []).filter(p => p.pend && !p.rej && !mine(p.by) && e.home.shared).map(p => `<div class="alert" style="flex-wrap:wrap"><span>💸 ${esc(shortName(d.emails?.[p.by]))} dit t'avoir remboursé <b>${eur(p.amount)}</b> le ${fmtD(p.date)}.</span><span class="chips"><button class="btn sm p" data-pc-ok="${p.id}">Confirmer</button><button class="btn sm" data-pc-no="${p.id}">Pas reçu</button></span></div>`).join('')}
     ${(d.payments || []).filter(p => p.rej && mine(p.by)).map(p => `<div class="alert bad" style="flex-wrap:wrap"><span>❌ ${esc(shortName(d.emails?.[p.rej.by]))} n'a pas reçu ton remboursement de <b>${eur(p.amount)}</b> du ${fmtD(p.date)}.</span><span class="chips"><button class="btn sm" data-pr="resend" data-v="${p.id}">Renvoyer</button><button class="btn sm" data-pr="drop" data-v="${p.id}">Supprimer</button></span></div>`).join('')}
-    ${invPending(d) ? `<div class="alert"><span>⏳ Demande envoyée à ${esc(sideLabel(B))} : en attente de son accord.</span></div>` : ''}
-    ${invDeclined(d) ? `<div class="alert bad" style="flex-wrap:wrap"><span>❌ ${esc(sideLabel(B))} a refusé cette part.</span><span class="chips"><button class="btn sm" data-dec="keep">Garder en suivi perso</button><button class="btn sm" data-dec="resend">Renvoyer</button><button class="btn sm" data-dec="drop">Retirer</button></span></div>` : ''}
+    ${extra ? `<div class="alert" style="flex-wrap:wrap"><span>💶 Remboursé <b>${eur(extra)}</b> de plus que le montant avancé.</span><button class="btn sm p" data-over>Créer la dette de ${eur(extra)} dans l'autre sens</button></div>` : ''}
+    ${invPending(d) ? `<div class="alert"><span>⏳ Demande envoyée à ${esc(nB)} : en attente de son accord.</span></div>` : ''}
+    ${invDeclined(d) ? `<div class="alert bad" style="flex-wrap:wrap"><span>❌ ${esc(nB)} a refusé cette part.</span><span class="chips"><button class="btn sm" data-dec="keep">Garder en suivi perso</button><button class="btn sm" data-dec="resend">Renvoyer</button><button class="btn sm" data-dec="drop">Retirer</button></span></div>` : ''}
     ${d.arch ? `<div class="alert"><span>🗂️ Clôturée le ${fmtD(d.arch.at)}${d.arch.left > 0 ? ' : ' + eur(d.arch.left) + ' abandonnés' : ''}. Elle est dans l'historique.</span><button class="lnk" data-reopen>Rouvrir</button></div>` : ''}
-    ${i.done || d.arch || invDeclined(d) ? '' : `<button class="btn p big" data-pay>${svg('plus', 18)} ${!lenderIsMine(L) && B.kind === 'user' && mine(B.uid) ? 'J\'ai remboursé' : 'Enregistrer un remboursement'}</button>
+    ${i.done || d.arch || invDeclined(d) ? '' : `<button class="btn p big" data-pay>${svg('plus', 18)} ${e.home.shared && !lenderIsMine(L) && B.kind === 'user' && mine(B.uid) ? 'J\'ai remboursé' : 'Enregistrer un remboursement'}</button>
     <div class="dopts">
       <button class="dopt" data-auto>${d.auto ? `🔁 <span><b>${eur(d.auto.amount)} le ${d.auto.day} de chaque mois</b><small>prochain : ${fmtD(d.auto.next + '-' + String(Math.min(d.auto.day, dim(d.auto.next))).padStart(2, '0'))} · fin prévue ${mlab(autoEnd(d)).toLowerCase()}${d.auto.by !== currentUser.uid ? ' · réglé par ' + esc(shortName(d.emails?.[d.auto.by] || '')) : ''}</small></span>` : '🔁 <span><b>Remboursement automatique</b><small>ex. 20 € le 5 de chaque mois, jusqu\'au bout</small></span>'}</button>
       <button class="dopt" data-comp>↔ <span><b>Dépense commune</b><small>payée par l'un de vous : déduite ou ajoutée, sans virement</small></span></button>
       <button class="dopt" data-remind>${d.remind ? `🔔 <span><b>Rappel</b><small>${esc(remindText(d.remind))}</small></span>` : '🔔 <span><b>Rappel</b><small>choisis quand être prévenu</small></span>'}</button>
     </div>`}
     <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">Remboursements ${P_.length ? '(' + P_.length + ')' : ''}</b>
-      ${P_.map(p => p.comp ? compRowHTML(p, d) : `<div class="row prow" style="padding:8px 4px"><button class="rowb" data-pedit="${p.id}" style="flex:1;min-width:0"><span class="ico sm" style="--c:#10B981">${svg('up', 17)}</span><span class="rt"><span class="rn">${esc(p.label || 'Remboursement')}</span><span class="rs">${new Date(p.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} · ${esc(p.fromName || 'Autre')} → ${esc(p.toName || '')}${p.by && p.by !== currentUser.uid ? ' · saisi par ' + esc(shortName(d.emails?.[p.by] || '')) : ''}${p.ed ? ' · modifié' : ''}${p.rej ? ' · <b style="color:var(--bad)">❌ pas reçu</b>' : p.pend ? ' · <b style="color:var(--warn)">⏳ à confirmer</b>' : p.okAt ? ' · ✓ confirmé' : ''}</span></span><b class="num" style="color:${p.rej ? 'var(--mute)' : 'var(--ok)'}">+${eur(p.amount)}</b></button>${!p.by || p.by === currentUser.uid ? `<button class="x" data-del="${p.id}" aria-label="Supprimer ce remboursement">${svg('trash', 15)}</button>` : ''}</div>`).join('') || '<p class="note" style="padding:6px 4px">Aucun remboursement pour l\'instant.</p>'}</div>
+      ${P_.map(p => p.comp ? compRowHTML(p, d) : `<div class="row prow" style="padding:8px 4px"><button class="rowb" data-pedit="${p.id}" style="flex:1;min-width:0"><span class="ico sm" style="--c:#10B981">${svg('up', 17)}</span><span class="rt"><span class="rn">${esc(p.label || 'Remboursement')}</span><span class="rs">${new Date(p.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} · ${esc(p.fromName || 'Autre')} → ${esc(p.toName || '')}${p.by && p.by !== currentUser.uid ? ' · saisi par ' + esc(shortName(d.emails?.[p.by] || '')) : ''}${p.ed ? ' · modifié' : ''}${p.over ? ' · dont ' + eur(p.over) + ' reportés dans l\'autre sens' : ''}${p.rej ? ' · <b style="color:var(--bad)">❌ pas reçu</b>' : p.pend ? ' · <b style="color:var(--warn)">⏳ à confirmer</b>' : p.okAt ? ' · ✓ confirmé' : ''}</span></span><b class="num" style="color:${p.rej ? 'var(--mute)' : 'var(--ok)'}">+${eur(p.amount)}</b></button>${!p.by || p.by === currentUser.uid ? `<button class="x" data-del="${p.id}" aria-label="Supprimer ce remboursement">${svg('trash', 15)}</button>` : ''}</div>`).join('') || '<p class="note" style="padding:6px 4px">Aucun remboursement pour l\'instant.</p>'}</div>
     <div class="dact"><button class="btn" data-ed>Modifier</button><button class="btn" data-x>Fermer</button></div></div>`;
   dl.onclick = ev => {
     if (ev.target.closest('[data-x]')) return dl.close();
     if (ev.target.closest('[data-ed]')) { dl.close(); return debtDialog(id); }
     if (ev.target.closest('[data-pay]')) { dl.close(); return payDialog(id); }
+    if (ev.target.closest('[data-over]')) { dl.close(); return overFix(id); }
     if (ev.target.closest('[data-auto]')) { dl.close(); return autoDialog(id); }
     if (ev.target.closest('[data-remind]')) { dl.close(); return remindDialog(id); }
     if (ev.target.closest('[data-comp]')) { dl.close(); return compDialog(id); }
@@ -415,42 +474,33 @@ function onAcc(acc, k, fn) {
   return txMonth(acc, k, fn);
 }
 async function payTargets(e) {
-  const d = e.d, L = lenderOf(d, e.home.acc), B = borrowerOf(d);
-  const A = allAccs(), nm = a => ACC[a].name + (a === active ? ' (ce compte)' : ''), OTHER = 'Autre : espèces, quelqu\'un d\'autre…';
-  const lenderIsOther = !lenderIsMine(L);
-  let TO = A.map(a => [nm(a), { acc: a }]), toDef = lenderAcc(e);
-  if (lenderIsOther) {
-    const D = await dirOf(L.email);
-    if (!D || !(D.accounts || []).length) TO = [['Son compte de réception (' + shortName(L.email) + ')', { user: L, acc: L.acc || '' }]];
-    else TO = D.accounts.map(a => [a.name + ' · ' + shortName(L.email), { user: L, acc: a.id, accName: a.name }]);
-    toDef = L.acc || D?.recv;
-  }
-  const fromDef = B.kind === 'acc' ? B.acc : B.kind === 'user' && mine(B.uid) ? borrowerAcc(e) : null;
-  const fromLab = fromDef ? nm(fromDef) : (B.kind === 'user' && !mine(B.uid)) || B.kind === 'text' ? OTHER : A[0] ? nm(A[0]) : OTHER;
-  return { A, nm, OTHER, TO, toLab: (TO.find(t => t[1].acc === toDef) || TO[0])[0], fromLab, lenderIsOther, FROM: A.map(nm).concat([OTHER]) };
-}
-async function payDialog(id) {
-  const e = findDebt(id); if (!e) return; const d = e.d, i = debtInfo(d), L = lenderOf(d, e.home.acc), B = borrowerOf(d);
-  const A = allAccs(), nm = a => ACC[a].name + (a === active ? ' (ce compte)' : ''), OTHER = 'Autre : espèces, quelqu\'un d\'autre…';
+  const d = e.d, h = e.home.acc, L = viewSide(lenderOf(d, h), h), B = viewSide(borrowerOf(d), h);
+  const A = allAccs(), nm = accOpt, OTHER = 'Autre : espèces, quelqu\'un d\'autre…';
   const lenderIsOther = !lenderIsMine(L);
   // Vers : mes comptes, ou les comptes de la personne (si connectés)
   let TO = A.map(a => [nm(a), { acc: a }]), toDef = lenderAcc(e);
   if (lenderIsOther) {
-    let D = null; try { const s = await db.collection('directory').doc(L.email).get(); D = s.exists ? dataOf(s) : null; } catch (er) {}
+    const D = await dirOf(L.email);
     if (!D || !(D.accounts || []).length) TO = [['Son compte de réception (' + shortName(L.email) + ')', { user: L, acc: L.acc || '' }]];
-    else TO = D.accounts.map(a => [a.name + ' · ' + shortName(L.email), { user: L, acc: a.id, accName: a.name }]);
+    else TO = D.accounts.map(a => [a.name + tagOf(a.name, D.accounts.some(b => b !== a && b.name === a.name) ? a.bank : '', jointEntry(a)) + ' · ' + shortName(L.email), { user: L, acc: a.id, accName: a.name, info: a }]);
     toDef = L.acc || D?.recv;
   }
-  const fromDef = B.kind === 'acc' ? B.acc : B.kind === 'user' && mine(B.uid) ? borrowerAcc(e) : null;
+  // Depuis : le compte qui doit, quand c'est un des miens (perso ou joint)
+  const fromDef = B.kind === 'acc' ? (myAcc(B.acc) ? B.acc : null) : B.kind === 'user' && (mine(B.uid) || (jointSide(B) && myAcc(B.acc))) ? borrowerAcc(e) : null;
+  const outside = !fromDef && (B.kind === 'text' || !(B.kind === 'user' && mine(B.uid)));       // c'est quelqu'un d'autre qui rembourse
+  const fromLab = fromDef ? nm(fromDef) : outside ? OTHER : A[0] ? nm(A[0]) : OTHER;
+  return { A, nm, OTHER, TO, toDef, toLab: (TO.find(t => t[1].acc === toDef) || TO[0])[0], fromDef, outside, fromLab, lenderIsOther, L, FROM: A.map(nm).concat([OTHER]) };
+}
+async function payDialog(id) {
+  const e = findDebt(id); if (!e) return; const d = e.d, i = debtInfo(d), T = await payTargets(e);
+  const { A, nm, OTHER, TO, toDef, toLab, fromDef, outside, lenderIsOther, L } = T;
   let last = null; try { last = localStorage.getItem('payFrom'); } catch (er) {}
-  const outside = B.kind === 'text' || (B.kind === 'user' && !mine(B.uid));   // c'est quelqu'un d'autre qui rembourse
   const fromSel = fromDef || (!outside && A.includes(last) && last !== toDef ? last : null);
-  const toLab = (TO.find(t => t[1].acc === toDef) || TO[0])[0];
   formDialog({ title: 'Remboursement · ' + d.name, intro: `Reste ${eur(i.left)} à rembourser.`, ok: 'Enregistrer',
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.left, ph: '0,00' },
       { id: 'date', label: 'Date', value: todayISO() },
-      { id: 'from', label: 'Depuis quel compte ? (l\'argent sort)', type: 'select', options: A.map(nm).concat([OTHER]), value: fromSel ? nm(fromSel) : ((B.kind === 'user' && !mine(B.uid)) || B.kind === 'text' ? OTHER : A.find(x => x !== toDef) ? nm(A.find(x => x !== toDef)) : OTHER) },
-      { id: 'to', label: 'Vers quel compte ? (l\'argent arrive)', type: 'select', options: TO.map(t => t[0]), value: toLab, hint: lenderIsOther ? 'Fais le virement depuis ta banque : ' + esc(shortName(L.email)) + ' confirmera l\'avoir reçu.' : 'Les deux comptes sont mis à jour tout de suite.' },
+      { id: 'from', label: 'Depuis quel compte ? (l\'argent sort)', type: 'select', options: T.FROM, value: fromSel ? nm(fromSel) : outside ? OTHER : A.find(x => x !== toDef) ? nm(A.find(x => x !== toDef)) : OTHER },
+      { id: 'to', label: 'Vers quel compte ? (l\'argent arrive)', type: 'select', options: TO.map(t => t[0]), value: toLab, hint: lenderIsOther ? 'Fais le virement depuis ta banque' + (e.home.shared ? ' : ' + esc(shortName(L.email)) + ' confirmera l\'avoir reçu.' : '.') : 'Les deux comptes sont mis à jour tout de suite.' },
       { id: 'label', label: 'Libellé', value: 'Remboursement ' + d.name, ph: 'Remboursement…' }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100;
@@ -460,18 +510,31 @@ async function payDialog(id) {
       if (!t) { toast('Choisis le compte qui reçoit'); return false; }
       if (!t.user && f === t.acc) { toast('Choisis deux comptes différents'); return false; }
       if (t.user && !f) { toast('Choisis le compte d\'où part le virement'); return false; }
-      if (amt > i.left + 0.001 && !confirm(`Ce montant dépasse ce qu'il reste (${eur(i.left)}). Enregistrer quand même ?`)) return false;
+      const p = { amount: amt, date: r.date, from: f, to: t, label: r.label.trim() || 'Remboursement ' + d.name };
+      const over = amt > i.left + 0.001, plan = over ? overPlan(e, f, t) : null;
+      if (over && !confirm(plan ? overText(e, plan, amt) : `Ce montant dépasse ce qu'il reste (${eur(i.left)}). Enregistrer quand même ?`)) return false;
       try { localStorage.setItem('payFrom', f || ''); } catch (er) {}
-      payCreate(id, { amount: amt, date: r.date, from: f, to: t, label: r.label.trim() || 'Remboursement ' + d.name });
+      if (plan) payOver(id, plan, p); else payCreate(id, p);
     } });
   $('f_date').type = 'date';
+  payPicks(T);
+  // Au-dessus du reste dû, c'est un virement normal (le surplus devient l'avance inverse) : personne n'a rien à confirmer
+  if (lenderIsOther && e.home.shared && debtParties(e)) {
+    const aide = $('f_to').closest('label').querySelector('small'), normal = aide.textContent;
+    $('f_amt').addEventListener('input', () => { aide.textContent = parseAmt($('f_amt').value) > i.left + 0.001 ? 'Fais le virement depuis ta banque : il arrive directement chez ' + shortName(L.email) + '.' : normal; });
+  }
+}
+function payPicks(T) {
+  showPick('f_from', v => myPick(T.A.find(a => T.nm(a) === v)));
+  showPick('f_to', v => { const t = T.TO.find(x => x[0] === v)?.[1]; return !t ? null : t.user ? dirPick(t.info, t.user.email) : myPick(t.acc); });
 }
 async function payCreate(id, p, opt = {}) {
   const e = findDebt(id); if (!e) return; const d = e.d;
   const k = p.date.slice(0, 7), dd = String(+p.date.slice(8, 10)), xid = uid(), incId = uid(), expId = uid();
   const fromName = p.from ? ACC[p.from].name : 'Autre', toUser = p.to.user, toName = toUser ? (p.to.accName || 'compte de ' + shortName(toUser.email)) : ACC[p.to.acc].name;
   const pay = { auto: !!opt.auto, id: uid(), amount: p.amount, date: p.date, label: p.label, from: p.from || '', fromName, to: toUser ? '' : p.to.acc, toName, toUser: toUser ? toUser.email : '', k, inc: toUser ? '' : incId, exp: p.from ? expId : '', xid: p.from ? xid : '', by: currentUser.uid };
-  if (toUser) Object.assign(pay, { pend: 1, at: Date.now(), toAcc: p.to.acc || '' });      // « J'ai remboursé » : l'autre confirme
+  const ask = !!toUser && !!e.home.shared;                      // avance partagée : « J'ai remboursé », l'autre confirme
+  if (ask) Object.assign(pay, { pend: 1, at: Date.now(), toAcc: p.to.acc || '' });
   const jobs = [updateDebt(e, x => { (x.payments = x.payments || []).push(pay); })];
   if (!toUser) {
     jobs.push(onAcc(p.to.acc, k, m => m.incomes.unshift(Object.assign({ id: incId, name: p.label, amount: p.amount, date: dd, status: 'Reçu', isFixed: false, debt: id },
@@ -480,14 +543,15 @@ async function payCreate(id, p, opt = {}) {
   } else {
     // vers le compte d'une autre personne : ma sortie tout de suite ; chez elle, la recette arrive quand elle confirme
     jobs.push(onAcc(p.from, k, m => m.expenses.unshift({ id: expId, name: p.label, amount: p.amount, date: dd, status: 'Payé', cat: 'Virement', isFixed: false, isDivided: false, debt: id, xfer: Object.assign({ id: xid, kind: 'person', to: toUser.email }, p.to.accName ? { toAccName: p.to.accName } : {}) })));
+    if (!ask) jobs.push(xferSend(xid, toUser.email, p.amount, p.label, dd, k, p.to));      // avance rangée dans le compte joint : virement normal
   }
   const res = await Promise.allSettled(jobs);
   const bad = res.some(r => r.status === 'rejected');
-  if (toUser) pushTo(toUser.email, meName() + ' dit t\'avoir remboursé · ' + d.name, 'pc|' + id + '|' + pay.id);
+  if (toUser) pushTo(toUser.email, meName() + (ask ? ' dit t\'avoir remboursé · ' : ' t\'a fait un virement · ') + d.name, ask ? 'pc|' + id + '|' + pay.id : 'm');
   else if (e.home.shared && !opt.silent) pushTo(d.emails?.[d.members.find(u => !mine(u))], meName() + ' a noté un remboursement · ' + d.name, 'd|' + id);
   if ((opt.leftBefore ?? debtInfo(d).left) - p.amount <= 0.005) await updateDebt(findDebt(id) || e, x => { if (debtInfo(x).done) { x.doneAt = x.doneAt || Date.now(); delete x.auto; } }).catch(() => {});
   if (opt.silent) return !bad;
-  toast(bad ? '⚠ Un des comptes n\'a pas pu être mis à jour. Vérifie ta connexion.' : '+' + eur(p.amount) + ' remboursés · ' + d.name + (toUser ? ' · ' + shortName(toUser.email) + ' doit confirmer' : ''));
+  toast(bad ? '⚠ Un des comptes n\'a pas pu être mis à jour. Vérifie ta connexion.' : '+' + eur(p.amount) + ' remboursés · ' + d.name + (ask ? ' · ' + shortName(toUser.email) + ' doit confirmer' : ''));
   setTimeout(() => { const n2 = findDebt(id); if (n2 && debtInfo(n2.d).done) toast('🎉 « ' + d.name + ' » est entièrement remboursé !'); debtView(id); }, 500);
 }
 async function payDelete(id, pid) {
@@ -533,6 +597,7 @@ async function autoDialog(id) {
       updateDebt(e, x => { x.auto = auto; }).then(() => { toast('🔁 ' + eur(amt) + ' le ' + day + ' de chaque mois'); render(); setTimeout(() => autoRun(true), 1200); setTimeout(() => debtView(id), 600); });
     } });
   $('f_start').type = 'month';
+  payPicks(T);
 }
 let autoBusy = false, autoLast = 0;
 async function autoRun(force) {

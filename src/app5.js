@@ -15,7 +15,7 @@ const initials = e => String(e || '?').trim().charAt(0).toUpperCase();
 function membersOf(id) { const a = ACC[id] || {}; return (a.members || []).map(u => ({ uid: u, email: a.memberEmails?.[u] || '?', owner: u === a.owner, me: u === currentUser?.uid })); }
 function accSub(id) {
   const a = ACC[id] || {}, others = membersOf(id).filter(m => !m.me);
-  return [a.kind === 'epargne' ? 'Épargne' : '', a.bank, others.length ? 'partagé avec ' + others.map(m => m.email.split('@')[0]).join(', ') : ''].filter(Boolean).join(' · ') || 'Compte personnel';
+  return [a.kind === 'epargne' ? 'Épargne' : '', a.bank, others.length ? 'partagé avec ' + others.map(m => shortName(m.email)).join(', ') : ''].filter(Boolean).join(' · ') || 'Compte personnel';
 }
 function accSwitcherHTML() {
   const a = ACC[active] || {};

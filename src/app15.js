@@ -10,13 +10,13 @@
 const compOpen = e => !e.d.arch && !e.d.closed && !(e.d.invite && e.d.invite.status !== 'accepted') && debtInfo(e.d).t > 0;
 // L'avance en cours entre le compte qui paie et un participant du partage (ligne 'a:compte', 'u:uid' ou un nom)
 function compFind(payAcc, rp, who) {
-  const other = s => rp.startsWith('a:') ? (s.kind === 'acc' && s.acc === rp.slice(2)) || (s.kind === 'user' && mine(s.uid) && s.acc === rp.slice(2))
-    : rp.startsWith('u:') ? s.kind === 'user' && s.uid === rp.slice(2)
+  const other = (s, h) => rp.startsWith('a:') ? (s.kind === 'acc' && s.acc === rp.slice(2)) || (s.kind === 'user' && (mine(s.uid) || jointSide(s)) && s.acc === rp.slice(2))
+    : rp.startsWith('u:') ? !jointSide(s) && ownerUid(s, h) === rp.slice(2)
     : s.kind === 'text' && who && String(s.who || '').trim().toLowerCase() === String(who).trim().toLowerCase();
   const L = allDebts().filter(compOpen).map(e => {
     const L_ = lenderOf(e.d, e.home.acc), B_ = borrowerOf(e.d);
-    if (borrowerAcc(e) === payAcc && other(L_)) return { e, dir: 1, side: 'B' };   // celui qui paie doit de l'argent à l'autre → on déduit
-    if (lenderAcc(e) === payAcc && other(B_)) return { e, dir: -1, side: 'L' };    // l'autre doit déjà à celui qui paie → on ajoute
+    if (borrowerAcc(e) === payAcc && other(L_, e.home.acc)) return { e, dir: 1, side: 'B' };   // celui qui paie doit de l'argent à l'autre → on déduit
+    if (lenderAcc(e) === payAcc && other(B_, e.home.acc)) return { e, dir: -1, side: 'L' };    // l'autre doit déjà à celui qui paie → on ajoute
     return null;
   }).filter(Boolean).filter(x => x.dir === -1 || debtInfo(x.e.d).left > 0);
   return L.sort((a, b) => (b.e.d.at || 0) - (a.e.d.at || 0))[0] || null;
@@ -87,7 +87,7 @@ function compSyncSoon() { if (Date.now() - compLast > 8000) setTimeout(() => com
 function compDialog(id, pid) {
   const e = findDebt(id); if (!e) return; const d = e.d, p0 = pid ? (d.payments || []).find(p => p.id === pid) : null;
   const i = debtInfo(Object.assign({}, d, { payments: (d.payments || []).filter(p => p.id !== pid) }));
-  const Ln = sideLabel(lenderOf(d, e.home.acc)) || 'celui qui a avancé', Bn = sideLabel(borrowerOf(d)) || 'celui qui rembourse';
+  const Ln = sideLabel(lenderOf(d, e.home.acc), e.home.acc) || 'celui qui a avancé', Bn = sideLabel(borrowerOf(d), e.home.acc) || 'celui qui rembourse';
   const O = [Bn + ' (doit l\'argent)', Ln + ' (a avancé)'], MK = ['Oui, dans les deux comptes', 'Seulement chez l\'autre (j\'ai déjà noté la mienne)', 'Non'];
   formDialog({ title: '↔ ' + (p0 ? 'Modifier la dépense commune' : 'Dépense commune · ' + d.name),
     intro: p0 ? 'La modification s\'applique tout de suite, des deux côtés (les lignes de dépense suivent).' : `Reste ${eur(i.left)} à rembourser. Une dépense payée pour vous deux vient en déduction, sans virement : si ${esc(Bn)} paie, sa dette baisse ; si ${esc(Ln)} paie, elle augmente.`,
@@ -156,7 +156,7 @@ function compRowHTML(p, d) {
    • Avance : la part de l'autre devient une nouvelle avance qu'il me rembourse, liée à cette dépense.        */
 function compCands() {          // mes dettes en cours (ce compte doit de l'argent) : la part de l'autre vient en déduction
   return allDebts().filter(compOpen).map(e => { const la = lenderAcc(e), ba = borrowerAcc(e), i = debtInfo(e.d);
-    return ba === active && la !== active && (i.left > 0 || e.d.id === P?.comp) ? { e, who: sideLabel(lenderOf(e.d, e.home.acc)), left: i.left } : null; }).filter(Boolean);
+    return ba === active && la !== active && (i.left > 0 || e.d.id === P?.comp) ? { e, who: sideLabel(lenderOf(e.d, e.home.acc), e.home.acc), left: i.left } : null; }).filter(Boolean);
 }
 const cmMode = x => x?.cpdebt ? 'debt' : x?.newdebt ? 'new' : x?.share != null ? 'half' : 'none';
 const cmWhoOpts = () => allAccs().filter(a => a !== active).map(a => ['a:' + a, '🏦 ' + ACC[a].name])
@@ -195,8 +195,7 @@ async function detachNew(xid, k, did) {
   if (!e) return;
   if ((e.d.payments || []).length) return toast('ℹ L\'avance « ' + e.d.name + ' » a déjà des remboursements : elle est gardée');
   if (e.home.shared) { if (e.d.invite && e.d.invite.status !== 'accepted') return declinedAction(did, 'drop'); return toast('ℹ L\'avance « ' + e.d.name + ' » est déjà acceptée : supprime-la depuis Budgets si besoin'); }
-  if (e.home.acc === active) return mutate(() => { S.debts = debts().filter(x => x.id !== did); }, false);
-  await db.runTransaction(async tx => { const ref = accDoc(e.home.acc), s0 = await tx.get(ref), o = J(s0.data().meta) || {}; o.debts = (o.debts || []).filter(x => x.id !== did); tx.update(ref, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }); });
+  await dropDebt(e);
 }
 async function compPanelSave(xid, k, o, prev) {
   const get = () => month(k).expenses.find(e => e.id === xid), x = get(); if (!x) return;
@@ -231,7 +230,7 @@ async function compPanelSave(xid, k, o, prev) {
         invite: { status: 'pending', at: now }, members: [currentUser.uid, pp.uid], emails: { [currentUser.uid]: myEmail(), [pp.uid]: pp.email }, createdBy: currentUser.uid, updatedAt: now });
       await db.collection('pdebts').doc(did).set(d); pushTo(pp.email, meName() + ' te demande ta part · ' + x.name, 'iv|' + did); }
     else { Object.assign(d, { lender: { kind: 'acc', acc: active, accName: accName() }, borrower: w.startsWith('a:') ? { kind: 'acc', acc: w.slice(2), accName: ACC[w.slice(2)]?.name || '' } : { kind: 'text', who: (o.name || '').trim() || 'Quelqu\'un' } });
-      mutate(() => debts().push(d), false); }
+      await storeDebt(d); }
     setX(y => Object.assign(y, { share: mine, newdebt: did, isDivided: false }));
     toast('🧾 Avance de ' + eur(part) + ' créée · ' + sideLabel(d.borrower) + (w.startsWith('u:') ? ' (demande envoyée)' : '')); return render();
   }
@@ -265,49 +264,68 @@ function cmRemember(cat, o) {
 const cmBoxPaint = () => { const el = $('cmbox'); if (el && P) el.outerHTML = compPanelHTML(); };
 
 /* ---------- 3. Bilan par personne : toutes les avances avec quelqu'un, dans les deux sens ---------- */
+// Un compte joint est une ligne à lui ; vu depuis le compte joint, chaque membre a la sienne
+function balWho(other, h) {
+  if (other.kind === 'text') return { key: 'txt:' + String(other.who || '').trim().toLowerCase(), who: sideLabel(other, h) };
+  if (jointSide(other)) return { key: 'a:' + other.acc, who: sideLabel(other, h), joint: true, acc: other.acc };
+  const u = ownerUid(other, h); if (!u) return { key: sideKey(other), who: sideLabel(other, h) };
+  if (mine(u) && isShared()) return { key: 'u:' + u, who: shortName(currentUser.email) + ' (toi)', me: true };      // sur le joint, chaque membre est nommé
+  if (mine(u)) return !other.acc ? { key: 'u:' + u, who: 'Moi' } : { key: 'a:' + other.acc, who: sideLabel(other, h) };
+  return { key: 'u:' + u, who: shortName(viewSide(other, h).email) };
+}
 function balPeople() {
   const G = {};
   allDebts().filter(e => compOpen(e) && !e.d.invite?.status?.match(/pending|declined/)).forEach(e => {
     const la = lenderAcc(e), ba = borrowerAcc(e); let other, sign;
     if (la === active && ba !== active) { other = borrowerOf(e.d); sign = 1; } else if (ba === active && la !== active) { other = lenderOf(e.d, e.home.acc); sign = -1; } else return;
     const left = debtInfo(e.d).left; if (left <= 0) return;
-    const key = other.kind === 'user' && myAcc(other.acc) ? 'a:' + other.acc : other.kind === 'text' ? 'txt:' + String(other.who || '').trim().toLowerCase() : sideKey(other);
-    (G[key] = G[key] || { key, who: sideLabel(other), L: [] }).L.push({ e, sign, left });
+    const w = balWho(other, e.home.acc);
+    (G[w.key] = G[w.key] || Object.assign(w, { L: [] })).L.push({ e, sign, left });
   });
-  return Object.values(G).map(g => Object.assign(g, { due: sum(g.L.filter(x => x.sign > 0), x => x.left), owe: sum(g.L.filter(x => x.sign < 0), x => x.left) }))
-    .map(g => Object.assign(g, { net: Math.round((g.due - g.owe) * 100) / 100 })).filter(g => g.L.length > 1);
+  const all = Object.values(G).map(g => Object.assign(g, { due: sum(g.L.filter(x => x.sign > 0), x => x.left), owe: sum(g.L.filter(x => x.sign < 0), x => x.left) }))
+    .map(g => Object.assign(g, { net: Math.round((g.due - g.owe) * 100) / 100 }));
+  const split = all.length > 1 && (isShared() || all.some(g => g.joint));          // avec un compte joint : montrer qui est qui
+  return all.filter(g => g.L.length > 1 || split);
 }
+const balNet = g => g.net === 0 ? 'quittes' : (isShared() ? (g.net > 0 ? (g.me ? 'tu dois au compte ' : 'doit au compte ') : g.me ? 'le compte te doit ' : 'le compte lui doit ') : (g.net > 0 ? 'te doit ' : 'tu lui dois ')) + eur(Math.abs(g.net));
 function balHTML() {
   const B = balPeople(); if (!B.length) return '';
   return `<div class="dpart"><div class="dhead"><b>Bilan par personne</b><span class="note">toutes vos avances</span></div>
-    ${B.map(g => `<div class="row" style="padding:6px 4px;gap:10px"><span class="avatar">${initials(g.who)}</span><span class="rt" style="flex:1;min-width:0"><span class="rn" style="white-space:normal">${esc(g.who)} · <b class="num" style="color:${g.net >= 0 ? 'var(--ok)' : 'var(--warn)'}">${g.net === 0 ? 'quittes' : (g.net > 0 ? 'te doit ' : 'tu lui dois ') + eur(Math.abs(g.net))}</b></span><span class="rs" style="white-space:normal">${g.L.length} avances${g.due && g.owe ? ' · ' + eur(g.due) + ' à recevoir, ' + eur(g.owe) + ' à rendre' : ''}</span></span>
+    ${B.map(g => `<div class="row" style="padding:6px 4px;gap:10px">${g.joint && ACC[g.acc] ? `<span class="accbig balico">${accBadge(ACC[g.acc], 13)}</span>` : `<span class="avatar">${initials(g.who)}</span>`}<span class="rt" style="flex:1;min-width:0"><span class="rn" style="white-space:normal">${esc(g.who)} · <b class="num" style="color:${g.net >= 0 ? 'var(--ok)' : 'var(--warn)'}">${balNet(g)}</b></span><span class="rs" style="white-space:normal">${g.L.length} avance${g.L.length > 1 ? 's' : ''}${g.joint ? ' · compte joint' : ''}${g.due && g.owe ? ' · ' + eur(g.due) + ' à recevoir, ' + eur(g.owe) + ' à rendre' : ''}</span></span>
       <button class="btn sm" data-a="bal-solde" data-id="${esc(g.key)}">Tout solder</button></div>`).join('')}</div>`;
 }
 function balDialog(key) {
   const g = balPeople().find(x => x.key === key); if (!g) return;
-  const A = allAccs(), nm = a => ACC[a].name + (a === active ? ' (ce compte)' : ''), off = Math.min(g.due, g.owe), net = g.net;
-  formDialog({ title: '⚖️ Tout solder avec ' + g.who, ok: 'Solder',
-    intro: `${g.L.map(x => esc(x.e.d.name) + ' : ' + (x.sign > 0 ? 'te doit ' : 'tu dois ') + eur(x.left)).join('<br>')}${off > 0 ? `<br><br>Les avances dans les deux sens se compensent : <b>${eur(off)}</b> de chaque côté, sans virement.` : ''}<br><br>${net === 0 ? 'Vous êtes quittes.' : net < 0 ? `Il te reste <b>${eur(-net)}</b> à lui verser.` : `Il te reste <b>${eur(net)}</b> à recevoir.`}`,
-    fields: net === 0 ? [] : [{ id: 'acc', label: net < 0 ? 'Depuis quel compte tu paies ?' : 'Sur quel compte tu reçois ?', type: 'select', options: A.map(nm), value: nm(active) }, { id: 'date', label: 'Date', value: todayISO() }],
+  // Ma propre ligne sur le compte joint : c'est un virement entre mon compte et le joint
+  const A = allAccs().filter(a => !g.me || a !== active), nm = a => ACC[a].name + (a === active ? ' (ce compte)' : ''), off = Math.min(g.due, g.owe), net = g.net;
+  const pays = g.me ? net > 0 : net < 0, first = g.L.find(x => x.sign === (net > 0 ? 1 : -1)), pref = !g.me ? active : first && (net > 0 ? borrowerAcc(first.e) : lenderAcc(first.e));
+  const qui = x => isShared() ? (x.sign > 0 ? (g.me ? 'tu dois au compte ' : 'doit au compte ') : g.me ? 'le compte te doit ' : 'le compte lui doit ') : x.sign > 0 ? 'te doit ' : 'tu dois ';
+  const fin = net === 0 ? 'Vous êtes quittes.' : g.me ? (net > 0 ? `Il te reste <b>${eur(net)}</b> à verser au compte.` : `Le compte doit encore te reverser <b>${eur(-net)}</b>.`) : net < 0 ? `Il te reste <b>${eur(-net)}</b> à lui verser.` : `Il te reste <b>${eur(net)}</b> à recevoir.`;
+  formDialog({ title: '⚖️ Tout solder avec ' + (g.me ? 'le compte' : g.who), ok: 'Solder',
+    intro: `${g.L.map(x => esc(x.e.d.name) + ' : ' + qui(x) + eur(x.left)).join('<br>')}${off > 0 ? `<br><br>Les avances dans les deux sens se compensent : <b>${eur(off)}</b> de chaque côté, sans virement.` : ''}<br><br>${fin}`,
+    fields: net === 0 ? [] : [{ id: 'acc', label: pays ? 'Depuis quel compte tu paies ?' : 'Sur quel compte tu reçois ?', type: 'select', options: A.map(nm), value: nm(A.includes(pref) ? pref : A[0]) }, { id: 'date', label: 'Date', value: todayISO() }],
     onSave: v => { balSolde(g, net === 0 ? null : A.find(a => nm(a) === v.acc), net === 0 ? todayISO() : v.date).catch(er => toast('⚠ ' + (er.code || er.message))); } });
   if ($('f_date')) $('f_date').type = 'date';
+  showPick('f_acc', v => myPick(A.find(a => nm(a) === v)));
 }
 async function balSolde(g, acc, date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = todayISO();
-  const mk = (amount, label) => ({ id: uid(), amount: Math.round(amount * 100) / 100, date, label, k: date.slice(0, 7), from: '', fromName: 'Compensation', to: '', toName: '', by: currentUser.uid });
+  const avec = g.me ? shortName(currentUser.email) : g.who;                          // « (toi) » ne doit pas être enregistré
+  const here = active, mk = (amount, label) => ({ id: uid(), amount: Math.round(amount * 100) / 100, date, label, k: date.slice(0, 7), from: '', fromName: 'Compensation', to: '', toName: '', by: currentUser.uid });
   let off = Math.round(Math.min(g.due, g.owe) * 100) / 100;
   // 1. compensation des deux sens (sans mouvement)
   for (const side of [1, -1]) { let r = off;
     for (const x of g.L.filter(x => x.sign === side).sort((a, b) => (a.e.d.at || 0) - (b.e.d.at || 0))) { if (r <= 0) break; const a = Math.min(r, x.left); r = Math.round((r - a) * 100) / 100; x.left = Math.round((x.left - a) * 100) / 100;
-      await updateDebt(x.e, d => { (d.payments = d.payments || []).push(mk(a, 'Compensation (bilan avec ' + g.who + ')')); compDone(d); }); } }
+      await updateDebt(x.e, d => { (d.payments = d.payments || []).push(mk(a, 'Compensation (bilan avec ' + avec + ')')); compDone(d); }); } }
   // 2. le reste : un vrai remboursement, réparti sur les avances (de la plus ancienne à la plus récente)
   const net = g.net;
   if (net !== 0 && acc) for (const x of g.L.filter(x => x.sign === (net < 0 ? -1 : 1) && x.left > 0).sort((a, b) => (a.e.d.at || 0) - (b.e.d.at || 0))) {
-    const e = findDebt(x.e.d.id); if (!e) continue; const L = lenderOf(e.d, e.home.acc);
-    const to = net < 0 ? (lenderIsMine(L) ? { acc: lenderAcc(e) } : { user: L, acc: L.acc || '', accName: L.accName || '' }) : { acc };
-    await payCreate(e.d.id, { amount: x.left, date, from: net < 0 ? acc : null, to, label: 'Remboursement ' + e.d.name }, { silent: true });
+    const e = findDebt(x.e.d.id); if (!e) continue; const L = viewSide(lenderOf(e.d, e.home.acc), e.home.acc);
+    const to = g.me ? { acc: net > 0 ? here : acc } : net < 0 ? (lenderIsMine(L) ? { acc: lenderAcc(e) } : { user: L, acc: L.acc || '', accName: L.accName || '' }) : { acc };
+    const from = g.me ? (net > 0 ? acc : here) : net < 0 ? acc : null;
+    await payCreate(e.d.id, { amount: x.left, date, from, to, label: 'Remboursement ' + e.d.name }, { silent: true });
   }
-  toast('⚖️ Soldé avec ' + g.who + (net ? ' · ' + eur(Math.abs(net)) + (net < 0 ? ' versés' : ' reçus') : '')); render();
+  toast('⚖️ Soldé avec ' + (g.me ? 'le compte' : g.who) + (net ? ' · ' + eur(Math.abs(net)) + ((g.me ? net > 0 : net < 0) ? ' versés' : ' reçus') : '')); render();
 }
 
 /* ---------- 4. Anciens « ½ Partagé » → « Partagée » (le compte garde le montant payé) ---------- */

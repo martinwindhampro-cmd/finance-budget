@@ -124,10 +124,7 @@ async function splitSave() {
   const jobs = shared.map(d => db.collection('pdebts').doc(d.id).set(d)), made = local.length + shared.length;
   const cat = autoCat(name) || 'Autre';
   comps.forEach(z => jobs.push(compAdd(z.m.e, { label: name, tot: s.T / 100, part: full[z.i] / 100, half: SP0.mode === 'eq' && SP0.rows.length === 1 && SP0.me, side: 'B', payer: ACC[acc].name, cat, date: todayISO(), mk: 'other' })));
-  if (local.length) {
-    if (acc === active) mutate(() => { debts().push(...local); }, false);
-    else jobs.push(db.runTransaction(async tx => { const ref = accDoc(acc), sn = await tx.get(ref), o = J(sn.data().meta) || {}; o.debts = (o.debts || []).concat(local); tx.update(ref, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }); }));
-  }
+  if (local.length) jobs.push(storeDebts(local));                      // une part du compte joint est rangée dans le joint
   if (add) jobs.push(onAcc(acc, k, m => m.expenses.unshift(Object.assign({ id: uid(), name, amount: s.T / 100, share: s.mine / 100, date: String(today()), status: 'Payé', cat, isFixed: false, isDivided: false }, made ? { split: gid } : {}))));
   else if (P0.expId) jobs.push(onAcc(acc, k, m => { const x = m.expenses.find(e => e.id === P0.expId); if (x) { if (made) x.split = gid; x.share = s.mine / 100; } }));
   const res = await Promise.allSettled(jobs), bad = res.filter(r => r.status === 'rejected');
