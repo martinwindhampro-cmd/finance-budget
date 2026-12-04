@@ -159,7 +159,7 @@ function histRowHTML(e) {
   const d = e.d, i = debtInfo(d), ab = !!d.arch, role = lenderAcc(e) === active ? 'in' : 'out';
   return `<button class="drow done" data-a="debt-open" data-id="${d.id}"><span class="gemo">${ab ? '🗂️' : '✅'}</span>
     <span class="rt"><span class="rn">${esc(d.name)} <span class="note" style="font-weight:500">· ${role === 'in' ? 'reçu' : 'rendu'} ${eur0(i.r)} sur ${eur0(i.t)}</span></span>
-    <span class="rs">${ab ? 'Abandonnée le ' + fmtD(d.arch.at) + (i.left > 0 ? ' · ' + eur0(i.left) + ' non remboursés' : '') : 'Soldée' + (lastPay(d) ? ' le ' + fmtD(lastPay(d)) : '')}${e.home.shared ? ' · 🤝' : ''}</span></span>
+    <span class="rs">${ab && d.arch.kind === 'tri' ? 'Vidée (virement modifié) le ' + fmtD(d.arch.at) : ab ? 'Abandonnée le ' + fmtD(d.arch.at) + (i.left > 0 ? ' · ' + eur0(i.left) + ' non remboursés' : '') : 'Soldée' + (lastPay(d) ? ' le ' + fmtD(lastPay(d)) : '')}${e.home.shared ? ' · 🤝' : ''}</span></span>
     <b class="num dpct">${Math.round(i.p)} %</b></button>`;
 }
 const fmtD = t => new Date(typeof t === 'string' ? t + 'T12:00' : t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });

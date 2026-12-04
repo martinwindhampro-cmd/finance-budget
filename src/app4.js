@@ -126,6 +126,7 @@ document.addEventListener('input', ev => {
     if (el.dataset.pf === 'name' && P.type === 'expenses' && cmApplyDef()) cmBoxPaint();
     if (el.dataset.pf === 'email') xfLookupSoon();
     if (el.dataset.pf === 'amount') fxPaint();
+    if (el.dataset.pf === 'amount' && P.type === 'xfer') triPaint();
     if (el.dataset.pf === 'amount' || el.dataset.pf === 'cmPart') cmInfoPaint();
     if (el.dataset.pf === 'amount' && P.d.isDivided) { const h = $$('#panel [data-p=half]')[0]; if (h) h.textContent = '½ Partagé · ma part ' + eur(parseAmt(el.value) / 2); }
     return;
