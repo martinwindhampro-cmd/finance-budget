@@ -256,6 +256,11 @@ tr.go:hover td{background:var(--hov)}
 .accsw small,.accmenu small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-sw{display:none}
 .tdate{font-size:13px;font-weight:600;color:var(--ink2);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:7px 12px;white-space:nowrap}
+.syncp{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;flex:none;border-radius:999px;padding:6px 10px;min-height:32px;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ok)}
+.syncp[data-st=wait]{color:var(--mute)}
+.syncp[data-st=err]{color:#fff;background:var(--bad);border-color:var(--bad)}
+.syncp[hidden]{display:none}
+@media (max-width:760px){.syncp{font-size:12px;padding:6px 9px}.tools{gap:6px}}
 .tdate .tds{display:none}
 @media (max-width:760px){input:not(#pn-a),select,textarea{font-size:16px!important}}   /* iPhone : évite le zoom automatique quand on touche un champ */
 @media (display-mode: standalone){body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}}
@@ -582,6 +587,7 @@ body.discret canvas{filter:blur(10px)}
       </div>
       <div class="tools">
         <span class="tdate" id="todayd" title="Aujourd'hui"></span>
+        <button class="syncp" id="syncp" data-a="sync" data-st="ok" hidden aria-label="État de la synchronisation"></button>
         <button class="ib" data-a="discret" aria-label="Masquer ou afficher les montants" aria-pressed="false">👁️</button>
         <button class="ib" id="bell" data-a="alerts" aria-label="Alertes"></button>
         <button class="btn p" data-a="new" title="Nouveau mouvement (N)"></button>

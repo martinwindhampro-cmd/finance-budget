@@ -10,10 +10,11 @@ function world(file) {
   shared.client = name => {
     const dom = new JSDOM(src, { runScripts: 'dangerously', url: 'https://x.test/' + name, pretendToBeVisual: true, beforeParse(w) {
       install(w, shared); w.Chart = class { destroy() {} }; w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+      { const sw = require('node:stream/web'), ut = require('node:util'); w.CompressionStream = sw.CompressionStream; w.DecompressionStream = sw.DecompressionStream; w.TextEncoder = ut.TextEncoder; w.TextDecoder = ut.TextDecoder; }   // le vrai navigateur sait compresser
       w.scrollTo = () => {}; w.Element.prototype.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}; w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.confirm = () => true; w.alert = () => {};
       w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ date: '2026-11-30', rates: { RON: 5, USD: 1.25 } }) });
     } });
-    const w = dom.window; w.addEventListener('error', e => errs.push(name + ': ' + e.message)); return w;
+    const w = dom.window; w.addEventListener('error', e => { if (!/^TEST:/.test(e.message)) errs.push(name + ': ' + e.message); }); return w;   // « TEST: » = erreur provoquée exprès par un scénario
   };
   return shared;
 }

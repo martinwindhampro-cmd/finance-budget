@@ -252,10 +252,12 @@ function vParametres() {
     </section>
     ${pushCardHTML()}
     ${installHTML()}
+    ${diagHTML()}
     ${linksCardHTML()}
   </div>`,
     donnees: () => `    <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Données & sauvegardes</h2>
-      <p class="note">Une copie automatique chaque jour à la connexion, et avant chaque import, réinitialisation ou restauration (40 dernières gardées).</p>
+      <p class="note">Une copie automatique chaque jour à la connexion, et avant chaque import, réinitialisation ou restauration (40 dernières gardées), plus une archive par mois (24 mois).</p>
+      ${bkStatusHTML()}
       <div class="chips"><button class="btn sm" data-a="bk-now">Sauvegarder maintenant</button><button class="btn sm" data-a="bk-list">Voir / restaurer</button></div>
       <div id="bk-list"></div>
       <div class="chips"><button class="btn sm" data-a="export">Exporter (JSON)</button><button class="btn sm" data-a="import">Importer un JSON</button><button class="btn sm danger" data-a="reset">Tout réinitialiser</button></div>
@@ -268,23 +270,30 @@ function vParametres() {
 function listBackups() {
   const box = $('bk-list'); if (!box) return; box.innerHTML = '<p class="note">Chargement…</p>';
   // sauvegardes de ce compte + anciennes sauvegardes (avant les comptes multiples), restaurables ici
-  Promise.all([bkCol().orderBy('createdAt', 'desc').limit(BK_MAX).get(), userDoc().collection('backups').orderBy('createdAt', 'desc').limit(BK_MAX).get().catch(() => ({ docs: [] }))]).then(([q1, q2]) => {
+  Promise.all([bkCol().orderBy('createdAt', 'desc').limit(BK_MAX + BK_MONTHS).get(), userDoc().collection('backups').orderBy('createdAt', 'desc').limit(BK_MAX).get().catch(() => ({ docs: [] }))]).then(([q1, q2]) => {
     bkCache = {};
     const docs = q1.docs.concat(q2.docs.map(d => Object.assign(d, { old: true })));
     box.innerHTML = docs.map(d => {
-      const v = dataOf(d), bid = (d.old ? 'old_' : '') + d.id; bkCache[bid] = v.budgetData; if (d.old) v.kind = (v.kind || '') + ' · ancienne version';
-      let info = ''; try { const j = JSON.parse(v.budgetData); info = Object.keys(j.months || {}).length + ' mois · ' + (j.templates?.expenses || []).length + ' charges fixes'; } catch (e) { info = 'illisible'; }
+      const v = dataOf(d), bid = (d.old ? 'old_' : '') + d.id; bkCache[bid] = v; if (d.old) v.kind = (v.kind || '') + ' · ancienne version';
+      let info = ''; if (v.n != null) info = v.n + ' mois · ' + (v.f || 0) + ' charges fixes'; else try { const j = JSON.parse(v.budgetData); info = Object.keys(j.months || {}).length + ' mois · ' + (j.templates?.expenses || []).length + ' charges fixes'; } catch (e) { info = 'illisible'; }
       const dt = new Date(v.createdAt).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       return `<div class="row" style="padding:6px 4px"><span class="rt"><span class="rn">${esc(dt)} <span class="pill" style="min-height:0;padding:2px 8px">${esc(v.kind || '')}</span></span><span class="rs">${esc(info)}</span></span>
         <button class="x" data-a="bk-dl" data-id="${esc(bid)}" title="Télécharger" aria-label="Télécharger">⬇</button><button class="btn sm" data-a="bk-res" data-id="${esc(bid)}">Restaurer</button></div>`;
     }).join('') || '<p class="note">Aucune sauvegarde pour l\'instant.</p>';
   }).catch(e => { box.innerHTML = '<p class="note" style="color:var(--bad)">Impossible de lister les sauvegardes (' + esc(e.code || '') + '). Vérifie les règles Firestore.</p>'; });
 }
-function restoreBackup(id) {
-  const data = bkCache[id]; if (!data) return;
+// Ligne d'état de la dernière sauvegarde automatique : bonne nouvelle ou alerte visible
+function bkStatusHTML() {
+  if (bkState.ok === false) return `<p class="alert" id="bk-status" role="alert">⚠ La dernière sauvegarde a échoué : ${esc(bkState.err)}. Tes données restent en ligne, mais sans copie de secours. Exporte-les (JSON) en attendant.</p>`;
+  if (bkState.ok) return `<p class="note" id="bk-status" style="color:var(--ok);font-weight:600">✓ Dernière sauvegarde : ${esc(new Date(bkState.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</p>`;
+  return '<p class="note" id="bk-status">Aucune sauvegarde faite depuis l\'ouverture de l\'application.</p>';
+}
+async function restoreBackup(id) {
+  const v = bkCache[id]; if (!v) return;
   if (!confirm("Remplacer tes données actuelles par cette sauvegarde ?\nL'état actuel sera sauvegardé avant, au cas où.")) return;
-  backupNow('avant restauration');
-  try { S = normalize(parseSafe(data)); } catch (e) { return toast('Sauvegarde illisible'); }
+  const avant = snapshot();                                      // l'état actuel, figé AVANT de le remplacer
+  let data; try { data = await backupText(v); S = normalize(parseSafe(data)); } catch (e) { return toast('Sauvegarde illisible'); }
+  backupNow('avant restauration', avant);
   undoSnap = null; allowDeletes = true; save(); flush(); render(); toast('✅ Sauvegarde restaurée'); listBackups();
 }
 

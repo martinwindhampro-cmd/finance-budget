@@ -1,0 +1,32 @@
+# Contrôle automatique : à chaque envoi sur GitHub, vérifie que l'application est bien construite et que tous les scénarios passent.
+# Rien n'est publié par ce fichier (la mise en ligne reste celle de GitHub Pages) : il ne fait que dire « ✓ » ou « ✗ ».
+name: Contrôle
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Reconstruire l'application depuis src/
+        run: python3 src/build.py
+      - name: index.html et version.json correspondent bien aux sources
+        run: |
+          git diff --exit-code -- index.html version.json || {
+            echo "::error::index.html (ou version.json) n'est pas à jour : lancer « python3 src/build.py » et l'envoyer."; exit 1; }
+      - name: Contrôle du code (variable inconnue, doublon, erreur de frappe)
+        run: bash tests/lint/lint.sh
+      - name: Scénarios de test
+        run: |
+          cd tests
+          npm ci --silent
+          PARALLEL=4 ./run.sh

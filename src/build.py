@@ -13,4 +13,6 @@ hashes = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode('utf-
                   for m in re.findall(r'<script>(.*?)</script>', html, re.S))
 assert html.count('__SCRIPT_HASHES__') == 1, 'shell.html doit contenir une seule fois __SCRIPT_HASHES__'
 open(out, 'w', encoding='utf-8', newline='\n').write(html.replace('__SCRIPT_HASHES__', hashes))
-print('index.html généré :', os.path.getsize(out), 'octets')
+# version.json : lu par l'appli ouverte pour savoir si une version plus récente est en ligne (« Recharger »)
+av = re.search(r"const APP_VERSION = '([^']+)'", js).group(1)
+open(os.path.join(here, '..', 'version.json'), 'w', encoding='utf-8', newline='\n').write('{"v": "%s", "n": %s}\n' % (av, re.search(r'v(\d+)', av).group(1)))

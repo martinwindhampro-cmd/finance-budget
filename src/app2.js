@@ -105,6 +105,7 @@ function mutate(fn, msg) {
   const before = snapshot();
   fn();
   if (snapshot() === before) return render();
+  if ((S.minV || 0) < MIN_COMPAT) S.minV = MIN_COMPAT;       // les appareils plus anciens que ça seront prévenus
   undoSnap = before; save(); render();
   if (msg !== false) { toast(msg || 'Enregistré', { undo: true }); logActivity(msg || 'Modification'); }
 }
@@ -175,7 +176,7 @@ function render() {
   });
 }
 function renderChrome() {
-  verifyBar();
+  verifyBar(); updBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
   $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
@@ -190,7 +191,7 @@ function renderChrome() {
   $('bell').classList.toggle('on', UI.view === 'messages');
   $$('.accsw-slot').forEach(s => s.innerHTML = accSwitcherHTML());
   $$('[data-a=new]')[0].innerHTML = svg('plus', 18, 2.4) + '<span>Ajouter</span>';
-  setTimeout(notifyAlerts, 0); setTimeout(autoRun, 1500); compSyncSoon(); appBadge();
+  setTimeout(notifyAlerts, 0); setTimeout(autoRun, 1500); compSyncSoon(); appBadge(); syncPaint();
   $('todayd').innerHTML = `<span class="tdl">${todayLabel()}</span><span class="tds">${todayLabel({ weekday: 'short', day: 'numeric', month: 'short' })}</span>`;
 }
 

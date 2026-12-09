@@ -519,7 +519,59 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '4 déc. · v42';
+const APP_VERSION = '9 déc. · v43';
+const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
+const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
+/* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
+let remoteNum = 0, vChecked = 0;
+function checkVersion(force) {
+  if (typeof fetch !== 'function') return;
+  if (!force && (navigator.onLine === false || Date.now() - vChecked < 60000)) return; vChecked = Date.now();
+  return fetch('version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { const n = j && +j.n; if (n && n !== remoteNum) { remoteNum = n; updBar(); } }).catch(() => {});
+}
+function updBar() {
+  const b0 = $('upd-bar'), tooOld = !!currentUser && loaded && (S.minV || 0) > APP_NUM, news = remoteNum > APP_NUM;
+  if (!currentUser || !(tooOld || news)) { b0?.remove(); return; }
+  const html = tooOld ? '<b>Cette application est trop ancienne pour ce compte.</b><br><small>Recharge-la maintenant : sinon tes saisies risquent de ne pas s’afficher correctement chez les autres.</small>'
+    : '<b>Une nouvelle version est disponible.</b><br><small>Recharge pour en profiter (tes données ne sont pas touchées).</small>';
+  const b = b0 || Object.assign(document.createElement('section'), { id: 'upd-bar', className: 'card' });
+  b.setAttribute('role', 'status'); b.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid ' + (tooOld ? 'var(--bad)' : 'var(--p, #2563eb)');
+  const sig = html; if (b.dataset.sig === sig) return;
+  b.dataset.sig = sig; b.innerHTML = '<span style="flex:1 1 220px">' + html + '</span><button class="btn p" data-a="reload">Recharger</button>';
+  if (!b0) $('v-accueil').before(b);
+}
+/* Diagnostic : un texte à coller dans un message. Version, état de la synchro, sauvegardes, dernières erreurs. Jamais de montants, de noms ni d'adresses. */
+function diagText() {
+  const hm = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'jamais';
+  const L = ['Suivi dépenses — diagnostic', 'Version : ' + APP_VERSION + (remoteNum > APP_NUM ? ' (une version plus récente est en ligne : v' + remoteNum + ')' : ''), 'Date : ' + new Date().toLocaleString('fr-FR')];
+  L.push('Appareil : ' + navigator.userAgent.slice(0, 120) + ' · écran ' + innerWidth + '×' + innerHeight + ' · ' + (standalone() ? 'application installée' : 'navigateur') + ' · ' + (navigator.onLine === false ? 'HORS LIGNE' : 'en ligne'));
+  L.push('Service worker : ' + (navigator.serviceWorker?.controller ? 'actif' : 'absent'));
+  if (currentUser && loaded) {
+    let size = 0, nm = 0; try { size = Math.round(snapshot().length / 1024); nm = Object.keys(S.months).length; } catch (e) {}
+    L.push('Compte : ' + (ACC[active]?.kind || 'courant') + ' · ' + nm + ' mois · ' + size + ' Ko · ' + (ACC[active]?.members || []).length + ' membre(s) · comptes : ' + accIds.length + ' · exigence de version : ' + (S.minV || 'aucune'));
+    const st = syncState();
+    L.push('Synchro : ' + (st === 'ok' ? 'tout est envoyé' : st === 'wait' ? 'en attente (' + sy.fly + ' envoi en cours)' : 'ÉCHEC (' + sy.err + ')') + ' · dernier envoi réussi : ' + hm(sy.at));
+    L.push('Sauvegarde : ' + (bkState.ok === true ? 'OK, ' + hm(bkState.at) : bkState.ok === false ? 'ÉCHEC (' + bkState.err + ')' : 'pas encore faite depuis l’ouverture'));
+  } else L.push('Compte : pas de compte ouvert');
+  L.push('Erreurs récentes : ' + (ERRS.length ? '' : 'aucune'));
+  ERRS.forEach(x => L.push('  ' + hm(x.t) + ' · ' + x.tag + ' : ' + x.msg + (x.n > 1 ? ' (×' + x.n + ')' : '')));
+  return L.join('\n');
+}
+function copyDiag() {
+  const t = diagText();
+  const fallback = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; };
+  const done = ok => toast(ok ? '📋 Diagnostic copié : colle-le dans un message' : 'Copie impossible : sélectionne le texte dans la fenêtre');
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(t).then(() => done(true), () => done(fallback()));
+  done(fallback());
+}
+function diagHTML() {
+  return `<section class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2>Un souci ?</h2>
+    <p class="note">Une saisie qui n'arrive pas, un écran bizarre : copie le diagnostic et envoie-le à la personne qui s'occupe de l'application. Il contient la version, l'état de la synchro et les dernières erreurs, jamais tes montants ni tes noms.</p>
+    <button class="btn" data-a="diag">Copier le diagnostic</button></section>`;
+}
+function reloadApp() { Promise.race([flush(), new Promise(r => setTimeout(r, 2500))]).then(() => location.reload()); }
+setTimeout(checkVersion, 5000); setInterval(checkVersion, 30 * 60000);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let installEvt = null;

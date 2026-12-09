@@ -88,6 +88,7 @@ module.exports = function install(win, shared, user) {
     return d;
   }
   function write(ops) {             // ops: [{type, path, data, opt}]
+    if (S.fail) return P.reject(err(S.fail));   // panne simulée par un test (ex. 'unavailable')
     const staged = new Map();
     const get = p => staged.has(p) ? staged.get(p) : S.store.get(p);
     const entry = LOG && me() ? { t: 'w', u: { uid: me().uid, email: me().email }, sync: syncDiff(), ok: true,
@@ -99,6 +100,7 @@ module.exports = function install(win, shared, user) {
       else if (op.type === 'update') { if (!before) return P.reject(err('not-found')); after = applyUpdate(before, op.data); }
       else after = undefined;
       if (!canWrite(op.path, before, after)) { if (entry) entry.ok = false; return P.reject(err('permission-denied')); }
+      if (after !== undefined && JSON.stringify(after).length > 1048576) { if (entry) entry.ok = false; return P.reject(err('invalid-argument')); }   // Firestore refuse un document de plus de 1 Mo
       staged.set(op.path, after);
     }
     S.writes = (S.writes || 0) + 1;

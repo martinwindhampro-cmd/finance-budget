@@ -8,6 +8,17 @@
      4. Calculs             8. Écrans · 9. Fiche d'édition · 10. Événements
    ===================================================================== */
 
+/* Journal des erreurs : gardé en mémoire seulement, rien n'est envoyé. Sert au bouton « Copier le diagnostic » (Paramètres). */
+const ERRS = [];
+function logErr(tag, e) {
+  const m = String((e && (e.code ? e.code + ' ' : '') + (e.message || e)) || e || '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '…@…').slice(0, 160), last = ERRS[ERRS.length - 1];
+  if (last && last.tag === tag && last.msg === m) { last.n++; last.t = Date.now(); return; }
+  ERRS.push({ t: Date.now(), tag, msg: m, n: 1 }); if (ERRS.length > 15) ERRS.shift();
+}
+const noteErr = tag => e => { console.error(tag, e); logErr(tag, e); };         // à la place d'un « catch vide » : l'erreur n'est plus muette
+addEventListener('error', ev => logErr('page', ev.error || (ev.message + (ev.lineno ? ' (ligne ' + ev.lineno + ')' : ''))));
+addEventListener('unhandledrejection', ev => logErr('promesse', ev.reason));
+
 /* ============================== 1. FIREBASE ============================== */
 const firebaseConfig = {
   apiKey: "AIzaSyAVfKgI_h4TpjmrSFIsbRRrTulOy672ywI",
@@ -448,6 +459,7 @@ function mergeMeta(b, l, r) {
   if (b.loans || l.loans || r.loans) o.loans = mergeList(b.loans, l.loans, r.loans);
   if (b.debts || l.debts || r.debts) o.debts = mergeList(b.debts, l.debts, r.debts);
   if (b.trips || l.trips || r.trips) o.trips = mergeTrips(b.trips, l.trips, r.trips);
+  { const mv = Math.max(l.minV || 0, r.minV || 0); if (mv) o.minV = mv; else delete o.minV; }
   ['savings','alerts','goal','sav','cmDef','catStyle'].forEach(f => { const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
   return o;
 }
@@ -457,35 +469,72 @@ function save() {
   if (!currentUser || !loaded || !active) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(pushCloud, 800);                     // regroupe les modifications rapprochées
+  syncPaint();
 }
+/* État de la synchro (pastille en haut) : ✓ tout est envoyé · ⏳ en attente · ⚠ échec, avec « Réessayer » */
+const sy = { err: '', fly: 0, seq: 0, failSeq: 0, at: 0, tries: 0, timer: null };
+function syncState() { return sy.err ? 'err' : (sy.fly || saveTimer || navigator.onLine === false) ? 'wait' : 'ok'; }
+function syncPaint() {
+  const b = document.getElementById('syncp'); if (!b) return;
+  const on = !!(currentUser && loaded && active); b.hidden = !on; if (!on) return;
+  const st = syncState(), off = navigator.onLine === false;
+  b.dataset.st = st;
+  b.textContent = st === 'err' ? '⚠ Réessayer' : st === 'wait' ? '⏳' : '✓';
+  const t = st === 'err' ? 'Synchronisation en échec (' + sy.err + ') : touche pour réessayer' : st === 'wait' ? (off ? 'Hors ligne : tes modifications seront envoyées au retour du réseau' : 'Envoi en cours…') : 'Tout est synchronisé' + (sy.at ? ' (dernier envoi à ' + new Date(sy.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ')' : '');
+  b.title = t; b.setAttribute('aria-label', t);
+}
+function syncRetry() {                                         // bouton « Réessayer », retour du réseau, retour sur l'application
+  clearTimeout(sy.timer); sy.timer = null;
+  if (!currentUser || !loaded || !active) return Promise.resolve();
+  clearTimeout(saveTimer); saveTimer = null;
+  return pushCloud(true);
+}
+function syncAuto() {                                          // nouvel essai tout seul pour une panne passagère (3 fois, de plus en plus espacés)
+  if (!sy.err || sy.timer || sy.tries >= 3 || /permission|invalid|not-found|trop/.test(sy.err)) return;
+  sy.timer = setTimeout(() => { sy.timer = null; sy.tries++; syncRetry(); }, [5000, 15000, 45000][sy.tries]);
+}
+addEventListener('online', () => { if (sy.err) { sy.tries = 0; syncRetry(); } syncPaint(); });
+addEventListener('offline', syncPaint);
 function summaryOf() {
   const k = nowK(), c = calc(month(k), k);
   return { k, current: Math.round(c.current * 100) / 100, est: Math.round(c.est * 100) / 100, rav: Math.round(c.rav * 100) / 100 };
 }
 let allowDeletes = false;   // vrai seulement juste après une réinitialisation, une restauration ou un import
-function pushCloud() {
+function pushCloud(force) {
   saveTimer = null;
-  if (!currentUser || !loaded || !active || !sameUser()) return Promise.resolve();
-  const id = active, p = parts(), batch = db.batch(), now = Date.now(), me = currentUser.uid;
+  if (!currentUser || !loaded || !active || !sameUser()) { syncPaint(); return Promise.resolve(); }
+  const id = active, p = parts(), batch = db.batch(), now = Date.now(), me = currentUser.uid, prev = {}, mine = {};
   let n = 0, waiting = false;
   for (const [k, v] of Object.entries(p)) {
     if (sent[k] === v) continue;
     if (k === 'meta') { n++; continue; }                       // réglages : envoyés avec le document du compte
     if (k !== 'meta' && base[k] === undefined && !synced) { waiting = true; continue; }   // mois pas encore reçu du serveur : on attend
-    sent[k] = v; n++;
+    prev[k] = sent[k]; mine[k] = v; sent[k] = v; n++;
     batch.set(monthCol(id).doc(k), { data: v, updatedAt: now, updatedBy: me });
   }
   if (allowDeletes) Object.keys(sent).filter(k => k !== 'meta' && !(k in p)).forEach(k => { batch.delete(monthCol(id).doc(k)); delete sent[k]; delete base[k]; n++; });
   allowDeletes = false;
-  if (!n) { if (waiting) saveTimer = setTimeout(pushCloud, 1500); return Promise.resolve(); }
+  if (!n && !(force && sy.err)) { if (waiting) saveTimer = setTimeout(pushCloud, 1500); syncPaint(); return Promise.resolve(); }
   const upd = { summary: summaryOf(), updatedAt: now, updatedBy: me };
-  if (sent.meta !== p.meta) { upd.meta = p.meta; sent.meta = p.meta; }
+  if (sent.meta !== p.meta) { prev.meta = sent.meta; mine.meta = p.meta; upd.meta = p.meta; sent.meta = p.meta; }
   batch.update(accDoc(id), upd);
   if (waiting) saveTimer = setTimeout(pushCloud, 1500);
-  return batch.commit().catch(e => { console.error(e); toast('⚠ Synchro refusée (' + (e.code || 'erreur') + ') — vérifie ta connexion'); });
+  const seq = ++sy.seq; sy.fly++; syncPaint();
+  return batch.commit().then(() => {
+    sy.fly--; sy.at = Date.now();
+    if (sy.err && seq > sy.failSeq) { sy.err = ''; sy.tries = 0; }          // un envoi parti APRÈS la panne a réussi : tout est rentré dans l'ordre
+    syncPaint();
+  }, e => {
+    sy.fly--; console.error(e);
+    // l'envoi a échoué : on « oublie » ce qu'on croyait envoyé, pour que le prochain essai renvoie bien tout
+    if (active === id) Object.keys(mine).forEach(k => { if (sent[k] === mine[k]) sent[k] = prev[k]; });
+    const first = !sy.err; sy.err = e.code || 'erreur'; sy.failSeq = seq;
+    if (first) toast('⚠ Synchro refusée (' + sy.err + ') — touche la pastille « Réessayer » en haut');
+    syncPaint(); syncAuto();
+  });
 }
 function flush() { if (!saveTimer) return Promise.resolve(); clearTimeout(saveTimer); return pushCloud(); }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (sy.err) { sy.tries = 0; syncRetry(); } });
 addEventListener('pagehide', () => flush());
 
 /* ---------- Réception ---------- */
@@ -509,9 +558,11 @@ function stopAccount() {
   accSubs.forEach(u => u()); accSubs = [];
   clearTimeout(saveTimer); saveTimer = null;
   loaded = false; base = {}; sent = {}; synced = false;
+  clearTimeout(sy.timer); sy.timer = null; sy.err = ''; sy.fly = 0; sy.tries = 0; syncPaint();
 }
 function stopAll() {
   stopAccount();
+  document.getElementById('upd-bar')?.remove(); document.getElementById('verify-bar')?.remove();
   subs.forEach(u => u()); subs = [];
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
@@ -550,7 +601,7 @@ function openAccount(id) {
     if (UI.view === 'budgets' && isSavAcc(id)) UI.view = 'accueil';
     showScreen('app'); render();
     if (!meta) save();
-    setTimeout(() => { if (active === id && loaded) { dailyBackup(); const s = summaryOf(); if (js(s) !== js(ACC[id]?.summary)) accDoc(id).update({ summary: s }).catch(() => {}); } }, 1500);
+    setTimeout(() => { if (active === id && loaded) { dailyBackup(); const s = summaryOf(); if (js(s) !== js(ACC[id]?.summary)) accDoc(id).update({ summary: s }).catch(noteErr('résumé du compte')); } }, 1500);
   };
   accSubs.push(accDoc(id).onSnapshot({ includeMetadataChanges: true }, d => {
     if (!d.exists) { if (!d.metadata.fromCache) accountGone(id); return; }
@@ -558,7 +609,7 @@ function openAccount(id) {
     if (d.metadata.hasPendingWrites) return;
     if (!loaded) { meta = d.data().meta || null; gotMeta = true; return start(); }
     if (onRemote('meta', d.data().meta || null)) remoteToast(d.data().updatedBy); else renderChrome();
-  }, err => { console.error(err); accountGone(id); }));
+  }, err => { noteErr('lecture du compte')(err); accountGone(id); }));
   accSubs.push(monthCol(id).onSnapshot({ includeMetadataChanges: true }, q => {
     if (!q.metadata.fromCache && !synced) { synced = true; }
     if (!loaded) { q.docs.forEach(d => months[d.id] = d.data().data); gotMonths = true; return start(); }
@@ -691,7 +742,7 @@ async function deleteAccountData(id) {
 /* ---------- Activité des comptes partagés (messagerie + notifications) ---------- */
 function logActivity(text) {
   if (!text || !active || !isShared()) return;
-  accDoc(active).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: String(text).slice(0, 200), at: Date.now(), month: ck() }).catch(() => {});
+  accDoc(active).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: String(text).slice(0, 200), at: Date.now(), month: ck() }).catch(noteErr('journal'));
 }
 function syncActivity() {
   const shared = accIds.filter(id => isShared(id));
@@ -715,7 +766,7 @@ function unreadCount() {
 function markSeen() {
   const upd = {}; Object.keys(ACT).forEach(id => { if ((ACT[id][0]?.at || 0) > (USER?.seen?.[id] || 0)) upd['seen.' + id] = Date.now(); });
   if (XF.in.some(t => (t.receivedAt || 0) > (USER?.seen?.xfer || 0))) upd['seen.xfer'] = Date.now();
-  if (Object.keys(upd).length) userDoc().update(upd).catch(() => {});
+  if (Object.keys(upd).length) userDoc().update(upd).catch(noteErr('profil'));
 }
 function browserNotify(title, body) {
   try {
@@ -728,26 +779,75 @@ function browserNotify(title, body) {
 }
 
 /* ---------- Sauvegardes automatiques (par compte) ---------- */
-const BK_MAX = 40;
+// Une sauvegarde = UN document Firestore, limité à 1 Mo : au-delà de ~600 Ko de texte, on la compresse (gzip).
+// Les petites restent en clair (« budgetData »), lisibles par toutes les versions.
+const BK_MAX = 40, BK_MONTHS = 24, BK_PLAIN = 600000, BK_LIMIT = 900000;
 let bkCache = {};
+let bkState = { ok: null, at: 0, err: '' };                    // résultat de la dernière tentative (visible dans Paramètres)
 const bkCol = (id = active) => accDoc(id).collection('backups');
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const hasContent = str => { try { const d = JSON.parse(str); return Object.keys(d.months || {}).length > 0 || ['expenses','incomes','budgets'].some(k => (d.templates?.[k] || []).length); } catch (e) { return false; } };
-function backupNow(kind, data = snapshot()) {                  // la donnée est figée au moment de l'appel
-  if (!currentUser || !loaded || !active || !hasContent(data)) return Promise.resolve(false);
-  const id = kind === 'quotidienne' ? dayKey() : dayKey() + '_' + Date.now();
-  return bkCol().doc(id).set({ budgetData: data, kind, by: currentUser.email, createdAt: Date.now() })
-    .then(() => { pruneBackups(); return true; })
-    .catch(e => { console.error('Sauvegarde', e); return false; });
+const canGzip = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function' && typeof TextEncoder === 'function';
+async function gzPipe(stream, bytes) {
+  const w = stream.writable.getWriter(); w.write(bytes).catch(() => {}); w.close().catch(() => {});
+  const r = stream.readable.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) break; parts.push(value); n += value.length; }
+  const out = new Uint8Array(n); let o = 0; parts.forEach(c => { out.set(c, o); o += c.length; }); return out;
+}
+async function gzipText(str) {
+  const u = await gzPipe(new CompressionStream('gzip'), new TextEncoder().encode(str)); let bin = '';
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function gunzipText(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(await gzPipe(new DecompressionStream('gzip'), u));
+}
+const backupText = async v => v.budgetData != null ? v.budgetData : v.budgetGz ? gunzipText(v.budgetGz) : '';     // le texte JSON d'une sauvegarde, quel que soit son format
+async function backupDoc(kind, data) {
+  const base = { kind, by: currentUser.email, createdAt: Date.now() };
+  let info = {}; try { const j = JSON.parse(data); info = { n: Object.keys(j.months || {}).length, f: (j.templates?.expenses || []).length }; } catch (e) {}
+  if (data.length <= BK_PLAIN) return Object.assign(base, info, { budgetData: data });
+  if (!canGzip()) throw Object.assign(new Error('trop volumineuse'), { code: 'trop-volumineuse' });
+  const gz = await gzipText(data);
+  if (gz.length > BK_LIMIT) throw Object.assign(new Error('trop volumineuse'), { code: 'trop-volumineuse' });
+  return Object.assign(base, info, { budgetGz: gz, enc: 'gzip', raw: data.length });
+}
+function bkFail(e) {
+  const code = e && e.code || 'erreur', hors = /unavailable|network|offline/i.test(code);
+  console.error('Sauvegarde', code);
+  if (hors) return false;                                       // hors ligne : Firestore réessaie tout seul
+  const first = bkState.ok !== false;
+  bkState = { ok: false, at: Date.now(), err: code === 'trop-volumineuse' ? 'trop volumineuse (même compressée)' : code === 'invalid-argument' ? 'trop volumineuse pour la base' : code === 'permission-denied' ? 'refusée par la base' : code };
+  if (first) toast('⚠ Sauvegarde automatique impossible : ' + bkState.err);
+  return false;
+}
+async function backupNow(kind, data = snapshot(), docId = '') {   // la donnée est figée au moment de l'appel
+  if (!currentUser || !loaded || !active || !hasContent(data)) return false;
+  const id = docId || (kind === 'quotidienne' ? dayKey() : dayKey() + '_' + Date.now()), col = bkCol();
+  try {
+    await col.doc(id).set(await backupDoc(kind, data));
+    bkState = { ok: true, at: Date.now(), err: '' };
+    pruneBackups(); return true;
+  } catch (e) { return bkFail(e); }
 }
 function dailyBackup() {
-  const id = active, data = snapshot();
+  const id = active, data = snapshot(), ym = dayKey().slice(0, 7);
   bkCol(id).doc(dayKey()).get({ source: 'server' })
-    .then(d => { if (!d.exists && active === id) return backupNow('quotidienne', data); }).catch(() => {});
+    .then(async d => {
+      if (d.exists || active !== id) { if (d.exists && bkState.ok == null) bkState = { ok: true, at: d.data().createdAt || Date.now(), err: '' }; return; }
+      if (!await backupNow('quotidienne', data)) return;
+      // une archive par mois, gardée à part (24 mois) : retrouver un état d'il y a des semaines
+      const m = await bkCol(id).doc('M' + ym).get({ source: 'server' });
+      if (!m.exists && active === id) await backupNow('mensuelle', data, 'M' + ym);
+    }).catch(noteErr('sauvegarde du jour'));
 }
 function pruneBackups() {
   bkCol().orderBy('createdAt', 'desc').get({ source: 'server' })
-    .then(q => q.docs.slice(BK_MAX).forEach(d => d.ref.delete())).catch(() => {});
+    .then(q => {
+      const arch = q.docs.filter(d => /^M\d/.test(d.id)), autres = q.docs.filter(d => !/^M\d/.test(d.id));
+      autres.slice(BK_MAX).concat(arch.slice(BK_MONTHS)).forEach(d => d.ref.delete());
+    }).catch(noteErr('nettoyage des sauvegardes'));
 }
 
 /* ---------- Connexion ---------- */

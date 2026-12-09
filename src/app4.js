@@ -96,10 +96,14 @@ document.addEventListener('click', ev => {
     case 'pwd': return changePassword();
     case 'delacc': return deleteAccount();
     case 'logout': return logout();
-    case 'bk-now': return backupNow('manuelle').then(ok => { toast(ok ? '💾 Sauvegarde créée' : 'Rien à sauvegarder'); if (ok && $('bk-list')?.innerHTML) listBackups(); });
+    case 'reload': return reloadApp();
+    case 'diag': return copyDiag();
+    case 'sync': { const st = syncState(); if (st === 'err') { sy.tries = 0; toast('Nouvel essai…'); return syncRetry().then(() => toast(sy.err ? '⚠ Toujours en échec (' + sy.err + ')' : '✓ Synchronisé')); }
+      return toast(st === 'wait' ? (navigator.onLine === false ? '⏳ Hors ligne : envoyé dès que le réseau revient' : '⏳ Envoi en cours…') : '✓ Tout est synchronisé'); }
+    case 'bk-now': return backupNow('manuelle').then(ok => { toast(ok ? '💾 Sauvegarde créée' : bkState.ok === false ? '⚠ Sauvegarde impossible : ' + bkState.err : 'Rien à sauvegarder'); if ($('bk-status')) $('bk-status').outerHTML = bkStatusHTML(); if (ok && $('bk-list')?.innerHTML) listBackups(); });
     case 'bk-list': return listBackups();
     case 'bk-res': return restoreBackup(id);
-    case 'bk-dl': { const dd = bkCache[id]; if (dd) download('budget_sauvegarde_' + id.replace('old_', '').slice(0, 10) + '.json', JSON.stringify(JSON.parse(dd), null, 2), 'application/json'); return; }
+    case 'bk-dl': { const v = bkCache[id]; if (v) backupText(v).then(dd => download('budget_sauvegarde_' + id.replace('old_', '').slice(0, 10) + '.json', JSON.stringify(JSON.parse(dd), null, 2), 'application/json')).catch(() => toast('Sauvegarde illisible')); return; }
     case 'export': download('budget_perso_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(JSON.parse(snapshot()), null, 2), 'application/json'); return toast('Export téléchargé');
     case 'import': return $('file').click();
     case 'reset': if (!confirm('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n\'est pas supprimé.')) return;
