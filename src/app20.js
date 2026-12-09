@@ -87,7 +87,7 @@ function savProductDialog(id) {
     <div class="dact">${a ? '<button type="button" class="btn danger" data-del>Supprimer</button>' : ''}<button class="btn p">Enregistrer</button></div></form>`;
   const f = d.querySelector('form'), $$f = s => f.querySelector(s), notice = () => { $$f('#sp-notice-l').hidden = $$f('#f_access').value !== 'preavis'; };
   d.querySelector('[data-x]').onclick = () => d.close(); notice(); $$f('#f_access').onchange = notice;
-  if (a) d.querySelector('[data-del]').onclick = () => { d.close(); if (confirm('Supprimer ce placement et son historique ?')) userMut(() => { U.savAcc = accs().filter(x => x.id !== id); }, 'Placement supprimé'); };
+  if (a) d.querySelector('[data-del]').onclick = () => { d.close(); ask('Supprimer ce placement et son historique ?', { ok: 'Supprimer', danger: 1 }).then(yes => yes && userMut(() => { U.savAcc = accs().filter(x => x.id !== id); }, 'Placement supprimé')); };
   f.addEventListener('click', e => {     // choisir un type remplit les repères (sans écraser ce que tu as déjà saisi)
     const b = e.target.closest('[data-spt]'); if (!b) return; const old = type; type = b.dataset.spt; const P = pre();
     f.querySelectorAll('[data-spt]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });

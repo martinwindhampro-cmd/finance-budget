@@ -80,14 +80,14 @@ function savIntHTML() {
   const I = savInterest(), due = I && savDue(I), capP = c.cap ? Math.min(100, Math.max(0, I.bal) / c.cap * 100) : 0;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="ch"><h2>💰 Intérêts ${I.Y}</h2><button class="lnk" data-a="sav-int">Modifier</button></div>
-    <p class="note" style="font-size:13px;margin:0">${esc(c.type)} · <b style="color:var(--ink)">${String(c.rate).replace('.', ',')} %</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de 30 %'}</p>
+    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${String(c.rate).replace('.', ',')} %</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de 30 %'}</p>
     <div class="savint">
       <span><small>Gagnés depuis le ${I.partial ? '1er ' + mlab(I.first).toLowerCase() : '1er janvier'}</small><b class="num">${eur(I.ytd)}</b></span>
       <span><small>Estimés sur ${I.Y}${c.tax === 'pfu' ? ' (net)' : ''}</small><b class="num">${eur(I.year)}</b></span>
     </div>
-    ${c.cap ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note" style="font-size:13px">Plafond : <b style="color:var(--ink)">${eur0(Math.max(0, I.bal))}</b> sur ${eur0(c.cap)}${I.bal >= c.cap ? ' · <b style="color:var(--warn)">plafond atteint</b>' : ' · encore ' + eur0(c.cap - I.bal) + ' possibles'}</span><span class="bar" style="display:block;height:8px"><i style="width:${capP}%;--c:#14B8A6"></i></span></div>` : ''}
+    ${c.cap ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note" style="font-size:calc(13*var(--u))">Plafond : <b style="color:var(--ink)">${eur0(Math.max(0, I.bal))}</b> sur ${eur0(c.cap)}${I.bal >= c.cap ? ' · <b style="color:var(--warn)">plafond atteint</b>' : ' · encore ' + eur0(c.cap - I.bal) + ' possibles'}</span><span class="bar" style="display:block;height:8px"><i style="width:${capP}%;--c:#14B8A6"></i></span></div>` : ''}
     ${due ? `<div class="alert"><span>${esc(due.label)} : environ <b>${eur(due.amt)}</b> à recevoir.</span><button class="lnk" data-a="sav-int-add">Ajouter au compte</button></div>` : ''}
-    <p class="note" style="font-size:12px;margin:0">Estimation à partir des versements et retraits notés dans l'app${I.partial ? ' (depuis le début du suivi)' : ''}, au taux actuel. Le montant exact est celui de ta banque.</p>
+    <p class="note" style="font-size:calc(12*var(--u));margin:0">Estimation à partir des versements et retraits notés dans l'app${I.partial ? ' (depuis le début du suivi)' : ''}, au taux actuel. Le montant exact est celui de ta banque.</p>
   </section>`;
 }
 function savIntAdd() {

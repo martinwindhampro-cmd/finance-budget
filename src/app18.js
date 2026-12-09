@@ -73,7 +73,7 @@ function tripDialog(id) {
     fields: [{ id: 'name', label: 'Nom', value: t?.name || '', ph: 'ex. Roumanie' }, { id: 'from', label: 'Du (AAAA-MM-JJ)', value: t?.from || todayISO() }, { id: 'to', label: 'Au (AAAA-MM-JJ)', value: t?.to || isoShift(todayISO(), 7) },
       { id: 'cur', label: 'Monnaie sur place', type: 'select', options: curs, value: t?.cur || 'EUR' }, { id: 'budget', label: 'Mon budget en € (facultatif, pour ma part)', type: 'num', value: t?.budget || '' },
       { id: 'people', label: 'Qui participe ? (prénoms séparés par des virgules, toi en premier)', value: t ? t.people.map(p => p.name).join(', ') : meName() + ', ', hint: 'Tes amis n\'ont pas besoin de l\'appli.' }],
-    onDelete: t ? () => { if (confirm('Supprimer le voyage « ' + t.name + ' » ? Tes dépenses restent dans ton compte ; celles payées par les autres sont effacées.')) tripDelete(t.id); } : null,
+    onDelete: t ? () => { ask('Supprimer le voyage « ' + t.name + ' » ? Tes dépenses restent dans ton compte ; celles payées par les autres sont effacées.', { ok: 'Supprimer', danger: 1 }).then(yes => yes && tripDelete(t.id)); } : null,
     onSave: r => {
       const names = [...new Map(String(r.people).split(',').map(s => s.trim().slice(0, 30)).filter(Boolean).map(s => [norm(s), s])).values()];
       const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -187,7 +187,7 @@ function tripAction(a, b) {
     case 'trip-for': tripForDialog(id, b.dataset.id); return true;
     case 'trip-mine': { openPanel('expenses'); if (P) { tripChoose(id); paintPanel(); } return true; }   // saisie depuis le voyage : rattachée d'office, en monnaie locale
     case 'trip-unlink': mutate(() => { const e = expenseById(b.dataset.id); if (e) { delete e.trip; delete e.tripFor; } }, 'Retirée du voyage (toujours dans ton compte)'); return true;
-    case 'trip-extdel': if (confirm('Retirer cette ligne du voyage ?')) tripEdit(id, t => { t.ext = t.ext.filter(x => x.id !== b.dataset.id); }, 'Ligne retirée'); return true;
+    case 'trip-extdel': ask('Retirer cette ligne du voyage ?', { ok: 'Retirer', danger: 1 }).then(yes => yes && tripEdit(id, t => { t.ext = t.ext.filter(x => x.id !== b.dataset.id); }, 'Ligne retirée')); return true;
     case 'trip-paid': { const t = tripById(id), s = t && tripSettle(t)[+b.dataset.v]; if (s) tripAddExt(id, { label: pname(t, s.from) + ' → ' + pname(t, s.to), amount: s.amount, by: s.from, for: [s.to], pay: 1 }); return true; }
   }
   return false;

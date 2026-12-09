@@ -283,7 +283,7 @@ function bkItems(R, V, rest) {
   const appRow = a => `<div class="row bkl"><span class="bkd">${a.day ? String(a.day).padStart(2, '0') : '—'}</span><span class="rt"><span class="rn">${esc(a.label)}</span><span class="rs">dans l'app</span></span><b class="num">${a.t === 'expenses' ? '−' + eur(eff(a.x)) : '+' + eur(c2e(a.amt))}</b></div>`;
   R.approx.forEach((g, i) => { const tot = -g.D.reduce((t, b) => t + b.amt, 0);
     I.push({ key: 'g:' + g.c.h, ic: '🤝', t: `Remboursement : reçu ${eur(c2e(g.c.amt))} pour ${eur(c2e(tot))} payés`, s: g.diff > 0 ? eur(c2e(g.diff)) + ' reçus en trop' + (g.D.length > 1 ? ' (' + g.D.map(b => eur(c2e(-b.amt))).join(' + ') + ')' : '') : g.diff < 0 ? 'il manque ' + eur(c2e(-g.diff)) : 'montant exact', imp: g.c.amt + g.free.reduce((t, b) => t + b.amt, 0) - (g.netA && g.netA.paid ? g.netA.amt : 0),
-      body: bkLine(g.c) + g.D.map(b => bkLine(b, g.free.includes(b) ? '' : '<span class="note" style="font-size:12px">notée dans l\'app</span>')).join('') + (g.netA ? `<p class="note" style="font-size:12px;margin:4px 0 0">Différence déjà notée dans l'app : « ${esc(g.netA.label)} » ${sg(g.netA.amt)}</p>` : ''),
+      body: bkLine(g.c) + g.D.map(b => bkLine(b, g.free.includes(b) ? '' : '<span class="note" style="font-size:calc(12*var(--u))">notée dans l\'app</span>')).join('') + (g.netA ? `<p class="note" style="font-size:calc(12*var(--u));margin:4px 0 0">Différence déjà notée dans l'app : « ${esc(g.netA.label)} » ${sg(g.netA.amt)}</p>` : ''),
       acts: `<button class="btn sm p" data-gnet="${i}">Compter en net${g.netA ? ' (déjà noté)' : g.diff ? ' (' + sg(g.diff) + ')' : ''}</button><button class="btn sm" data-gdet="${i}">Tout détailler</button><button class="btn sm" data-gno="${i}">Pas lié</button>`,
       why: 'Compter en net : l\'app garde seulement la différence, sans gonfler tes dépenses et recettes.' }); });
   R.near.forEach(p => I.push({ key: 'n:' + p.b.h, ic: '⚠️', t: 'Montant différent : ' + p.a.label, s: `app ${eur(c2e(Math.abs(p.a.amt)))} · banque ${eur(c2e(Math.abs(p.b.amt)))} (${sg(p.b.amt - p.a.amt)})${p.a.x.fx ? ' · paiement en ' + p.a.x.fx.cur + ' : taux et frais de la banque' : ''}`, imp: p.a.paid ? p.b.amt - p.a.amt : p.b.amt,
@@ -299,7 +299,7 @@ function bkItems(R, V, rest) {
   if (R.prevInfo && rest != null) {
     const pmn = mlab(kAdd(R.k, -1)).split(' ')[0].toLowerCase(), mn = mlab(R.k).split(' ')[0].toLowerCase();
     const body = R.prevm.map(p => `<div class="row bkl"><span class="bkd">${d2(p.b)}</span><span class="rt"><span class="rn">${esc(p.a.label)}</span><span class="rs">noté le ${p.a.day || '?'} ${mn} · passé le ${d2(p.b)} : ${esc(bkShow(p.b.label))}</span></span><b class="num ${p.b.amt > 0 ? 'pos' : ''}">${p.b.amt > 0 ? '+' : ''}${eur(c2e(p.b.amt))}</b></div>`).join('')
-      + R.prevc.map(b => bkLine(b, `<span class="note" style="font-size:12px">achat de ${pmn}</span>`)).join('');
+      + R.prevc.map(b => bkLine(b, `<span class="note" style="font-size:calc(12*var(--u))">achat de ${pmn}</span>`)).join('');
     const sub = [R.prevm.length ? R.prevm.length + ' ligne(s) notée(s) début ' + mn + ', passée(s) fin ' + pmn : '', R.prevc.length ? R.prevc.length + ' achat(s) de ' + pmn + ' débité(s) en ' + mn : ''].filter(Boolean).join(' · ');
     if (!rest) I.push({ key: 's1:' + R.k + ':' + V.init, ic: '🗓', ok: 1, auto: 1, t: 'Solde au 1er cohérent avec le relevé', s: sub || 'Rien de particulier', imp: 0, body });
     else I.push({ key: 's1:' + R.k + ':' + V.init, ic: '🗓', t: 'Solde au 1er : ' + eur(c2e(V.init)) + ' dans l\'app, ' + eur(c2e(V.init + rest)) + ' d\'après le relevé', s: 'Calculé avec les opérations de fin ' + pmn + (sub ? ' (' + sub + ')' : ''), imp: rest, body,
@@ -323,8 +323,8 @@ function bkView() {
   const restH = R.prevInfo ? 0 : rest;                                  // avec le mois précédent dans le relevé, le solde au 1er devient une carte
   const done = gap != null && !TODO.length && !restH;
   const card = (i, v) => `<div class="bki${v ? ' val' : ''}${i.ok ? ' okc' : ''}"><div class="bkih"><span class="bkic">${i.ic}</span><span class="rt"><span class="rn">${esc(i.t)}</span><span class="rs">${esc(i.s)}</span></span>${i.imp ? `<b class="num bkimp">${i.imp > 0 ? '+' : '−'}${eur(c2e(Math.abs(i.imp)))}</b>` : ''}</div>
-    ${v ? '' : `<details class="bkdet"><summary>Détail</summary>${i.body}${i.why ? `<p class="note" style="font-size:12px;margin:4px 0 0">${i.why}</p>` : ''}</details>`}
-    <div class="chips">${v ? `<span class="note" style="font-size:12px">✓ ${i.auto ? 'vérifié automatiquement' : 'validé'}</span>${i.auto ? '' : `<button class="lnk" data-unval="${esc(i.key)}">Annuler</button>`}` : (i.acts || '') + `<button class="btn sm${i.ok ? ' p' : ''}" data-val="${esc(i.key)}">C'est normal ✓</button>`}</div></div>`;
+    ${v ? '' : `<details class="bkdet"><summary>Détail</summary>${i.body}${i.why ? `<p class="note" style="font-size:calc(12*var(--u));margin:4px 0 0">${i.why}</p>` : ''}</details>`}
+    <div class="chips">${v ? `<span class="note" style="font-size:calc(12*var(--u))">✓ ${i.auto ? 'vérifié automatiquement' : 'validé'}</span>${i.auto ? '' : `<button class="lnk" data-unval="${esc(i.key)}">Annuler</button>`}` : (i.acts || '') + `<button class="btn sm${i.ok ? ' p' : ''}" data-val="${esc(i.key)}">C'est normal ✓</button>`}</div></div>`;
   const d = $('dlg'); d.onclick = null; d.oninput = null; d.onchange = null;
   d.innerHTML = `<div class="dw bkw"><div class="dh"><h2>🏦 Pointage · ${esc(accName())}</h2><button class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
     ${BK.months.length > 1 ? `<label class="fl" style="margin:0">Mois<select class="in" id="bk-k">${BK.months.map(k => `<option value="${k}" ${k === BK.k ? 'selected' : ''}>${esc(mlab(k))} · ${BK.lines.filter(l => l.date.startsWith(k)).length} op.</option>`).join('')}</select></label>` : `<span class="note">${esc(mlab(BK.k))} · ${R.B.length} opérations du relevé</span>`}
@@ -332,7 +332,7 @@ function bkView() {
       <span><small>Banque${V.lastDay ? ' au ' + V.lastDay + '/' + BK.k.slice(5) : ''}</small><input class="in num" id="bk-bal" inputmode="decimal" placeholder="à saisir" value="${V.bank != null ? fmtIn(c2e(V.bank)) : ''}"></span>
       <span><small>App${V.after.length ? ' (même date)' : ''}</small><b class="num">${eur(c2e(V.app))}</b></span>
     </div>
-    ${gap == null ? `<p class="note" style="font-size:13px">Saisis le solde affiché par ta banque${R.last ? ' au ' + R.last + '/' + BK.k.slice(5) : ''} pour calculer l'écart.</p>`
+    ${gap == null ? `<p class="note" style="font-size:calc(13*var(--u))">Saisis le solde affiché par ta banque${R.last ? ' au ' + R.last + '/' + BK.k.slice(5) : ''} pour calculer l'écart.</p>`
       : done ? `<div class="bkok">✓ Relevé pointé${gap ? ' · écart de ' + eur(c2e(gap)) + ' validé' : ' · aucun écart'}</div>`
       : `<div class="bkgap"><b>Écart : ${gap > 0 ? '+' : ''}${eur(c2e(gap))}</b> <span>(banque − app) · ${TODO.length} point${TODO.length > 1 ? 's' : ''} à vérifier</span>
         ${restH ? `<p>${rest === gap ? 'Aucune opération du mois ne l\'explique' : eur(c2e(rest)) + ' ne s\'expliquent pas par les opérations du mois'} : ça vient d'<b>avant ce mois</b> (solde au 1er). <button class="lnk" data-recal="${rest}">Corriger le solde au 1er de ${rest > 0 ? '+' : ''}${eur(c2e(rest))}</button></p>` : '<p>✓ Tout l\'écart s\'explique par les points ci-dessous.</p>'}
@@ -341,10 +341,10 @@ function bkView() {
     ${TODO.length ? `<div class="bklist">${TODO.map(i => card(i, false)).join('')}</div>` : ''}
     ${DONE.length || R.grp.length || R.ign.length ? `<details class="bks"><summary><b>✓ Validés</b><span class="bkn">${DONE.length + R.grp.length + R.ign.length}</span></summary><div class="bkb">
       ${DONE.map(i => card(i, true)).join('')}
-      ${R.grp.map(z => `<div class="bki val"><div class="bkih"><span class="bkic">🤝</span><span class="rt"><span class="rn">Remboursement compté en net</span><span class="rs">${z.a ? esc(z.a.label) + ' · ' + eur(c2e(z.a.amt)) : 'montant exact'}</span></span></div><div class="chips"><span class="note" style="font-size:12px">✓ validé</span><button class="lnk" data-gundo="${esc(z.g.h[0])}">Annuler</button></div></div>`).join('')}
+      ${R.grp.map(z => `<div class="bki val"><div class="bkih"><span class="bkic">🤝</span><span class="rt"><span class="rn">Remboursement compté en net</span><span class="rs">${z.a ? esc(z.a.label) + ' · ' + eur(c2e(z.a.amt)) : 'montant exact'}</span></span></div><div class="chips"><span class="note" style="font-size:calc(12*var(--u))">✓ validé</span><button class="lnk" data-gundo="${esc(z.g.h[0])}">Annuler</button></div></div>`).join('')}
       ${R.ign.map(b => bkLine(b, `<button class="lnk" data-unign="${esc(b.h)}">Annuler</button>`)).join('')}</div></details>` : ''}
-    <details class="bks"><summary><b>Pointées automatiquement</b><span class="bkn">${R.ok.length + R.half.filter(h => h.r).length}</span></summary><div class="bkb">${R.ok.map(p => `<div class="row bkl"><span class="bkd">${p.b.date.slice(8, 10)}/${p.b.date.slice(5, 7)}</span><span class="rt"><span class="rn">${aLbl(p.a)}</span><span class="rs">${esc(bkShow(p.b.label))}</span></span><b class="num ${p.b.amt > 0 ? 'pos' : ''}">${p.b.amt > 0 ? '+' : ''}${eur(c2e(p.b.amt))}</b></div>`).join('') + R.half.filter(h => h.r).map(h => bkLine(h.r, '<span class="note" style="font-size:12px">½ remboursé</span>')).join('')}</div></details>
-    ${V.after.length ? `<p class="note" style="font-size:12px">${V.after.length} ligne(s) notée(s) après le ${V.lastDay} : pas encore dans ce relevé, non comptée(s).</p>` : ''}
+    <details class="bks"><summary><b>Pointées automatiquement</b><span class="bkn">${R.ok.length + R.half.filter(h => h.r).length}</span></summary><div class="bkb">${R.ok.map(p => `<div class="row bkl"><span class="bkd">${p.b.date.slice(8, 10)}/${p.b.date.slice(5, 7)}</span><span class="rt"><span class="rn">${aLbl(p.a)}</span><span class="rs">${esc(bkShow(p.b.label))}</span></span><b class="num ${p.b.amt > 0 ? 'pos' : ''}">${p.b.amt > 0 ? '+' : ''}${eur(c2e(p.b.amt))}</b></div>`).join('') + R.half.filter(h => h.r).map(h => bkLine(h.r, '<span class="note" style="font-size:calc(12*var(--u))">½ remboursé</span>')).join('')}</div></details>
+    ${V.after.length ? `<p class="note" style="font-size:calc(12*var(--u))">${V.after.length} ligne(s) notée(s) après le ${V.lastDay} : pas encore dans ce relevé, non comptée(s).</p>` : ''}
     <div class="dact"><button class="btn" data-again>Déposer un relevé</button><button class="btn p" data-x>${done ? 'Terminé' : 'Fermer'}</button></div></div>`;
   // Mémorise le résultat (affiché dans Mouvements)
   const rec = m0.rec || {}, todo = gap == null ? I.length : TODO.length + (restH ? 1 : 0);
@@ -361,7 +361,7 @@ function bkView() {
     if (b.dataset.add) return bkAdd([R.B.find(x => x.i === +b.dataset.add)]), re();
     if (b.dataset.addall !== undefined) return bkAdd(R.bOnly), re();
     if (b.dataset.gnet) { const g = R.approx[+b.dataset.gnet], A_ = g.apps;
-      if (A_.length && !confirm('Compter en net : ' + A_.map(a => '« ' + a.label + ' » ' + eur(c2e(Math.abs(a.amt)))).join(', ') + ' (payé pour l\'autre personne) sera retiré de l\'app' + (g.diff ? ', remplacé par une ligne de ' + (g.diff > 0 ? '+' : '−') + eur(c2e(Math.abs(g.diff))) : '') + '. Continuer ?')) return;
+      const net = () => {
       const nid = g.netA ? g.netA.x.id : g.diff ? uid() : null, nm = 'Écart remboursement ' + bkName(g.D[0].label);
       mutate(() => { const mm = month(k);
         A_.forEach(a => { mm[a.t] = mm[a.t].filter(x => x.id !== a.x.id); });
@@ -369,7 +369,9 @@ function bkView() {
         else if (g.diff > 0) mm.incomes.unshift({ id: nid, name: nm, amount: c2e(g.diff), date: String(g.c.day), status: 'Reçu', isFixed: false, bk: 1 });
         else if (g.diff < 0) mm.expenses.unshift({ id: nid, name: nm, amount: c2e(-g.diff), date: String(g.c.day), status: 'Payé', cat: 'Autre', isFixed: false, isDivided: false, bk: 1 });
         mm.rec = Object.assign({}, mm.rec); mm.rec.grp = (mm.rec.grp || []).concat([{ h: [g.c.h, ...g.D.map(x => x.h)], id: nid, own: !!g.netA, rm: A_.map(a => ({ t: a.t, x: JSON.parse(JSON.stringify(a.x)) })) }]); }, 'Compté en net');
-      return re(); }
+      re(); };
+      if (A_.length) return void ask('Compter en net : ' + A_.map(a => '« ' + a.label + ' » ' + eur(c2e(Math.abs(a.amt)))).join(', ') + ' (payé pour l\'autre personne) sera retiré de l\'app' + (g.diff ? ', remplacé par une ligne de ' + (g.diff > 0 ? '+' : '−') + eur(c2e(Math.abs(g.diff))) : '') + '. Continuer ?', { ok: 'Compter en net' }).then(yes => yes && net());
+      return net(); }
     if (b.dataset.gdet) { const g = R.approx[+b.dataset.gdet]; bkAdd([g.c, ...g.free]); return re(); }
     if (b.dataset.gno) { const g = R.approx[+b.dataset.gno]; mutate(() => { const mm = month(k); mm.rec = Object.assign({}, mm.rec); mm.rec.nogrp = [...new Set([...(mm.rec.nogrp || []), g.c.h])]; }, false); return re(); }
     if (b.dataset.gundo) { const z = R.grp.find(x => x.g.h[0] === b.dataset.gundo); if (!z) return; mutate(() => { const mm = month(k); mm.rec.grp = (mm.rec.grp || []).filter(x => x !== mm.rec.grp.find(y => y.h[0] === z.g.h[0])); if (z.g.id && !z.g.own) { mm.incomes = mm.incomes.filter(x => x.id !== z.g.id); mm.expenses = mm.expenses.filter(x => x.id !== z.g.id); } (z.g.rm || []).forEach(r => { if (!mm[r.t].some(x => x.id === r.x.id)) mm[r.t].unshift(r.x); }); }, 'Regroupement annulé'); return re(); }
@@ -382,8 +384,9 @@ function bkView() {
     if (b.dataset.unpaid) { mutate(() => { const x = item(); if (x) x.status = b.dataset.t === 'incomes' ? 'En attente' : 'Prévu'; }, false); return re(); }
     if (b.dataset.unhalf) { mutate(() => { const x = month(k).expenses.find(y => y.id === b.dataset.unhalf); if (x) x.isDivided = false; }, '« ½ Partagé » retiré'); return re(); }
     if (b.dataset.open) { const t = b.dataset.t, id = b.dataset.open; d.close(); if (ck() !== k) { cur = new Date(+k.slice(0, 4), +k.slice(5) - 1, 1); } return openPanel(t, id); }
-    if (b.dataset.recal) { const v = +b.dataset.recal; if (!b.dataset.nc && !confirm('Le solde au 1er ' + mlab(k).toLowerCase() + ' passera de ' + eur(c2e(V.init)) + ' à ' + eur(c2e(V.init + v)) + '. Continuer ?')) return;
-      mutate(() => { month(k).bankBalance = c2e(V.init + v); }, 'Solde au 1er corrigé'); return re(); }
+    if (b.dataset.recal) { const v = +b.dataset.recal; const fix = () => { mutate(() => { month(k).bankBalance = c2e(V.init + v); }, 'Solde au 1er corrigé'); re(); };
+      if (!b.dataset.nc) return void ask('Le solde au 1er ' + mlab(k).toLowerCase() + ' passera de ' + eur(c2e(V.init)) + ' à ' + eur(c2e(V.init + v)) + '. Continuer ?', { ok: 'Corriger le solde' }).then(yes => yes && fix());
+      return fix(); }
   };
   if (!d.open) d.showModal();
 }

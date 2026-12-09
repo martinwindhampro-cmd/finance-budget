@@ -42,8 +42,8 @@ function linkAnswer(id, ok) {
 }
 function linkRemove(id) {
   const l = LINKS.find(x => x.id === id); if (!l) return;
-  if (!confirm('Retirer la connexion avec ' + otherOf(l) + ' ? Vous ne verrez plus le nom de vos comptes respectifs.')) return;
-  db.collection('links').doc(id).delete().then(() => toast('Connexion retirée')).catch(e => toast('⚠ ' + (e.code || e.message)));
+  ask('Retirer la connexion avec ' + otherOf(l) + ' ? Vous ne verrez plus le nom de vos comptes respectifs.', { ok: 'Retirer', danger: 1 }).then(yes => { if (!yes) return;
+    db.collection('links').doc(id).delete().then(() => toast('Connexion retirée')).catch(e => toast('⚠ ' + (e.code || e.message))); });
 }
 const linkPending = () => LINKS.filter(l => l.status === 'pending' && l.to === myEmail());
 function linksMsgHTML() {
@@ -56,7 +56,7 @@ function linksMsgHTML() {
 function linksCardHTML() {
   const L = LINKS.slice().sort((a, b) => (a.status === 'accepted' ? 0 : 1) - (b.status === 'accepted' ? 0 : 1));
   return `<section class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2>Mes connexions</h2>
-    <p class="note" style="font-size:13px">Les personnes connectées voient le nom de tes comptes (pas les soldes) : virements sur le bon compte, remboursements entre vous. Chacun doit accepter.</p>
+    <p class="note" style="font-size:calc(13*var(--u))">Les personnes connectées voient le nom de tes comptes (pas les soldes) : virements sur le bon compte, remboursements entre vous. Chacun doit accepter.</p>
     ${L.map(l => `<div class="row" style="padding:4px"><span class="avatar">${initials(otherOf(l))}</span><span class="rt"><span class="rn">${esc(otherOf(l))}</span><span class="rs">${l.status === 'accepted' ? '✓ connectés' : l.status === 'pending' ? (l.to === myEmail() ? 'te demande la connexion' : 'en attente de sa réponse') : 'a refusé'}</span></span>
       ${l.status === 'pending' && l.to === myEmail() ? `<button class="btn sm p" data-a="link-yes" data-id="${esc(l.id)}">Accepter</button>` : ''}<button class="x" data-a="link-del" data-id="${esc(l.id)}" aria-label="Retirer">${svg('x', 15)}</button></div>`).join('') || '<p class="empty" style="padding:6px">Aucune connexion pour l\'instant.</p>'}
     <span style="display:flex;gap:8px"><input class="in" id="link-email" type="email" placeholder="Email de la personne" aria-label="Email de la personne"><button class="btn p" data-a="link-req">Connecter</button></span>
@@ -207,7 +207,7 @@ const lastPay = d => (d.payments || []).map(p => p.date).sort().pop();
 function otherDebtsHTML(A) {
   const L = A.filter(e => !debtInfo(e.d).done).map(e => [e, lenderAcc(e), borrowerAcc(e)]).filter(([, la, ba]) => (la && la !== active) || (ba && ba !== active)).filter(([, la, ba]) => la !== active && ba !== active);
   if (!L.length) return '';
-  return `<div class="odebts"><span class="note" style="font-size:12px">Dans tes autres comptes</span>${L.map(([e, la, ba]) => { const acc = la && ACC[la] ? la : ba;
+  return `<div class="odebts"><span class="note" style="font-size:calc(12*var(--u))">Dans tes autres comptes</span>${L.map(([e, la, ba]) => { const acc = la && ACC[la] ? la : ba;
     return `<button class="chip" data-a="debt-goto" data-acc="${acc}" data-id="${e.d.id}">${esc(e.d.emo || '💸')} ${esc(e.d.name)} · ${la && ACC[la] ? 'à recevoir' : 'à rembourser'} ${eur0(debtInfo(e.d).left)} <span class="note">(${esc(ACC[acc]?.name || '')})</span></button>`; }).join('')}</div>`;
 }
 
@@ -219,9 +219,9 @@ function personAccPicker(selId, label, getPerson, current) {
   const box = document.createElement('div'); box.className = 'fl'; sel.closest('label').after(box);
   const upd = async () => {
     const p = getPerson(); if (!p || p.kind !== 'user' || mine(p.uid)) { box.innerHTML = ''; return; }
-    box.innerHTML = `<span>${label(p)}</span><p class="note" style="font-size:12px">Chargement de ses comptes…</p>`;
+    box.innerHTML = `<span>${label(p)}</span><p class="note" style="font-size:calc(12*var(--u))">Chargement de ses comptes…</p>`;
     const D = await dirOf(p.email), L = (D?.accounts || []);
-    if (!L.length) { box.innerHTML = `<span>${label(p)}</span><p class="note" style="font-size:12px">Ses comptes ne sont pas visibles : il faut qu'elle ouvre l'app à jour (et que vous soyez connectés). En attendant, ce sera son compte par défaut.</p>`; return; }
+    if (!L.length) { box.innerHTML = `<span>${label(p)}</span><p class="note" style="font-size:calc(12*var(--u))">Ses comptes ne sont pas visibles : il faut qu'elle ouvre l'app à jour (et que vous soyez connectés). En attendant, ce sera son compte par défaut.</p>`; return; }
     const cur = L.some(a => a.id === current) ? current : D.recv;
     box.innerHTML = `<label class="fl">${label(p)}<select class="in" id="${selId}-acc">${L.map(a => `<option value="${esc(a.id)}" data-name="${esc(a.name)}"${jointEntry(a) ? ' data-joint="1"' : ''} ${a.id === cur ? 'selected' : ''}>${esc(a.name + tagOf(a.name, a.bank, jointEntry(a)))}</option>`).join('')}</select></label>`;
   };
@@ -305,7 +305,7 @@ function askDeleteMode(what, hasMov, shared, purge) {
       <button class="row rowb modeopt" data-m="keep"><span class="ico" style="--c:#10B981">${svg('check')}</span><span class="rt"><span class="rn">${purge ? 'Garder les mouvements' : 'Clôturer et garder les mouvements'}</span><span class="rs" style="white-space:normal">L'argent déjà remboursé reste dans les comptes.${purge ? '' : ' Plus rien à rembourser : l\'avance passe dans l\'historique (« abandonnée »).'}</span></span></button>
       <button class="row rowb modeopt" data-m="all"><span class="ico" style="--c:#E11D48">${svg('trash')}</span><span class="rt"><span class="rn">Supprimer aussi les mouvements</span><span class="rs" style="white-space:normal">Les virements et recettes créés par ces remboursements sont retirés des comptes${shared ? ', des deux côtés' : ''}.</span></span></button>`
       : `<p class="note">Aucun mouvement n'a été enregistré pour ${esc(what)}.</p><button class="btn danger big" data-m="all">Supprimer</button>`}
-      ${shared ? `<p class="note" style="font-size:12px">🤝 Avance partagée : la suppression sera faite quand l'autre personne aura accepté.</p>` : ''}
+      ${shared ? `<p class="note" style="font-size:calc(12*var(--u))">🤝 Avance partagée : la suppression sera faite quand l'autre personne aura accepté.</p>` : ''}
       <button class="btn" data-x>Annuler</button></div>`;
     d.onclick = e => { if (e.target.closest('[data-x]')) return end(null); const b = e.target.closest('[data-m]'); if (b) end(b.dataset.m); };
     d.showModal();
@@ -332,8 +332,7 @@ function warnMembers(e, text) {
 async function removeDebt(e) {
   const d = e.d, shared = !!e.home.shared, purge = !!d.arch || debtInfo(d).done;
   if (shared && d.invite && d.invite.status !== 'accepted') {                // demande pas (encore) acceptée : retrait direct
-    if (!confirm('Retirer la part de ' + sideLabel(borrowerOf(d), e.home.acc) + ' (' + eur(d.amount) + ') ?')) return;
-    return declinedAction(d.id, 'drop');
+    return ask('Retirer la part de ' + sideLabel(borrowerOf(d), e.home.acc) + ' (' + eur(d.amount) + ') ?', { ok: 'Retirer', danger: 1 }).then(yes => yes && declinedAction(d.id, 'drop'));
   }
   const mode = await askDeleteMode((purge ? 'définitivement ' : '') + '« ' + d.name + ' »', (d.payments || []).some(payHasMov), shared, purge); if (!mode) return;
   if (shared) return debtRequest(e, { type: 'debt', mode, purge });
@@ -443,7 +442,7 @@ function debtView(id) {
       <button class="dopt" data-comp>↔ <span><b>Dépense commune</b><small>payée par l'un de vous : déduite ou ajoutée, sans virement</small></span></button>
       <button class="dopt" data-remind>${d.remind ? `🔔 <span><b>Rappel</b><small>${esc(remindText(d.remind))}</small></span>` : '🔔 <span><b>Rappel</b><small>choisis quand être prévenu</small></span>'}</button>
     </div>`}
-    <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">Remboursements ${P_.length ? '(' + P_.length + ')' : ''}</b>
+    <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:calc(14*var(--u))">Remboursements ${P_.length ? '(' + P_.length + ')' : ''}</b>
       ${P_.map(p => p.comp ? compRowHTML(p, d) : `<div class="row prow" style="padding:8px 4px"><button class="rowb" data-pedit="${p.id}" style="flex:1;min-width:0"><span class="ico sm" style="--c:#10B981">${svg('up', 17)}</span><span class="rt"><span class="rn">${esc(p.label || 'Remboursement')}</span><span class="rs">${new Date(p.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} · ${esc(p.fromName || 'Autre')} → ${esc(p.toName || '')}${p.by && p.by !== currentUser.uid ? ' · saisi par ' + esc(shortName(d.emails?.[p.by] || '')) : ''}${p.ed ? ' · modifié' : ''}${p.over ? ' · dont ' + eur(p.over) + ' reportés dans l\'autre sens' : ''}${p.rej ? ' · <b style="color:var(--bad)">❌ pas reçu</b>' : p.pend ? ' · <b style="color:var(--warn)">⏳ à confirmer</b>' : p.okAt ? ' · ✓ confirmé' : ''}</span></span><b class="num" style="color:${p.rej ? 'var(--mute)' : 'var(--ok)'}">+${eur(p.amount)}</b></button>${!p.by || p.by === currentUser.uid ? `<button class="x" data-del="${p.id}" aria-label="Supprimer ce remboursement">${svg('trash', 15)}</button>` : ''}</div>`).join('') || '<p class="note" style="padding:6px 4px">Aucun remboursement pour l\'instant.</p>'}</div>
     <div class="dact"><button class="btn" data-ed>Modifier</button><button class="btn" data-x>Fermer</button></div></div>`;
   dl.onclick = ev => {
@@ -512,9 +511,10 @@ async function payDialog(id) {
       if (t.user && !f) { toast('Choisis le compte d\'où part le virement'); return false; }
       const p = { amount: amt, date: r.date, from: f, to: t, label: r.label.trim() || 'Remboursement ' + d.name };
       const over = amt > i.left + 0.001, plan = over ? overPlan(e, f, t) : null;
-      if (over && !confirm(plan ? overText(e, plan, amt) : `Ce montant dépasse ce qu'il reste (${eur(i.left)}). Enregistrer quand même ?`)) return false;
-      try { localStorage.setItem('payFrom', f || ''); } catch (er) {}
-      if (plan) payOver(id, plan, p); else payCreate(id, p);
+      const run = () => { try { localStorage.setItem('payFrom', f || ''); } catch (er) {}
+        if (plan) payOver(id, plan, p); else payCreate(id, p); };
+      if (over) { ask(plan ? overText(e, plan, amt) : `Ce montant dépasse ce qu'il reste (${eur(i.left)}). Enregistrer quand même ?`, { ok: 'Enregistrer quand même' }).then(yes => { if (yes) { run(); $('dlg').close(); } }); return false; }   // la fenêtre reste ouverte pendant la question
+      run();
     } });
   $('f_date').type = 'date';
   payPicks(T);
@@ -556,7 +556,7 @@ async function payCreate(id, p, opt = {}) {
 }
 async function payDelete(id, pid) {
   const e = findDebt(id); const p = e && (e.d.payments || []).find(x => x.id === pid); if (!p) return;
-  if ((p.pend || p.rej) && !p.okAt && mine(p.by)) { if (!confirm('Supprimer ce remboursement de ' + eur(p.amount) + ' (pas encore confirmé) ?')) return; return payRejAction(id, pid, 'drop'); }
+  if ((p.pend || p.rej) && !p.okAt && mine(p.by)) { if (!await ask('Supprimer ce remboursement de ' + eur(p.amount) + ' (pas encore confirmé) ?', { ok: 'Supprimer', danger: 1 })) return; return payRejAction(id, pid, 'drop'); }
   const mode = await askDeleteMode('ce remboursement de ' + eur(p.amount), payHasMov(p), !!e.home.shared); if (!mode) return;
   if (e.home.shared) return debtRequest(e, { type: 'pay', pid, mode });
   if (mode === 'all') await cleanMovs(Object.assign({}, p, { inc: p.inc, exp: p.exp }));

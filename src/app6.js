@@ -24,13 +24,13 @@ function vSavAccueil() {
         <span class="s">Ce mois : <b class="num">+${eur(inMo)}</b> versés · <b class="num">−${eur(outMo)}</b> retirés</span>
       </div>
       ${goal > 0 ? `<div style="display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--sav-t)"><span>${esc(G.name || 'Objectif')} · ${eur0(goal)}</span><b class="num" style="color:#fff">${Math.round(gp)} %</b></div>
-        <div class="hb"><i style="width:${gp}%"></i></div><span style="font-size:12px;color:var(--sav-t)">${eta}</span></div>` : ''}
+        <div style="display:flex;justify-content:space-between;font-size:calc(13*var(--u));color:var(--sav-t)"><span>${esc(G.name || 'Objectif')} · ${eur0(goal)}</span><b class="num" style="color:#fff">${Math.round(gp)} %</b></div>
+        <div class="hb"><i style="width:${gp}%"></i></div><span style="font-size:calc(12*var(--u));color:var(--sav-t)">${eta}</span></div>` : ''}
       <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="bk" data-a="sav-goal">${goal > 0 ? 'Modifier l\'objectif' : '+ Fixer un objectif commun'}</button><button class="bk" data-a="bank">Solde de départ : ${eur(c.init)} ${c.bankSet ? '(saisi)' : '(calculé)'}</button></div>
     </section>
     <section class="card small" style="display:flex;flex-direction:column;gap:12px"><h2>${mem.length > 1 ? 'Membres' : 'Compte personnel'}</h2>
       ${mem.map(x => `<div class="row" style="padding:2px"><span class="avatar lg">${initials(x.email)}</span><span class="rt"><span class="rn">${esc(x.me ? 'Moi' : x.email)}</span><span class="rs">${x.owner ? 'Propriétaire' : 'Membre'}</span></span></div>`).join('')}
-      <label class="chk" style="font-size:13px"><input type="checkbox" data-a="sav-incl" data-id="${active}" ${savIncluded(active) ? 'checked' : ''}>Compter dans mon épargne totale</label>
+      <label class="chk" style="font-size:calc(13*var(--u))"><input type="checkbox" data-a="sav-incl" data-id="${active}" ${savIncluded(active) ? 'checked' : ''}>Compter dans mon épargne totale</label>
       ${mem.length < 2 ? '<button class="lnk" data-view="parametres" data-pt="compte" style="align-self:flex-start">Partager ce compte</button>' : ''}
     </section>
   </div>

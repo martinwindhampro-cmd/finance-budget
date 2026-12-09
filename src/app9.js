@@ -47,7 +47,7 @@ function fxSelectHTML() {
   if (!mine.includes(cur) && !rest.includes(cur)) mine.push(cur);
   const opt = c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(curLabel(c))}</option>`;
   const options = mine.length > 1 ? `<optgroup label="Mes monnaies">${mine.map(opt).join('')}</optgroup><optgroup label="Toutes les monnaies">${rest.map(opt).join('')}</optgroup>` : mine.concat(rest).map(opt).join('');
-  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${options}</select></label><span id="pn-fx" class="note" style="font-size:13px">${fxLine()}</span></div>`;
+  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${options}</select></label><span id="pn-fx" class="note" style="font-size:calc(13*var(--u))">${fxLine()}</span></div>`;
 }
 function fxPaint() { const e = $('pn-fx'); if (e) e.innerHTML = fxLine(); }
 
@@ -69,7 +69,7 @@ function goalsHTML() {
       return `<div class="goal${i.done ? ' done' : ''}"><button class="goalb" data-a="goal-edit" data-id="${g.id}">
         <span class="gemo">${esc(g.emo || '🎯')}</span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
         <div class="bar"><i style="width:${i.p}%;--c:${i.done ? 'var(--ok)' : '#14B8A6'}"></i></div>
-        <div class="gfoot"><span class="note" style="font-size:12px">${i.done ? '🎉 Objectif atteint !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
+        <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Objectif atteint !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
         ${i.done ? '' : `<button class="btn sm" data-a="goal-add" data-id="${g.id}">+ Ajouter</button>`}</div></div>`; }).join('')}</div>`
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
   </section>`;
@@ -91,7 +91,7 @@ function goalDialog(id) {
   if (g) { $('dlg').querySelector('.dact').insertAdjacentHTML('afterbegin', '<button type="button" class="btn" id="g-todebt" title="Le transformer en avance à rembourser">C\'est un remboursement</button>'); $('g-todebt').onclick = () => goalToDebt(g); }
   const f = $('dlg').querySelector('form');
   f.insertAdjacentHTML('afterbegin', '');
-  $('f_name').closest('label').insertAdjacentHTML('beforebegin', `<div class="chips" id="g-emo" role="group" aria-label="Icône">${GOAL_EMO.map(e => `<button type="button" class="chip${e === emo ? ' on' : ''}" data-e="${e}" style="font-size:18px;padding:4px 10px">${e}</button>`).join('')}</div>`);
+  $('f_name').closest('label').insertAdjacentHTML('beforebegin', `<div class="chips" id="g-emo" role="group" aria-label="Icône">${GOAL_EMO.map(e => `<button type="button" class="chip${e === emo ? ' on' : ''}" data-e="${e}" style="font-size:calc(18*var(--u));padding:4px 10px">${e}</button>`).join('')}</div>`);
   $('g-emo').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; emo = b.dataset.e; $$('#g-emo .chip').forEach(x => x.classList.toggle('on', x === b)); };
 }
 function goalAddDialog(id) {
@@ -144,7 +144,7 @@ function loansHTML() {
       return `<div class="row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px"><button class="rowb" data-a="loan-open" data-id="${l.id}">${l.site ? ico({ cat: 'Banque', site: l.site }, 'expenses') : `<span class="ico" style="--c:#6366F1">${svg(ic)}</span>`}<span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${esc(kl)}${l.bank ? ' · ' + esc(l.bank) : ''} · ${String(num(l.rate)).replace('.', ',')} % · ${done ? 'remboursé ✓' : notYet ? 'commence ' + mlab(l.start).toLowerCase() : 'fin ' + mlab(c.end).toLowerCase()}</span></span>
         <span class="ra" style="text-align:right"><b class="num">${done ? '0 €' : eur0(c.left)}</b><span class="rs" style="display:block">${eur(c.total)} / mois</span></span></button>
         <div class="bar" style="margin:0 6px"><i style="width:${c.p}%;--c:${done ? 'var(--ok)' : 'var(--acc)'}"></i></div>
-        <span class="note" style="font-size:12px;padding:0 6px">${Math.round(c.p)} % remboursé · échéance ${Math.min(c.paid, c.n)} / ${c.n}</span></div>`; }).join('')
+        <span class="note" style="font-size:calc(12*var(--u));padding:0 6px">${Math.round(c.p)} % remboursé · échéance ${Math.min(c.paid, c.n)} / ${c.n}</span></div>`; }).join('')
       || '<p class="empty">Ajoute tes prêts (immobilier, auto, conso…) pour voir ce qu\'il reste à rembourser, les intérêts et la date de fin.</p>'}
   </section>`;
 }
@@ -161,7 +161,7 @@ function loanDialog(id) {
       { id: 'day', label: 'Jour du prélèvement', value: l?.day || '', ph: 'ex. 5' },
       { id: 'ins', label: 'Assurance par mois (facultatif)', type: 'num', value: l?.ins, ph: '0' },
       { id: 'pay', label: 'Mensualité hors assurance (si tu la connais)', type: 'num', value: l?.pay, ph: 'calculée automatiquement', hint: 'Laisse vide : l\'app la calcule. Remplis-la si ton contrat indique un montant un peu différent.' }],
-    onDelete: l ? () => { if (!confirm('Supprimer ce crédit ? Sa mensualité sera retirée des charges fixes à partir de ce mois.')) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); } : null,
+    onDelete: l ? () => { ask('Supprimer ce crédit ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
     onSave: v => {
       if (!v.name) { toast('Donne un nom au crédit'); return false; }
       if (!(v.capital > 0) || !(v.months >= 1)) { toast('Montant et durée obligatoires'); return false; }
@@ -186,8 +186,8 @@ function loanView(id) {
       <div class="kp" style="box-shadow:none;background:var(--soft)"><span>Dernière échéance</span><b>${mlab(c.end)}</b><small>${Math.max(0, c.n - c.paid)} mois restants</small></div>
       <div class="kp" style="box-shadow:none;background:var(--soft)"><span>Coût total du crédit</span><b class="num">${eur(c.cost)}</b><small>intérêts ${eur(c.interest)}${c.ins ? ' + assurance ' + eur(c.insTotal) : ''}</small></div>
     </div>
-    <p class="note" style="font-size:13px">Emprunté : <b>${eur(c.C)}</b> à ${String(num(l.rate)).replace('.', ',')} % sur ${c.n} mois${c.n >= 12 ? ' (' + (c.n / 12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ans)' : ''}. Intérêts déjà payés : ${eur(c.interestPaid)}.${l.fixed ? ' Mensualité incluse dans tes charges fixes.' : ''}</p>
-    <div class="tw"><table class="tpl" style="font-size:13px"><thead><tr><th>Année</th><th style="text-align:right">Capital</th><th style="text-align:right">Intérêts</th><th style="text-align:right">Reste dû</th></tr></thead><tbody>
+    <p class="note" style="font-size:calc(13*var(--u))">Emprunté : <b>${eur(c.C)}</b> à ${String(num(l.rate)).replace('.', ',')} % sur ${c.n} mois${c.n >= 12 ? ' (' + (c.n / 12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ans)' : ''}. Intérêts déjà payés : ${eur(c.interestPaid)}.${l.fixed ? ' Mensualité incluse dans tes charges fixes.' : ''}</p>
+    <div class="tw"><table class="tpl" style="font-size:calc(13*var(--u))"><thead><tr><th>Année</th><th style="text-align:right">Capital</th><th style="text-align:right">Intérêts</th><th style="text-align:right">Reste dû</th></tr></thead><tbody>
       ${years.map(([y, n, cap, it, rest]) => `<tr${y === String(new Date().getFullYear()) ? ' style="background:var(--acc-s)"' : ''}><td>${y}${n < 12 ? ` <small style="color:var(--mute)">(${n} mois)</small>` : ''}</td><td class="num" style="text-align:right">${eur0(cap)}</td><td class="num" style="text-align:right">${eur0(it)}</td><td class="num" style="text-align:right">${eur0(rest)}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="dact"><button class="btn" data-ed>Modifier</button><button class="btn p" data-x>Fermer</button></div></div>`;

@@ -24,7 +24,7 @@ function askModeOnce() {
     if (has() || $('dlg').open || P) return;
     const d = $('dlg');
     d.innerHTML = `<div class="dw"><div class="dh"><h2>Bienvenue 👋</h2></div>
-      <p class="note" style="font-size:15px">Comment veux-tu utiliser l'application ? Tu pourras changer à tout moment dans Réglages.</p>
+      <p class="note" style="font-size:calc(15*var(--u))">Comment veux-tu utiliser l'application ? Tu pourras changer à tout moment dans Réglages.</p>
       <button class="row rowb modeopt" data-m="simple"><span class="ico" style="--c:#10B981">${svg('check')}</span><span class="rt"><span class="rn">Simple</span><span class="rs" style="white-space:normal">L'essentiel : ce qu'il me reste, ajouter une dépense, ce qui est à payer.</span></span></button>
       <button class="row rowb modeopt" data-m="full"><span class="ico" style="--c:#4338CA">${svg('chart')}</span><span class="rt"><span class="rn">Complet</span><span class="rs" style="white-space:normal">Tout : budgets, épargne, historique, alertes, virements…</span></span></button></div>`;
     d.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; d.close(); setMode(b.dataset.m); };
@@ -43,7 +43,7 @@ function vSimpleAccueil() {
   V.innerHTML = `
   ${empty ? `<section class="card" style="display:flex;flex-direction:column;gap:12px">
       <h2>Pour commencer</h2>
-      <p class="note" style="font-size:15px">Trois petites étapes, ensuite tout se fait tout seul chaque mois.</p>
+      <p class="note" style="font-size:calc(15*var(--u))">Trois petites étapes, ensuite tout se fait tout seul chaque mois.</p>
       <button class="btn big" data-a="bank">1. Combien j'ai sur mon compte</button>
       <button class="btn big" data-a="ob-inc">2. Mon salaire (chaque mois)</button>
       <button class="btn big" data-a="ob-fix">3. Une facture qui revient (loyer, abonnement…)</button></section>` : ''}
@@ -71,7 +71,7 @@ function vSimpleAccueil() {
   </section>
   ${debtsHTML(true)}
   ${goals().length ? goalsHTML() : ''}
-  <p class="note" style="text-align:center;font-size:13px">Touche une ligne pour la modifier. Touche l'étiquette « À payer » pour la marquer payée.</p>`;
+  <p class="note" style="text-align:center;font-size:calc(13*var(--u))">Touche une ligne pour la modifier. Touche l'étiquette « À payer » pour la marquer payée.</p>`;
 }
 
 /* ---------- Saisie simple ---------- */
@@ -92,7 +92,7 @@ function paintSimplePanel() {
     <label class="fl">Quel jour du mois ?<input class="in" id="pn-d" type="number" min="1" max="31" inputmode="numeric" value="${esc(d.date)}" data-pf="date" placeholder="ex. ${today()}"></label>
     ${fixed ? `<div class="fixinfo"><b>Revient chaque mois</b><button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Ne plus répéter à partir du mois prochain</button></div>`
       : `<label class="chk big"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Revient tous les mois</label>`}
-    ${sav ? '' : `<button class="lnk" data-p="full" style="align-self:flex-start;font-size:14px">Plus d'options (catégorie, icône${ex ? ', ½ partagé' : ''}…)</button>`}
+    ${sav ? '' : `<button class="lnk" data-p="full" style="align-self:flex-start;font-size:calc(14*var(--u))">Plus d'options (catégorie, icône${ex ? ', ½ partagé' : ''}…)</button>`}
   </div>
   <div class="pfoot">
     <button class="btn p big" style="flex:1" data-p="save">Enregistrer</button>

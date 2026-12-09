@@ -33,7 +33,7 @@ function splitDialog(preset = {}) {
     <div id="sp-rows" style="display:flex;flex-direction:column;gap:8px"></div>
     <button type="button" class="btn sm" data-sp-add style="align-self:flex-start">${svg('plus', 15)} Ajouter une personne</button>
     <label class="chk" id="sp-comp-l" hidden><input type="checkbox" id="sp-comp" checked>Déduire des avances en cours (comme Tricount)</label>
-    <div id="sp-compi" class="note" style="font-size:12.5px;display:flex;flex-direction:column;gap:2px"></div>
+    <div id="sp-compi" class="note" style="font-size:calc(12.5*var(--u));display:flex;flex-direction:column;gap:2px"></div>
     <div id="sp-sum" class="spsum"></div>
     <div class="dact"><button type="button" class="btn" data-x>Annuler</button><button class="btn p" id="sp-ok">Créer le partage</button></div></form>`;
   splitRows(); splitSum();
@@ -173,7 +173,7 @@ function groupView(gid) {
       ${L.map(e => { const d = e.d, st = partState(d), B = borrowerOf(d);
         return `<button class="row rowb" style="padding:8px 4px" data-part="${d.id}"><span class="avatar">${initials(B.email || B.who)}</span><span class="rt"><span class="rn">${esc(sideLabel(B))}${B.kind === 'user' ? ' 🤝' : ''}</span><span class="rs" style="color:${st[1]}">${st[0]}</span></span><b class="num">${eur(num(d.amount))}</b></button>`; }).join('')}
     </div>
-    ${s.no ? '<p class="note" style="font-size:12px">Touche une part refusée pour la garder en suivi perso ou la retirer.</p>' : ''}
+    ${s.no ? '<p class="note" style="font-size:calc(12*var(--u))">Touche une part refusée pour la garder en suivi perso ou la retirer.</p>' : ''}
     <div class="dact"><button class="btn" data-x>Fermer</button></div></div>`;
   dl.onclick = ev => {
     if (ev.target.closest('[data-x]')) return dl.close();

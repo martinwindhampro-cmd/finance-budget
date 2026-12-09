@@ -987,7 +987,7 @@ const deleteAccount = () => pwdDialog({ title: 'Supprimer mon profil', danger: t
     await userDoc(u).delete().catch(() => {});
     await currentUser.delete();
     await wipeDevice();
-    alert('Ton profil et tes données ont été définitivement supprimés.');
+    await ask('Ton profil et tes données ont été définitivement supprimés.', { info: 1, ok: 'OK', title: 'C’est fait' });
     location.reload();
   } });
 // Efface la copie hors ligne des données et les repères liés au compte (le thème et le mode d'affichage restent)

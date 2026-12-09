@@ -31,8 +31,8 @@ function destHTML() {
   if (!P || P.xk !== 'person') return '';
   const e = String(P.d.email || '').trim().toLowerCase(); if (!okEmail(e) || e === myEmail()) return '';
   const D = DIR[e];
-  if (D === undefined) return '<p class="note" style="font-size:12px">Recherche de ses comptes…</p>';
-  if (!D || !(D.accounts || []).length) return `<p class="note" style="font-size:12px">${isLinked(e) ? 'Ses comptes ne sont pas encore visibles (app pas à jour chez elle ?)' : 'Pour choisir sur quel compte elle reçoit, connectez-vous (elle doit accepter).'} Sinon, le virement arrivera sur son compte par défaut.${isLinked(e) || linkWith(e)?.status === 'pending' ? '' : ' <button class="lnk" data-p="linkreq">Demander la connexion</button>'}${linkWith(e)?.status === 'pending' ? ' <b>Demande en attente.</b>' : ''}</p>`;
+  if (D === undefined) return '<p class="note" style="font-size:calc(12*var(--u))">Recherche de ses comptes…</p>';
+  if (!D || !(D.accounts || []).length) return `<p class="note" style="font-size:calc(12*var(--u))">${isLinked(e) ? 'Ses comptes ne sont pas encore visibles (app pas à jour chez elle ?)' : 'Pour choisir sur quel compte elle reçoit, connectez-vous (elle doit accepter).'} Sinon, le virement arrivera sur son compte par défaut.${isLinked(e) || linkWith(e)?.status === 'pending' ? '' : ' <button class="lnk" data-p="linkreq">Demander la connexion</button>'}${linkWith(e)?.status === 'pending' ? ' <b>Demande en attente.</b>' : ''}</p>`;
   if (!P.toAccPicked || !D.accounts.some(a => a.id === P.toAcc)) P.toAcc = D.accounts.some(a => a.id === D.recv) ? D.recv : D.accounts[0].id;
   return `<div class="fl">Sur quel compte de ${esc(shortName(e))} ?${D.accounts.map(a => `<button class="row rowb${P.toAcc === a.id ? ' on' : ''}" data-p="tacc" data-v="${esc(a.id)}" aria-pressed="${P.toAcc === a.id}" style="border:1px solid ${P.toAcc === a.id ? 'var(--acc)' : 'var(--line)'};${P.toAcc === a.id ? 'background:var(--acc-s)' : ''}"><span class="accbig">${accBadge(jointEntry(a) ? Object.assign({ members: [1, 2] }, a) : a, 18)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, jointEntry(a) ? (/joint/i.test(a.name) ? 'Partagé' : 'Compte joint') : a.kind === 'epargne' ? 'Épargne' : 'Courant', a.id === D.recv ? 'par défaut' : ''].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>`;
 }
@@ -103,8 +103,8 @@ function triInfo(c) {
 }
 function triHTML() {
   const c = triChoice(); if (!c) return '';
-  if (c.unlinked) return '<p class="note" style="font-size:12px;margin:0"><b>Compter dans nos comptes</b> : possible avec une personne connectée (demande de connexion acceptée).</p>';
-  return `<label class="chk"><input type="checkbox" data-p="tri" ${P.tri === c.key ? 'checked' : ''}>Compter dans nos comptes (façon Tricount)</label><small class="note" id="pn-tri-info" style="font-size:12px;margin-top:-8px">${triInfo(c)}</small>`;
+  if (c.unlinked) return '<p class="note" style="font-size:calc(12*var(--u));margin:0"><b>Compter dans nos comptes</b> : possible avec une personne connectée (demande de connexion acceptée).</p>';
+  return `<label class="chk"><input type="checkbox" data-p="tri" ${P.tri === c.key ? 'checked' : ''}>Compter dans nos comptes (façon Tricount)</label><small class="note" id="pn-tri-info" style="font-size:calc(12*var(--u));margin-top:-8px">${triInfo(c)}</small>`;
 }
 const triKey = () => triChoice()?.key || '';
 function triPaint() {
@@ -408,7 +408,7 @@ function paintXfer() {
       ${sug.length ? `<div class="chips" style="margin-top:-6px">${sug.map(e => `<button class="chip${String(d.email || '').toLowerCase() === e ? ' on' : ''}" data-p="sugg" data-v="${esc(e)}"><span class="avatar">${initials(e)}</span>${esc(e.split('@')[0])}</button>`).join('')}</div>` : ''}
       <div id="pn-dacc" style="display:contents">${destHTML()}</div>
       <div id="pn-tri" style="display:contents" data-to="${esc(triKey())}">${triHTML()}</div>
-      <small class="note" style="font-size:12px;margin-top:-8px">La personne doit avoir un compte sur l'app avec cet email. Elle le reçoit en direct comme recette.</small>`}
+      <small class="note" style="font-size:calc(12*var(--u));margin-top:-8px">La personne doit avoir un compte sur l'app avec cet email. Elle le reçoit en direct comme recette.</small>`}
     <label class="fl">Libellé<input class="in" id="pn-n" list="pn-xl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="ex. Super U, EDF, Loyer… (sinon « ${esc(auto)} »)"><datalist id="pn-xl">${[...new Set(Object.values(S.months).flatMap(m => m.expenses.map(e => e.name)).filter(Boolean))].slice(-80).map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     <div class="fl">Catégorie <small style="font-weight:500;color:var(--mute)">— pour qu'il compte dans la bonne dépense (courses, énergie…)</small>
       <div class="chips">${['Virement', ...S.categories.filter(c => c !== 'Virement')].map(c => `<button class="chip cat${c === (d.cat || 'Virement') ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${c === 'Virement' ? 'Aucune (simple virement)' : esc(c)}</button>`).join('')}</div></div>
@@ -483,8 +483,7 @@ function processTransfers() { if (!sameUser() || !accIds.length) return; XF.in.f
 function xfAskAnswer(id, ok) {
   const t = XF.in.find(x => x.id === id); if (!t || t.status !== 'sent') return;
   if (ok) { xfAccepted.add(id); processTransfers(); return render(); }
-  if (!confirm('Refuser ce virement de ' + t.fromEmail + ' ? Rien ne sera ajouté à tes comptes.')) return;
-  return db.collection('transfers').doc(id).delete().then(() => toast('Virement refusé')).catch(e => toast('⚠ ' + (e.code || e.message)));
+  return ask('Refuser ce virement de ' + t.fromEmail + ' ? Rien ne sera ajouté à tes comptes.', { ok: 'Refuser', danger: 1 }).then(yes => yes && db.collection('transfers').doc(id).delete().then(() => toast('Virement refusé')).catch(e => toast('⚠ ' + (e.code || e.message))));
 }
 function xfAskHTML() {
   const L = xfUnknown(); if (!L.length) return '';
@@ -519,7 +518,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '9 déc. · v43';
+const APP_VERSION = '9 déc. · v44';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -583,13 +582,13 @@ function installHTML() {
   if (standalone()) body = '<p class="note"><b style="color:var(--ok)">✓ Tu utilises l\'application installée.</b> Elle se met à jour toute seule à chaque ouverture.</p>';
   else if (installEvt) body = '<p class="note">Ajoute Suivi dépenses à ton ordinateur ou ton téléphone : une icône, sa propre fenêtre, sans barre d\'adresse.</p><button class="btn p" data-a="install">Installer l\'application</button>';
   else if (isIOS()) body = `<p class="note">Sur iPhone, l'installation se fait depuis <b>Safari</b> :</p>
-      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px"><li>Touche le bouton <b>Partager</b> <span style="display:inline-block;vertical-align:-3px">${'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>'}</span> en bas de l'écran</li><li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b></li><li>Touche <b>Ajouter</b>, puis ouvre Suivi dépenses depuis son icône</li></ol>
-      <p class="note" style="font-size:12px">Tu devras te reconnecter une fois dans l'application.</p>`;
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:calc(14*var(--u))"><li>Touche le bouton <b>Partager</b> <span style="display:inline-block;vertical-align:-3px">${'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>'}</span> en bas de l'écran</li><li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b></li><li>Touche <b>Ajouter</b>, puis ouvre Suivi dépenses depuis son icône</li></ol>
+      <p class="note" style="font-size:calc(12*var(--u))">Tu devras te reconnecter une fois dans l'application.</p>`;
   else body = '<p class="note">Dans <b>Chrome</b> ou <b>Edge</b> : clique sur l\'icône d\'installation à droite de la barre d\'adresse (un écran avec une flèche), ou menu ⋮ › <b>Installer Suivi dépenses</b> (Edge : ⋯ › Applications › Installer).</p>';
   let th = 'auto'; try { th = localStorage.getItem('theme') || 'auto'; } catch (e) {}
   const tb = (v, l) => `<button class="${th === v ? 'on' : ''}" data-a="theme" data-v="${v}">${l}</button>`;
   return `<section class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2>Application</h2>
     <div class="fl">Affichage<div class="seg" role="group" aria-label="Affichage"><button class="${SIMPLE() ? 'on' : ''}" data-a="mode" data-v="simple">Simple</button><button class="${SIMPLE() ? '' : 'on'}" data-a="mode" data-v="full">Complet</button></div><small>Simple = l'essentiel, en gros. Choix propre à cet appareil.</small></div>
     <div class="fl">Apparence<div class="seg" role="group" aria-label="Apparence">${tb('auto', 'Auto')}${tb('light', 'Clair')}${tb('dark', 'Sombre')}</div><small>Auto = suit le réglage de l'appareil. Choix propre à cet appareil.</small></div>
-    ${body}<small class="note" style="font-size:12px">Version ${APP_VERSION}</small></section>`;
+    ${body}<small class="note" style="font-size:calc(12*var(--u))">Version ${APP_VERSION}</small></section>`;
 }

@@ -102,12 +102,16 @@ function compDialog(id, pid) {
       const half = !(v.part > 0), part = half ? Math.round(tot * 50) / 100 : Math.round(v.part * 100) / 100; if (part > tot) { toast('La part ne peut pas dépasser le montant'); return false; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis une date'); return false; }
       const side = v.who === O[0] ? 'B' : 'L', payer = side === 'B' ? Bn : Ln, label = v.label || 'Dépense commune';
-      if (side === 'B' && part > i.left + 0.001 && !confirm(`La part (${eur(part)}) dépasse ce qui reste dû (${eur(i.left)}). L'avance sera soldée. Continuer ?`)) return false;
+      const over = side === 'B' && part > i.left + 0.001;
+      const doAdd = () => {
       const end = () => { const n = findDebt(id); toast((side === 'B' ? '−' : '+') + eur(part) + ' · reste ' + eur(n ? debtInfo(n.d).left : 0)); render(); setTimeout(() => findDebt(id) && debtView(id), 300); };
       if (p0) return void updateDebt(e, x => { const q = (x.payments || []).find(z => z.id === pid); if (!q) return;
           Object.assign(q, { label, tot, part, half, side, payer, cat: v.cat, date: v.date, k: v.date.slice(0, 7), v: (q.v || 1) + 1, ed: { by: currentUser.uid, at: Date.now() } }); q.amount = compAmount(x, side, part, pid); compDone(x); })
         .then(() => compSync(id)).then(() => { warnMembers(e, 'Dépense commune modifiée : ' + compLabel({ label, tot }) + ' · « ' + d.name + ' »'); end(); }).catch(er => toast('⚠ ' + (er.code || er.message)));
       compAdd(e, { label, tot, part, half, side, payer, cat: v.cat, date: v.date, mk: v.mk === MK[0] ? 'both' : v.mk === MK[1] ? 'other' : false }).then(end).catch(er => toast('⚠ ' + (er.code || er.message)));
+      };
+      if (over) { ask(`La part (${eur(part)}) dépasse ce qui reste dû (${eur(i.left)}). L’avance sera soldée. Continuer ?`, { ok: 'Continuer' }).then(yes => { if (yes) { doAdd(); $('dlg').close(); } }); return false; }
+      doAdd();
     } });
   $('f_date').type = 'date';
 }
@@ -170,11 +174,14 @@ function cmInfo() {
   if (M === 'new') { const u = String(d.cmWho || '').startsWith('u:'); return `Ta part <b>${eur(v.mine)}</b> · une avance de <b>${eur(v.part)}</b> est créée${u ? ', une demande lui est envoyée' : ''}. Elle suit cette dépense si tu la modifies.`; }
   return '';
 }
+// Le bloc complet n'est montré qu'aux personnes concernées (une connexion, un compte partagé, un choix déjà fait) ; sinon un simple lien le déplie
+const cmRelevant = () => P.cmOpen || (P.cm && P.cm !== 'none') || P.cmDefOn || linkedPeople().length > 0 || isShared() || Object.keys(S.cmDef || {}).length > 0;
 function compPanelHTML() {
+  if (!cmRelevant()) return '<div id="cmbox"><button class="lnk" data-p="cmopen">↔ Dépense partagée avec quelqu’un ?</button></div>';
   const d = P.d, M = P.cm || 'none', C = compCands(), W = cmWhoOpts();
   if (M === 'new' && !d.cmWho) d.cmWho = W[0][0];
   const modes = [['none', 'Non'], ['half', 'Partagée'], ['debt', 'Déduire'], ['new', 'Avance']];
-  return `<div class="fl cmbox" id="cmbox">Dépense commune <span class="note" style="font-weight:500;font-size:12px">payée par toi pour vous deux</span>
+  return `<div class="fl cmbox" id="cmbox">Dépense commune <span class="note" style="font-weight:500;font-size:calc(12*var(--u))">payée par toi pour vous deux</span>
     <div class="seg" role="group" aria-label="Dépense commune">${modes.map(m => `<button class="${M === m[0] ? 'on' : ''}" data-p="cm" data-v="${m[0]}">${m[1]}</button>`).join('')}</div>
     ${M === 'debt' ? (C.length ? `<div class="chips">${C.map(c => `<button class="chip${P.comp === c.e.d.id ? ' on' : ''}" data-p="comp" data-v="${esc(c.e.d.id)}">↔ ${esc(c.who)} · ${esc(c.e.d.name)} · tu lui dois ${eur0(c.left)}</button>`).join('')}</div>` : '<small>Aucune dette en cours depuis ce compte. Choisis « Avance » si l\'autre doit te rembourser.</small>') : ''}
     ${M === 'new' ? `<label class="fl" style="margin:0">Qui te doit sa part ?<select class="in" data-pf="cmWho">${W.map(w => `<option value="${w[0]}" ${d.cmWho === w[0] ? 'selected' : ''}>${esc(w[1])}</option>`).join('')}</select></label>${d.cmWho === 'txt' ? `<input class="in" data-pf="cmName" placeholder="Son nom" value="${esc(d.cmName || '')}">` : ''}` : ''}

@@ -99,6 +99,26 @@ function toast(msg, opt = {}) {
   e.classList.add('on'); e.classList.toggle('act', !!e.querySelector('button'));
   clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on', 'act'), e.querySelector('button') ? 5000 : 2400);
 }
+/* Boîte de confirmation de l'application (remplace confirm / prompt / alert du navigateur : même allure partout, boutons nommés).
+   ask(texte, { ok, no, title, danger, type, info }) → Promise<true|false>.  type : mot à retaper pour valider.  info : un seul bouton.
+   Les scénarios de test (jsdom) gardent le confirm() simulé, sauf si window.__askUI est posé. */
+const NATIVE_ASK = /jsdom/i.test(navigator.userAgent);
+function ask(msg, opt = {}) {
+  if (NATIVE_ASK && !window.__askUI) return Promise.resolve(opt.info ? (alert(msg), true) : opt.type ? prompt(msg) === opt.type : confirm(msg));
+  return new Promise(res => {
+    let d = $('ask-dlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ask-dlg'; d.setAttribute('aria-labelledby', 'ask-title'); document.body.append(d); }
+    let done = false; const end = v => { if (done) return; done = true; d.close(); res(v); };
+    d.innerHTML = `<div class="dw"><div class="dh"><h2 id="ask-title">${esc(opt.title || (opt.info ? 'Information' : 'Confirmer ?'))}</h2></div>
+      <p style="margin:0;font-size:calc(14*var(--u));line-height:1.5">${String(msg).split('\n').map(esc).join('<br>')}</p>
+      ${opt.type ? `<input class="in" id="ask-in" autocomplete="off" autocapitalize="characters" placeholder="Tape ${esc(opt.type)}" aria-label="Tape ${esc(opt.type)} pour confirmer">` : ''}
+      <div class="dact">${opt.info ? '' : `<button type="button" class="btn" data-ask="0">${esc(opt.no || 'Annuler')}</button>`}<button type="button" class="btn p${opt.danger ? ' bad' : ''}" data-ask="1"${opt.type ? ' disabled' : ''}>${esc(opt.ok || 'Confirmer')}</button></div></div>`;
+    const yes = d.querySelector('[data-ask="1"]'), inp = d.querySelector('#ask-in');
+    d.onclick = e => { const b = e.target.closest('[data-ask]'); if (b) end(b.dataset.ask === '1'); else if (e.target === d && !opt.type) end(false); };
+    d.oncancel = e => { e.preventDefault(); end(false); };
+    if (inp) inp.oninput = () => { yes.disabled = inp.value.trim().toUpperCase() !== String(opt.type).toUpperCase(); };
+    d.showModal(); (inp || d.querySelector('[data-ask="0"]') || yes).focus();       // le focus va sur « Annuler » : Entrée ne détruit rien par mégarde
+  });
+}
 // Toute modification passe par ici : sauvegarde + affichage + possibilité d'annuler
 function mutate(fn, msg) {
   if (!loaded) return;
@@ -148,7 +168,9 @@ function rowHTML(x, type, k, opt = {}) {
   let pill = '';
   if (opt.pill !== false && (st !== 'ok' || x.isFixed)) {
     const [cls, txt] = st === 'ok' ? ['ok', inc ? 'Reçu' : 'Payé'] : st === 'late' || st === 'due' ? ['warn', inc ? 'En attente' : 'À payer'] : ['', inc ? 'En attente' : SIMPLE() ? 'À payer' : 'Prévu'];
-    pill = `<button class="pill ${cls}" data-a="tst" data-t="${type}" data-id="${x.id}" title="Cliquer pour changer le statut">${txt}</button>`;
+    // Statut normal (à venir, déjà payé) : un petit rond à toucher, pour ne pas manger la place du nom. Texte seulement pour l'exception (à payer / en retard) et en mode simple.
+    const compact = !SIMPLE() && cls !== 'warn';
+    pill = `<button class="pill ${cls}${compact ? ' dot' : ''}" data-a="tst" data-t="${type}" data-id="${x.id}" title="${txt} · toucher pour changer le statut" aria-label="${txt} : toucher pour changer le statut">${compact ? (st === 'ok' ? '✓' : '○') : txt}</button>`;
   }
   return `<div class="row"><button class="rowb" data-a="open" data-t="${type}" data-id="${x.id}">${ico(x, type)}<span class="rt"><span class="rn">${esc(name)}</span><span class="rs">${meta}</span></span><span class="ra num${inc ? ' pos' : ''}">${amount}</span></button>${pill}</div>`;
 }
@@ -210,7 +232,7 @@ function vAccueil() {
   const ravTip = tip('reste à vivre', 'Reste à vivre', c.past ? 'Mois terminé : ce qui restait sur le compte en fin de mois.' + eq([['Fin de mois', eur(c.est)]], ['= Reste à vivre', eur(c.rav)]) : "Ce qu'il te restera en fin de mois si tu ne dépenses plus rien. Tes budgets (courses, loisirs…) se dépensent là-dedans." + eq([
       ['Solde actuel', eur(c.current)], c.incWait > 0 && ['+ Recettes à venir', eur(c.incWait)], ['− Dépenses à payer', eur(c.outPlan)], ['− Épargne prévue', eur(c.saving)]],
       ['= Reste à vivre', eur(c.rav)], c.perDay != null ? `Par jour : ${eur(Math.max(0, c.rav))} ÷ ${c.left} jour${c.left > 1 ? 's' : ''} restant${c.left > 1 ? 's' : ''} = ${eur(c.perDay)}.` : ''), 'dn rt');
-  const depTip = tip('dépensé', 'Dépensé ce mois', eq([['Charges fixes payées', eur(c.fixPaid)], ['+ Dépenses variables', eur(c.varAll)]], ['= Dépensé', eur(c.spent)],
+  const depTip = tip('dépensé', 'Déjà payé ce mois', eq([['Charges fixes payées', eur(c.fixPaid)], ['+ Dépenses variables', eur(c.varAll)]], ['= Déjà payé', eur(c.spent)],
       `Prévu = charges fixes (${eur(c.fixOut)}) + budgets (${eur(c.budPlan)})${c.varOut > 0 ? ` + hors budget (${eur(c.varOut)})` : ''} = ${eur(c.planned)}.`), 'lf');
   const solTip = tip('solde actuel', 'Solde actuel', eq([[`Solde au 1er ${MN[cur.getMonth()].toLowerCase()}`, eur(c.init)], ['+ Recettes reçues', eur(c.incIn)], ['− Dépenses payées', eur(c.outPaid)]],
       ['= Solde actuel', eur(c.current)], c.bankSet ? 'Solde du 1er saisi par toi.' : 'Solde du 1er calculé depuis le mois précédent. Si ta banque affiche autre chose, clique sur « Solde au 1er » pour recaler.'), 'rt');
@@ -245,9 +267,9 @@ function vAccueil() {
   // Budgets (3 premiers)
   const budHTML = m.budgets.slice(0, 4).map(b => {
     const s = vspent(m, b.cat), a = num(b.amount), p = pct(s, a), ci = catInfo(b.cat), col = p > 100 ? 'var(--bad)' : p > 85 ? '#F97316' : ci.col;
-    return `<div style="display:flex;flex-direction:column;gap:7px"><div style="display:flex;justify-content:space-between;font-size:14px"><b style="font-weight:600">${esc(b.cat)}</b><span class="num" style="color:var(--ink2)"><b style="color:var(--ink)">${eur(s)}</b> / ${eur0(a)}</span></div>
+    return `<div style="display:flex;flex-direction:column;gap:7px"><div style="display:flex;justify-content:space-between;font-size:calc(14*var(--u))"><b style="font-weight:600">${esc(b.cat)}</b><span class="num" style="color:var(--ink2)"><b style="color:var(--ink)">${eur(s)}</b> / ${eur0(a)}</span></div>
       <div class="bar"><i style="width:${Math.min(100, p)}%;--c:${col}"></i></div>
-      <span style="font-size:12px;${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${a - s >= 0 ? 'Reste ' + eur(a - s) : 'Dépassé de ' + eur(s - a)}${p > 85 && p <= 100 ? ' · ' + Math.round(p) + ' %' : ''}</span></div>`;
+      <span style="font-size:calc(12*var(--u));${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${a - s >= 0 ? 'Reste ' + eur(a - s) : 'Dépassé de ' + eur(s - a)}${p > 85 && p <= 100 ? ' · ' + Math.round(p) + ' %' : ''}</span></div>`;
   }).join('') || '<p class="empty">Aucun budget. Crée une enveloppe (courses, loisirs…) dans Budgets.</p>';
 
   // Répartition
@@ -255,7 +277,7 @@ function vAccueil() {
   const top = ct.slice(0, 6), rest = ct.slice(6).reduce((s, x) => s + x[1], 0);
   const parts = top.map(([n, v]) => [n, v, catInfo(n).col]).concat(rest > 0 ? [['Autres', rest, '#94A3B8']] : []);
   const repHTML = tot > 0 ? `<div class="stack">${parts.map(([, v, col]) => `<i style="flex:${v};--c:${col}"></i>`).join('')}</div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:13px">${parts.map(([n, v, col]) => `<span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:${col}"></i>${esc(n)} <b class="num" style="margin-left:auto">${Math.round(v / tot * 100)} %</b></span>`).join('')}</div>`
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:calc(13*var(--u))">${parts.map(([n, v, col]) => `<span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:${col}"></i>${esc(n)} <b class="num" style="margin-left:auto">${Math.round(v / tot * 100)} %</b></span>`).join('')}</div>`
     : '<p class="empty">Rien de dépensé pour l\'instant.</p>';
 
   const al = alerts(k);
@@ -276,13 +298,13 @@ function vAccueil() {
         <span class="s">${c.perDay != null ? `soit <b class="num">${eur(c.perDay)} / jour</b> pendant ${c.left} jour${c.left > 1 ? 's' : ''}` : c.past ? 'Mois terminé' : ''}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--hero-t)"><span style="display:flex;align-items:center;gap:4px">Dépensé ce mois ${depTip}</span><span class="num"><b style="color:#fff">${eur(c.spent)}</b> sur ${eur(c.planned)} prévus</span></div>
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:calc(13*var(--u));color:var(--hero-t)"><span style="display:flex;align-items:center;gap:4px">Déjà payé ce mois ${depTip}</span><span class="num"><b style="color:#fff">${eur(c.spent)}</b> sur ${eur(c.planned)} prévus</span></div>
         <div class="hb"><i style="width:${Math.min(100, pct(c.spent, c.planned))}%"></i></div>
       </div>
       <div class="stats">
         <div><span>Solde actuel ${solTip}</span><b>${eur(c.current)}</b></div>
         <div><span>Reste à payer ${rapTip}</span><b>${eur(c.outPlan)}</b></div>
-        <div><span>Fin de mois estimée ${finTip}</span><b>${c.vr?.n ? '≈ ' : ''}${eur(c.est)}</b>${c.vr?.n ? `<small class="num" style="font-size:11px;color:var(--hero-t)">${finRange(c).p >= 1 ? '± ' + finRange(c).p + ' % · ' : ''}d'après ${c.vr.n} mois</small>` : ''}</div>
+        <div><span>Fin de mois estimée ${finTip}</span><b>${c.vr?.n ? '≈ ' : ''}${eur(c.est)}</b>${c.vr?.n ? `<small class="num" style="font-size:calc(11*var(--u));color:var(--hero-t)">${finRange(c).p >= 1 ? '± ' + finRange(c).p + ' % · ' : ''}d'après ${c.vr.n} mois</small>` : ''}</div>
       </div>
       <button class="bk" data-a="bank">Solde au 1er : ${eur(c.init)} ${c.bankSet ? '(saisi)' : '(calculé)'} · modifier</button>
     </section>
@@ -342,7 +364,7 @@ function vMouvements() {
   <div class="mvgrid">
   ${simple ? `<div class="sbtns mvside"><button class="sbtn out" data-a="s-new" data-t="expenses"><b>−</b>${isSavAcc() ? 'Retrait' : 'Dépense'}</button><button class="sbtn in" data-a="s-new" data-t="incomes"><b>+</b>${isSavAcc() ? 'Versement' : 'Rentrée d\'argent'}</button>${bkNoteHTML()}</div>` : `<div class="mvside">
     <div class="kp"><span>${isSavAcc() ? 'Versements' : 'Recettes'}</span><b style="color:var(--ok)">+${eur(c.incAll)}</b><small>${eur(c.incIn)} reçues</small></div>
-    <div class="kp"><span>Dépenses ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)]], ['= Total', eur(c.outAll)], 'Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll)}</b><small>${eur(c.outPaid)} payées</small></div>
+    <div class="kp"><span>Dépenses du mois ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)]], ['= Total', eur(c.outAll)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll)}</b><small>dont ${eur(c.outPaid)} déjà payées</small></div>
     <div class="kp"><span>Reste à payer ${tip('reste à payer', 'Reste à payer', 'Dépenses de ce mois pas encore marquées « Payé », charges fixes comprises. Clique sur l\'étiquette d\'une ligne pour changer son statut.', 'lf')}</span><b style="color:var(--warn)">${eur(c.outPlan)}</b><small>${m.expenses.filter(e => e.status !== 'Payé').length} élément(s)</small></div>
     ${bkNoteHTML()}${halfOldHTML()}
   </div>`}
@@ -369,10 +391,10 @@ function vBudgets() {
     const pd = r > 0 && c.left > 0 ? r / c.left : null;
     return `<button class="card" data-a="bud" data-id="${b.id}" style="display:flex;flex-direction:column;gap:12px;padding:20px;border:0;text-align:left;${p > 85 ? 'box-shadow:inset 0 0 0 2px ' + (p > 100 ? 'var(--bad)' : '#FDBA74') : ''}">
       <span style="display:flex;align-items:center;gap:12px">${ico({ cat: b.cat }, 'expenses')}<b style="font-weight:700">${esc(b.cat)}</b></span>
-      <span class="num" style="font-size:24px;font-weight:800">${eur(Math.abs(r))} <span style="font-size:13px;font-weight:600;color:var(--mute)">${r >= 0 ? 'restants' : 'de dépassement'}</span></span>
+      <span class="num" style="font-size:calc(24*var(--u));font-weight:800">${eur(Math.abs(r))} <span style="font-size:calc(13*var(--u));font-weight:600;color:var(--mute)">${r >= 0 ? 'restants' : 'de dépassement'}</span></span>
       <span class="bar" style="display:block"><i style="width:${Math.min(100, p)}%;--c:${col}"></i></span>
-      <span class="num" style="font-size:12px;${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${eur(s)} sur ${eur0(a)}${pd != null ? ' · ' + eur(pd) + ' / jour' : ''}</span>
-      ${vfixed(m, b.cat) > 0 ? `<span class="note" style="font-size:12px">dont ${eur(vfixed(m, b.cat))} fixes (${esc(m.expenses.filter(e => e.isFixed && e.cat === b.cat && !xferPlain(e)).map(e => e.name).slice(0, 2).join(', '))})${vfixed(m, b.cat) >= a ? ' · <b style="color:var(--warn)">le budget ne couvre pas les fixes</b>' : ''}</span>` : ''}
+      <span class="num" style="font-size:calc(12*var(--u));${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${eur(s)} sur ${eur0(a)}${pd != null ? ' · ' + eur(pd) + ' / jour' : ''}</span>
+      ${vfixed(m, b.cat) > 0 ? `<span class="note" style="font-size:calc(12*var(--u))">dont ${eur(vfixed(m, b.cat))} fixes (${esc(m.expenses.filter(e => e.isFixed && e.cat === b.cat && !xferPlain(e)).map(e => e.name).slice(0, 2).join(', '))})${vfixed(m, b.cat) >= a ? ' · <b style="color:var(--warn)">le budget ne couvre pas les fixes</b>' : ''}</span>` : ''}
     </button>`;
   }).join('');
   const bcats = new Set(m.budgets.map(b => b.cat));
@@ -411,7 +433,7 @@ function vBudgets() {
     <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:10px">
       <div class="ch" style="margin:0"><h2>Échéancier · charges fixes</h2><span class="note">${mlab(k)}</span></div>
       <div class="cal">${cal}</div>
-      <div class="legend" style="font-size:12px"><span><i style="--c:#10B981;border-radius:50%"></i>Payé</span><span><i style="--c:#F59E0B;border-radius:50%"></i>À payer</span><span><i style="--c:var(--acc);border-radius:50%"></i>À venir</span></div>
+      <div class="legend" style="font-size:calc(12*var(--u))"><span><i style="--c:#10B981;border-radius:50%"></i>Payé</span><span><i style="--c:#F59E0B;border-radius:50%"></i>À payer</span><span><i style="--c:var(--acc);border-radius:50%"></i>À venir</span></div>
     </div>
     <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:4px">
       <div class="mini" style="margin-bottom:8px">

@@ -66,7 +66,7 @@ function vReleves() {
     <div class="ch"><h2>🏦 Relevés · ${esc(accName())}</h2></div>
     <p class="note">Chaque mois, dépose le relevé téléchargé depuis ta banque : l'app le garde, compare chaque opération avec ce que tu as noté et t'aide à pointer le mois.</p>
     <button class="btn p big" data-a="stm-add">${svg('up', 18)} Déposer un relevé</button>
-    <details class="note" style="font-size:13px"><summary>Où trouver ce fichier ?</summary><p style="margin:6px 0 0">• <b>Crédit Agricole</b> : site web › Mes comptes › le compte › « Télécharger » (Excel ou CSV).<br>• <b>Boursorama</b> : site web › le compte › Mouvements › « Exporter » (CSV).<br>• <b>Revolut</b> : appli › le compte › ⋯ › Relevé › Excel ou CSV.<br>Prends la période depuis la fin du relevé précédent : les opérations en double sont reconnues.</p></details>
+    <details class="note" style="font-size:calc(13*var(--u))"><summary>Où trouver ce fichier ?</summary><p style="margin:6px 0 0">• <b>Crédit Agricole</b> : site web › Mes comptes › le compte › « Télécharger » (Excel ou CSV).<br>• <b>Boursorama</b> : site web › le compte › Mouvements › « Exporter » (CSV).<br>• <b>Revolut</b> : appli › le compte › ⋯ › Relevé › Excel ou CSV.<br>Prends la période depuis la fin du relevé précédent : les opérations en double sont reconnues.</p></details>
   </section>
   <section class="card" style="flex:1 1 320px;display:flex;flex-direction:column;gap:4px">
     <div class="ch"><h2>Pointage par mois</h2></div>
@@ -81,7 +81,7 @@ function vReleves() {
 }
 async function stmDelete(id) {
   const s = STM[active]?.L.find(x => x.id === id); if (!s) return;
-  if (!confirm('Supprimer le relevé du ' + dmy(s.from) + ' au ' + dmy(s.to) + ' (' + s.n + ' opérations) ? Tes pointages déjà faits sont gardés.')) return;
+  if (!await ask('Supprimer le relevé du ' + dmy(s.from) + ' au ' + dmy(s.to) + ' (' + s.n + ' opérations) ? Tes pointages déjà faits sont gardés.', { ok: 'Supprimer', danger: 1 })) return;
   try { await stmCol().doc(id).delete(); STM[active].L = STM[active].L.filter(x => x.id !== id); toast('Relevé supprimé'); render(); }
   catch (e) { toast('⚠ ' + (e.code || e.message)); }
 }

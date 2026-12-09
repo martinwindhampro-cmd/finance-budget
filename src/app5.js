@@ -53,8 +53,8 @@ function vComptes() {
     ${ids.map(id => { const a = ACC[id], sm = a.summary, mem = membersOf(id);
       return `<button class="card" data-a="acc-open" data-id="${id}" style="border:0;text-align:left;display:flex;flex-direction:column;gap:14px;${id === active ? 'box-shadow:inset 0 0 0 2px ' + (a.color || '#4338CA') : ''}">
         <span style="display:flex;align-items:center;gap:12px" class="accbig">${accBadge(a, 20)}<span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.kind === 'epargne' ? 'Épargne' : 'Courant', a.bank].filter(Boolean).join(' · '))}</span></span></span>
-        <span style="display:flex;justify-content:space-between;gap:10px"><span><span class="note" style="display:block;font-size:12px">Solde actuel</span><b class="num" style="font-size:20px">${sm ? eur(sm.current) : '—'}</b></span><span style="text-align:right"><span class="note" style="display:block;font-size:12px">Fin de mois</span><b class="num" style="font-size:15px">${sm ? eur(sm.est) : '—'}</b></span></span>
-        ${mem.length > 1 ? `<span class="chips">${mem.map(m => `<span class="chip" style="min-height:28px;padding:3px 10px;font-size:12px"><span class="avatar">${initials(m.email)}</span>${esc(m.me ? 'Moi' : m.email)}</span>`).join('')}</span>` : ''}
+        <span style="display:flex;justify-content:space-between;gap:10px"><span><span class="note" style="display:block;font-size:calc(12*var(--u))">Solde actuel</span><b class="num" style="font-size:calc(20*var(--u))">${sm ? eur(sm.current) : '—'}</b></span><span style="text-align:right"><span class="note" style="display:block;font-size:calc(12*var(--u))">Fin de mois</span><b class="num" style="font-size:calc(15*var(--u))">${sm ? eur(sm.est) : '—'}</b></span></span>
+        ${mem.length > 1 ? `<span class="chips">${mem.map(m => `<span class="chip" style="min-height:28px;padding:3px 10px;font-size:calc(12*var(--u))"><span class="avatar">${initials(m.email)}</span>${esc(m.me ? 'Moi' : m.email)}</span>`).join('')}</span>` : ''}
       </button>`; }).join('')}
     <button class="card" data-a="acc-new" style="border:2px dashed var(--line);box-shadow:none;background:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:160px;color:var(--mute);font-weight:700">${svg('plus')} Nouveau compte</button>
   </div>
@@ -77,7 +77,7 @@ function accountSettingsHTML() {
       ${pend.map(i => `<div class="row" style="padding:4px 2px"><span class="avatar lg" style="opacity:.5">${initials(i.to)}</span><span class="rt"><span class="rn">${esc(i.to)}</span><span class="rs">Invitation envoyée, en attente</span></span><button class="btn sm" data-a="inv-cancel" data-id="${esc(i.id)}">Annuler</button></div>`).join('')}
     </div>
     <div style="display:flex;gap:8px"><input class="in" id="inv-email" type="email" placeholder="Email de la personne à inviter" aria-label="Email à inviter"><button class="btn p" data-a="inv-send">Inviter</button></div>
-    <p class="note" style="font-size:12px">La personne doit avoir un compte sur l'app. Elle reçoit l'invitation dans sa messagerie (cloche) ; une fois acceptée, vous voyez et modifiez le même compte.</p>
+    <p class="note" style="font-size:calc(12*var(--u))">La personne doit avoir un compte sur l'app. Elle reçoit l'invitation dans sa messagerie (cloche) ; une fois acceptée, vous voyez et modifiez le même compte.</p>
     <div class="chips">${mem.length > 1 ? '<button class="btn sm" data-a="acc-leave">Quitter ce compte</button>' : ''}${owner ? '<button class="btn sm danger" data-a="acc-del">Supprimer ce compte</button>' : ''}</div>
   </section>`;
 }
@@ -108,7 +108,7 @@ function vMessages() {
     ${acts.map(a => { const nw = a.by !== me && a.at > (seen[a.acc] || 0);
       return `<div class="row" style="padding:8px 6px;${nw ? 'background:var(--acc-s)' : ''}"><span class="avatar lg" style="--c:${ACC[a.acc]?.color || '#4338CA'}">${initials(a.byEmail)}</span><span class="rt"><span class="rn" style="white-space:normal">${esc(a.text)}</span><span class="rs">${esc(a.by === me ? 'Moi' : a.byEmail)} · ${esc(ACC[a.acc]?.name || '')} · ${ago(a.at)}</span></span>${nw ? '<span class="pill warn">nouveau</span>' : ''}</div>`; }).join('')
       || `<p class="empty" style="padding:12px">${accIds.some(id => isShared(id)) ? 'Aucune activité pour l\'instant.' : 'Aucun compte partagé. Invite quelqu\'un depuis Paramètres › Ce compte.'}</p>`}
-    <p class="note" style="font-size:12px;padding-top:8px">Les notifications du navigateur s'affichent quand l'app est ouverte (même en arrière-plan). Quand l'app est fermée, tu verras les nouveautés ici à la prochaine ouverture.</p>
+    <p class="note" style="font-size:calc(12*var(--u));padding-top:8px">Les notifications du navigateur s'affichent quand l'app est ouverte (même en arrière-plan). Quand l'app est fermée, tu verras les nouveautés ici à la prochaine ouverture.</p>
   </section>
   ${XF.in.length || XF.out.length ? `<section class="card" style="display:flex;flex-direction:column;gap:2px"><div class="ch"><h2>Virements</h2><span class="note">Par défaut : ${esc(ACC[recvAccount()]?.name || '—')} <button class="lnk" data-view="parametres" data-pt="profil">changer</button></span></div>
     ${XF.in.map(t => ({ ...t, dir: 'in' })).concat(XF.out.map(t => ({ ...t, dir: 'out' }))).filter(t => !(U.xfHide || []).includes(t.id)).sort((a, b) => b.at - a.at).slice(0, 20).map(t => { const nw = t.dir === 'in' && (t.receivedAt || 0) > (seen.xfer || 0);
@@ -166,13 +166,12 @@ document.addEventListener('click', ev => {
     case 'push-on': return pushEnable();
     case 'push-test': return pushTest();
     case 'al-go': cur = keyDate(nowK()); return go(b.dataset.v, { flt: b.dataset.f || 'all', q: b.dataset.q || '' });
-    case 'acc-kick': { const m = membersOf(active).find(x => x.uid === id); if (!m || !confirm('Retirer ' + m.email + ' de ce compte ? Il n\'y aura plus accès.')) return;
-      return removeMember(active, id).then(() => toast(m.email + ' retiré')).catch(fail); }
-    case 'acc-leave': if (!confirm('Quitter « ' + accName() + ' » ? Tu n\'y auras plus accès (les autres membres le gardent).')) return;
-      return leaveAccount(active).then(() => toast('Tu as quitté le compte')).catch(fail);
+    case 'acc-kick': { const m = membersOf(active).find(x => x.uid === id); if (!m) return;
+      return ask('Retirer ' + m.email + ' de ce compte ? Il n’y aura plus accès.', { ok: 'Retirer', danger: 1 }).then(yes => yes && removeMember(active, id).then(() => toast(m.email + ' retiré')).catch(fail)); }
+    case 'acc-leave': return ask('Quitter « ' + accName() + ' » ? Tu n’y auras plus accès (les autres membres le gardent).', { ok: 'Quitter', danger: 1 }).then(yes => yes && leaveAccount(active).then(() => toast('Tu as quitté le compte')).catch(fail));
     case 'acc-del': { const n = accName(); if (accIds.length < 2) return toast('C\'est ton seul compte : crée-en un autre avant de le supprimer.');
-      if (prompt('Supprimer définitivement « ' + n + ' », ses mouvements et ses sauvegardes' + (isShared() ? ' (pour TOUS les membres)' : '') + ' ?\nTape SUPPRIMER pour confirmer.') !== 'SUPPRIMER') return;
-      const old = active; flush(); return deleteAccountData(old).then(() => toast('Compte « ' + n + ' » supprimé')).catch(fail); }
+      return ask('Supprimer définitivement « ' + n + ' », ses mouvements et ses sauvegardes' + (isShared() ? ' (pour TOUS les membres)' : '') + ' ?\nTape SUPPRIMER pour confirmer.', { ok: 'Supprimer définitivement', danger: 1, type: 'SUPPRIMER' }).then(yes => { if (!yes) return;
+        const old = active; flush(); return deleteAccountData(old).then(() => toast('Compte « ' + n + ' » supprimé')).catch(fail); }); }
   }
 });
 document.addEventListener('change', ev => {

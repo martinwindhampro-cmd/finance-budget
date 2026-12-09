@@ -106,17 +106,17 @@ document.addEventListener('click', ev => {
     case 'bk-dl': { const v = bkCache[id]; if (v) backupText(v).then(dd => download('budget_sauvegarde_' + id.replace('old_', '').slice(0, 10) + '.json', JSON.stringify(JSON.parse(dd), null, 2), 'application/json')).catch(() => toast('Sauvegarde illisible')); return; }
     case 'export': download('budget_perso_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(JSON.parse(snapshot()), null, 2), 'application/json'); return toast('Export téléchargé');
     case 'import': return $('file').click();
-    case 'reset': if (!confirm('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n\'est pas supprimé.')) return;
-      backupNow('avant réinitialisation'); allowDeletes = true; return mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé');
+    case 'reset': return ask('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n’est pas supprimé.', { ok: 'Tout effacer', danger: 1 }).then(yes => { if (!yes) return;
+      backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
     case 'addcat': { const v = $('newcat').value.trim(); if (!v || S.categories.includes(v)) return toast('Catégorie vide ou déjà existante'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
-    case 'delcat': { const c = S.categories[+b.dataset.i]; if (!confirm(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`)) return; return mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée'); }
+    case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
     case 'tadd': { const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
         : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
       return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
     case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); return mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); }
-    case 'tdel': { const tr = b.closest('[data-tpl]'); if (!confirm('Supprimer cet élément récurrent ? Ce qui n\'est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.')) return;
+    case 'tdel': { const tr = b.closest('[data-tpl]'); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
-      mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); return; }
+      mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); }); }
   }
 });
 
@@ -170,10 +170,9 @@ function importFile(f) {
   if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    try { const d = parseSafe(r.result); if (!d.templates || !d.months) throw 0;
-      if (!confirm('Remplacer tes données par ce fichier ? Une sauvegarde sera faite juste avant.')) return;
-      backupNow('avant import'); allowDeletes = true; mutate(() => { S = normalize(d); }, 'Import réussi');
-    } catch (e) { toast('Fichier invalide'); }
+    let d; try { d = parseSafe(r.result); if (!d.templates || !d.months) throw 0; } catch (e) { return toast('Fichier invalide'); }
+    ask('Remplacer tes données par ce fichier ? Une sauvegarde sera faite juste avant.', { ok: 'Remplacer', danger: 1 }).then(yes => { if (!yes) return;
+      backupNow('avant import'); allowDeletes = true; mutate(() => { S = normalize(d); }, 'Import réussi'); });
   };
   r.readAsText(f); $('file').value = '';
 }
