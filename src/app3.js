@@ -222,6 +222,7 @@ function vParametres() {
   ${rulesCardHTML()}
   </div>`,
     fixes: () => `  ${detSubsHTML()}
+  ${catPickHTML()}
   <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
     <div class="tw"><table class="tpl"><thead><tr><th>Jour</th><th style="width:55%">Libellé</th><th>Montant</th><th></th></tr></thead><tbody>
@@ -255,6 +256,7 @@ function vParametres() {
     ${pushCardHTML()}
     ${installHTML()}
     ${diagHTML()}
+    ${helpCardHTML()}
     ${adminCardHTML()}
     ${linksCardHTML()}
   </div>`,

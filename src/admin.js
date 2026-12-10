@@ -24,9 +24,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, AN = null, me = null, unsub = null, unsub2 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, SUGG = null, AN = null, me = null, unsub = null, unsub2 = null, unsub3 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['ann', 'Annonce'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['sug', 'Suggestions'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -55,8 +55,8 @@ function refusedHTML(u, why) {
   <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
 }
 auth.onAuthStateChanged(async user => {
-  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; }
-  me = user; AN = null; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; }
+  me = user; AN = null; CT = { items: [], v: 0 }; SUGG = null; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -71,6 +71,12 @@ auth.onAuthStateChanged(async user => {
     $('live').className = 'pill'; $('live').textContent = '● en direct';
     render();
   }, err => { $('live').className = 'pill off'; $('live').textContent = '● ' + (err.code || 'hors ligne'); });
+  unsub3 = db.collection('config').doc('catalog').onSnapshot(d => {
+    const x = d.exists ? d.data() : {};
+    if ((+x.v || 0) < CT.v && !d.metadata.fromCache) return;
+    CT = { items: (Array.isArray(x.items) ? x.items : []).map(catClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() })), v: +x.v || 0 };
+    if (tab === 'abo') render();
+  }, () => {});
   unsub2 = db.collection('config').doc('announcement').onSnapshot(d => { AN = d.exists ? d.data() : null; if (tab === 'ann') render(); }, () => {});
 });
 document.addEventListener('submit', e => {
@@ -127,8 +133,8 @@ function upsert(items, list) {
 /* ---------- Affichage ---------- */
 function render() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${l}</button>`).join('');
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, ann: paneAnn, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'hist' && !HIST) loadHist();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, sug: paneSug, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'sug') { if (SUGG) sugBody(); else loadSug(); } if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
   const I = T.items, on = I.filter(x => x.on), bytes = JSON.stringify(I).length, pct = Math.round(bytes / MAP_BYTES * 100);
@@ -284,12 +290,122 @@ function download(name, text, type) {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/* ---------- Catalogue d'abonnements connus (config/catalog) ---------- */
+async function aboCommit(fn) {
+  if (busy || !me) return false; busy = true;
+  try {
+    const ref = db.collection('config').doc('catalog'); let res = null;
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref), cur = s.exists ? s.data() : { items: [], v: 0 };
+      if ((+cur.v || 0) !== CT.v) throw Object.assign(new Error('stale'), { code: 'stale' });
+      const base = (cur.items || []).map(catClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() }));
+      const items = fn(base); if (items.length > CAT_MAX) throw Object.assign(new Error('max'), { code: 'max' });
+      res = { items, v: (+cur.v || 0) + 1, at: Date.now(), by: me.uid }; tx.set(ref, res);
+    });
+    CT = { items: res.items, v: res.v }; render(); return true;
+  } catch (e) {
+    toast(e.code === 'stale' ? 'Le catalogue a changé entre-temps : recharge la page puis recommence.' : e.code === 'max' ? 'Trop d’abonnements (' + CAT_MAX + ' maximum).' : e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne te reconnaissent pas comme administrateur (ou n’ont pas été republiées).' : 'Échec : ' + (e.code || e.message));
+    return false;
+  } finally { busy = false; }
+}
+function paneAbo() {
+  return `<div class="card"><h2>Catalogue d’abonnements connus</h2>
+    <p class="note">Quand un achat de l’utilisateur correspond à l’un de ces abonnements (même principe que les correspondances : le mot est cherché dans le libellé), l’appli lui propose tout de suite « Ajouter aux charges fixes » avec le bon nom, le logo et la catégorie, sans attendre trois mois d’historique. Si le montant s’écarte de plus de 25 % du prix habituel, rien n’est proposé (c’est sûrement un autre achat). Le catalogue est aussi proposé dans Paramètres › Charges fixes › « Abonnements courants ».</p>
+    <div class="bar"><input class="in" id="aq" placeholder="Rechercher…" aria-label="Rechercher" style="flex:1 1 180px"><button class="btn p" data-a="abo-add">+ Ajouter</button></div><div id="ab"></div></div>`;
+}
+function aboBody() {
+  const q = mapNorm(($('aq') || {}).value || '').trim(), L = CT.items.filter(i => !q || mapNorm(i.name + ' ' + i.w + ' ' + i.cat).includes(q)).sort((a, b) => mapNorm(a.name) < mapNorm(b.name) ? -1 : 1);
+  if (!$('ab')) return;
+  $('ab').innerHTML = L.length ? `<table><tr><th>Abonnement</th><th>Mot cherché</th><th>Prix habituel</th><th></th></tr>${L.map(i => `<tr${i.on ? '' : ' style="opacity:.55"'}><td><span class="tl" style="display:flex;gap:10px;align-items:center">${logo(i.site)}<b>${esc(i.name)}</b></span><br><span class="note">${esc(i.cat || 'catégorie : Abonnement')}</span></td><td>${esc(i.w)}${i.whole ? ' <span class="note">(mot entier)</span>' : ''}</td><td>${i.price ? esc(i.price.toFixed(2).replace('.', ',')) + ' € ' + (i.every === 1 ? '/ mois' : i.every === 12 ? '/ an' : '/ ' + i.every + ' mois') : '<span class="note">variable</span>'}</td>
+    <td><span class="acts"><button class="sw${i.on ? ' on' : ''}" data-a="abo-toggle" data-id="${esc(i.id)}" role="switch" aria-checked="${i.on}" aria-label="Actif : ${esc(i.name)}"></button><button class="btn sm" data-a="abo-edit" data-id="${esc(i.id)}">Modifier</button><button class="btn sm" data-a="abo-del" data-id="${esc(i.id)}">Retirer</button></span></td></tr>`).join('')}</table>` : `<p class="note">${CT.items.length ? 'Aucun résultat.' : 'Le catalogue est vide : ajoute ton premier abonnement (Netflix, Spotify…).'}</p>`;
+}
+function aboDialog(x, pre) {
+  const e = x || Object.assign({ w: '', whole: false, name: '', price: 0, every: 1, cat: 'Abonnement', site: '', on: true, note: '' }, pre || {});
+  const d = dialog(`<h2>${x ? 'Modifier' : 'Nouvel'} abonnement</h2>
+    <label class="fl">Nom affiché (charge fixe)<input class="in" id="g_name" value="${esc(e.name)}" maxlength="40" placeholder="ex. Netflix"></label>
+    <label class="fl">Mot cherché dans le libellé<input class="in" id="g_w" value="${esc(e.w)}" maxlength="60" placeholder="ex. netflix"><small>Majuscules et accents ignorés. Deux lettres minimum.</small></label>
+    <label class="fl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="g_whole"${e.whole ? ' checked' : ''}> Mot entier seulement</label>
+    <div class="row2"><label class="fl">Prix habituel (€, vide si variable)<input class="in" id="g_price" inputmode="decimal" value="${e.price ? esc(String(e.price).replace('.', ',')) : ''}" placeholder="ex. 13,49"></label>
+      <label class="fl">Fréquence<select class="in" id="g_every">${[1, 2, 3, 6, 12].map(n => `<option value="${n}"${+e.every === n ? ' selected' : ''}>${n === 1 ? 'Chaque mois' : n === 12 ? 'Chaque année' : 'Tous les ' + n + ' mois'}</option>`).join('')}</select></label></div>
+    <div class="row2"><label class="fl">Catégorie<input class="in" id="g_cat" list="gl" value="${esc(e.cat)}" maxlength="40"><datalist id="gl">${catsAll().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+      <label class="fl">Site du logo<input class="in" id="g_site" value="${esc(e.site)}" maxlength="70" placeholder="ex. netflix.com"></label></div>
+    <p class="msg bad" id="g_err" hidden></p>
+    <div class="dact"><button class="btn" data-k="0">Annuler</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === '0') return d.close();
+    const err = t => { const m = $('g_err'); m.hidden = false; m.textContent = t; };
+    const pr = $('g_price').value.trim() ? Number($('g_price').value.replace(',', '.').replace(/\s/g, '')) : 0;
+    if (!isFinite(pr) || pr < 0 || pr > 10000) return err('Prix invalide.');
+    if (!$('g_name').value.trim()) return err('Écris le nom.');
+    const r = catClean({ id: x && x.id, w: $('g_w').value, whole: $('g_whole').checked, name: $('g_name').value, price: pr, every: +$('g_every').value, cat: $('g_cat').value, site: $('g_site').value, on: e.on });
+    if (!r) return err('Le mot cherché doit faire au moins 2 lettres.');
+    if (!r.id) r.id = uid();
+    const k = i => (i.whole ? 'E:' : 'C:') + (i.whole ? mapWords(i.w) : mapNorm(i.w).trim());
+    if (CT.items.some(i => i.id !== r.id && k(i) === k(r))) return err('Ce mot existe déjà : modifie l’entrée existante.');
+    d.close();
+    if (await aboCommit(items => x ? items.map(i => i.id === r.id ? r : i) : items.concat([r]))) { toast('Enregistré · en ligne pour tous'); if (pre && pre.__sug) await sugDelDoc(pre.__sug); }
+  };
+  $('g_name').focus();
+}
+
+/* ---------- Suggestions des utilisateurs (suggestions/{libellé}) : libellés non reconnus, proposés avec leur accord ---------- */
+function paneSug() {
+  return `<div class="card"><h2>Libellés proposés par les utilisateurs</h2>
+    <p class="note">Des libellés que la table ne reconnaît pas, envoyés volontairement (sans montant, sans date, sans identité). Plus le nombre est grand, plus il est utile de créer la règle. Une suggestion traitée disparaît de cette liste.</p>
+    <div class="bar"><button class="btn" data-a="sug-reload">Actualiser</button></div><div id="sl"><p class="note">Chargement…</p></div></div>`;
+}
+async function loadSug() {
+  try {
+    const q = await db.collection('suggestions').orderBy('n', 'desc').limit(200).get();
+    SUGG = q.docs.map(d => Object.assign(d.data(), { id: d.id }));
+  } catch (e) { if ($('sl')) $('sl').innerHTML = `<p class="msg bad">Illisible (${esc(e.code || e.message)}) : les règles Firestore sont-elles republiées ?</p>`; return; }
+  sugBody();
+}
+function sugBody() {
+  if (!$('sl') || !SUGG) return;
+  $('sl').innerHTML = SUGG.length ? `<table><tr><th>Libellé</th><th>Propositions</th><th>Catégorie suggérée</th><th></th></tr>${SUGG.map(s => `<tr><td><b>${esc(s.label)}</b></td><td>${+s.n || 1}</td><td>${esc(s.cat || '—')}</td>
+    <td><span class="acts"><button class="btn sm p" data-a="sug-rule" data-id="${esc(s.id)}">Créer la règle</button><button class="btn sm" data-a="sug-abo" data-id="${esc(s.id)}">C’est un abonnement</button><button class="btn sm" data-a="sug-del" data-id="${esc(s.id)}">Ignorer</button></span></td></tr>`).join('')}</table>` : '<p class="note">Aucune suggestion pour l’instant.</p>';
+}
+async function sugDelDoc(id) {
+  try { await db.collection('suggestions').doc(id).delete(); } catch (e) { toast('Suppression impossible (' + (e.code || e.message) + ')'); return; }
+  SUGG = (SUGG || []).filter(s => s.id !== id); if (tab === 'sug') sugBody();
+}
+async function sugDel(id) { const s = (SUGG || []).find(x => x.id === id); if (s && await ask('Ignorer « ' + s.label + ' » ? Il disparaît de la liste.', 'Ignorer', true)) await sugDelDoc(id); }
+function sugRule(id) {
+  const s = (SUGG || []).find(x => x.id === id); if (!s) return;
+  const d = dialog(`<h2>Créer la règle pour « ${esc(s.label)} »</h2>
+    <label class="fl">Mot cherché<input class="in" id="s_w" value="${esc(s.label.toLowerCase())}" maxlength="60"><small>Raccourcis-le si besoin (ex. « boulangerie dupont » → « dupont »).</small></label>
+    <div class="row2"><label class="fl">Catégorie<input class="in" id="s_cat" list="sl2" value="${esc(s.cat)}" maxlength="40"><datalist id="sl2">${catsAll().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+      <label class="fl">Site du logo<input class="in" id="s_site" maxlength="70" placeholder="ex. dupont.fr"></label></div>
+    <label class="fl">Nom propre (à l’import d’un relevé)<input class="in" id="s_nom" maxlength="40" value="${esc(s.label)}"></label>
+    <p class="msg bad" id="s_err" hidden></p><div class="dact"><button class="btn" data-k="0">Annuler</button><button class="btn p" data-k="1">Créer</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === '0') return d.close();
+    const r = readEntry({ w: $('s_w').value, whole: false, cat: $('s_cat').value, site: $('s_site').value, nom: $('s_nom').value, note: '', on: true });
+    if (r.err) { const m = $('s_err'); m.hidden = false; m.textContent = r.err; return; }
+    if (T.items.some(i => keyOf(i) === keyOf(r.e))) { const m = $('s_err'); m.hidden = false; m.textContent = 'Ce mot existe déjà dans la table.'; return; }
+    d.close();
+    if (await commit('Suggestion : ajout de « ' + r.e.w + ' »', items => upsert(items, [r.e]))) { toast('Règle créée · en ligne pour tous'); await sugDelDoc(id); }
+  };
+  $('s_w').focus();
+}
+function sugAbo(id) { const s = (SUGG || []).find(x => x.id === id); if (!s) return; aboDialog(null, { name: s.label, w: s.label.toLowerCase(), cat: s.cat || 'Abonnement', __sug: id }); }
+
 /* ---------- Clics et saisies ---------- */
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = b.dataset.id, x = T.items.find(i => i.id === id);
   switch (a) {
     case 'logout': return auth.signOut();
+    case 'abo-add': return aboDialog(null);
+    case 'abo-edit': return aboDialog(CT.items.find(i => i.id === id));
+    case 'abo-toggle': return aboCommit(items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));
+    case 'abo-del': { const c = CT.items.find(i => i.id === id); if (c && await ask('Retirer « ' + c.name + ' » du catalogue ?', 'Retirer', true)) { if (await aboCommit(items => items.filter(i => i.id !== id))) toast('Retiré'); } return; }
+    case 'sug-rule': return sugRule(id);
+    case 'sug-abo': return sugAbo(id);
+    case 'sug-del': return sugDel(id);
+    case 'sug-reload': SUGG = null; return render();
     case 'copyuid': try { await navigator.clipboard.writeText(me.uid); toast('Copié'); } catch (e) { toast('Sélectionne et copie à la main'); } return;
     case 'tab': tab = b.dataset.v; return render();
     case 'ann-pub': return annWrite(true);
@@ -310,6 +426,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'q') { F.q = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'aq') aboBody();
   else if (t.id === 'tq') { TQ = t.value; testOut(); }
   else if (t.id === 'imp') { IMP = t.value; ioOut(); }
   else if (t.id === 'an_t') annOut();

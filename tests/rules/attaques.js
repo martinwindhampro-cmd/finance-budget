@@ -314,6 +314,41 @@ test('⛔ annonce d’un type inconnu', async () => { await withAdmin(); await n
 test('⛔ annonce avec un champ en trop ou au nom d’un autre', async () => { await withAdmin(); await no(as('boss').doc('config/announcement').set(ANNDOC({ html: '<b>' }))); await no(as('boss').doc('config/announcement').set(ANNDOC({ by: 'uA' }))); });
 test('⛔ personne ne supprime l’annonce', async () => { await withAdmin(); await put('config', 'announcement', ANNDOC()); await no(as('boss').doc('config/announcement').delete()); });
 
+const CATDOC = (extra = {}) => Object.assign({ items: [{ id: 'c1', w: 'netflix', name: 'Netflix', price: 13.49, every: 1, cat: 'Abonnement', site: 'netflix.com', on: true }], v: 1, at: 1, by: 'uR' }, extra);
+test('✔ l’administrateur écrit le catalogue, tout le monde le lit', async () => { await withAdmin(); await yes(as('boss').doc('config/catalog').set(CATDOC())); await yes(as('bruno').doc('config/catalog').get()); });
+test('⛔ un utilisateur ordinaire écrit le catalogue', async () => { await withAdmin(); await no(as('bruno').doc('config/catalog').set(CATDOC({ by: 'uB' }))); });
+test('⛔ catalogue : champ en trop, au nom d’un autre, ou plus de 1000 entrées', async () => {
+  await withAdmin(); await no(as('boss').doc('config/catalog').set(CATDOC({ x: 1 }))); await no(as('boss').doc('config/catalog').set(CATDOC({ by: 'uA' })));
+  await no(as('boss').doc('config/catalog').set(CATDOC({ items: Array.from({ length: 1001 }, (_, i) => ({ id: 'i' + i, w: 'ab' })) })));
+});
+const SUG = (extra = {}) => Object.assign({ label: 'Boulangerie Paul', cat: 'Alimentation', n: 1, at: 1 }, extra);
+test('✔ un utilisateur confirmé propose un libellé (création avec n = 1)', async () => { await withAdmin(); await yes(as('bruno').doc('suggestions/boulangerie_paul').set(SUG())); });
+test('✔ une 2e proposition du même libellé compte +1 (sans rien lire)', async () => {
+  await withAdmin(); await put('suggestions', 'boulangerie_paul', SUG());
+  await yes(as('alice').doc('suggestions/boulangerie_paul').set({ label: 'Boulangerie Paul', cat: 'Alimentation', n: FV.increment(1), at: 2 }, { merge: true }));
+});
+test('✔ la création par incrément (premier envoi) est acceptée', async () => { await withAdmin(); await yes(as('bruno').doc('suggestions/nouveau_lieu').set({ label: 'Nouveau lieu', cat: '', n: FV.increment(1), at: 2 }, { merge: true })); });
+test('⛔ proposition par un email non confirmé', async () => { await withAdmin(); await no(as('bruno', false).doc('suggestions/boulangerie_paul').set(SUG())); });
+test('⛔ proposition sans connexion', async () => { await withAdmin(); await no(env.unauthenticatedContext().firestore().doc('suggestions/boulangerie_paul').set(SUG())); });
+test('⛔ proposition truquée : n autre que 1, champ en plus (identifiant), libellé trop court ou trop long', async () => {
+  await withAdmin();
+  await no(as('bruno').doc('suggestions/a_b').set(SUG({ n: 50 }))); await no(as('bruno').doc('suggestions/a_b').set(SUG({ uid: 'uB' })));
+  await no(as('bruno').doc('suggestions/a_b').set(SUG({ label: 'x' }))); await no(as('bruno').doc('suggestions/a_b').set(SUG({ label: 'x'.repeat(61) })));
+});
+test('⛔ identifiant de document non conforme (majuscules, espaces, chemin)', async () => { await withAdmin(); await no(as('bruno').doc('suggestions/Boulangerie Paul').set(SUG())); await no(as('bruno').doc('suggestions/a').set(SUG())); });
+test('⛔ gonfler le compteur (n + 5) ou le remettre à zéro', async () => {
+  await withAdmin(); await put('suggestions', 'boulangerie_paul', SUG({ n: 3 }));
+  await no(as('bruno').doc('suggestions/boulangerie_paul').set(SUG({ n: 8 }))); await no(as('bruno').doc('suggestions/boulangerie_paul').set(SUG({ n: 1 })));
+});
+test('⛔ un utilisateur ordinaire lit ou supprime les propositions', async () => {
+  await withAdmin(); await put('suggestions', 'boulangerie_paul', SUG());
+  await no(as('bruno').doc('suggestions/boulangerie_paul').get()); await no(as('bruno').collection('suggestions').get()); await no(as('bruno').doc('suggestions/boulangerie_paul').delete());
+});
+test('✔ l’administrateur lit et supprime les propositions', async () => {
+  await withAdmin(); await put('suggestions', 'boulangerie_paul', SUG());
+  await yes(as('boss').collection('suggestions').orderBy('n', 'desc').limit(50).get()); await yes(as('boss').doc('suggestions/boulangerie_paul').delete());
+});
+
 (async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-securite', firestore: { rules: fs.readFileSync(RULES, 'utf8') } });
   let bad = 0;

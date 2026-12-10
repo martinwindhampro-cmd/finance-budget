@@ -3,7 +3,7 @@ module.exports = function install(win, shared, user) {
   const S = shared;                       // { store: Map, listeners: Set, seq }
   const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
   const P = win.Promise;
-  const FV = { arrayUnion: (...v) => ({ __op: 'union', v }), arrayRemove: (...v) => ({ __op: 'remove', v }), delete: () => ({ __op: 'del' }), serverTimestamp: () => Date.now() };
+  const FV = { arrayUnion: (...v) => ({ __op: 'union', v }), arrayRemove: (...v) => ({ __op: 'remove', v }), delete: () => ({ __op: 'del' }), increment: n => ({ __op: 'inc', v: n }), serverTimestamp: () => Date.now() };
   const err = code => { const e = new Error(code); e.code = code; return e; };
   const parent = p => p.split('/').slice(0, -1).join('/');
   const accOf = p => { const m = p.match(/^accounts\/([^/]+)/); return m ? m[1] : null; };
@@ -29,7 +29,7 @@ module.exports = function install(win, shared, user) {
     if (p.startsWith('users/')) return p.split('/')[1] === u.uid;
     if (p.startsWith('config/')) return true;
     if (p.startsWith('admins/')) return p.split('/')[1] === u.uid;
-    if (p.startsWith('mappingHistory/')) return isAdmin(u);
+    if (p.startsWith('mappingHistory/') || p.startsWith('suggestions/')) return isAdmin(u);
     if (p.startsWith('invites/')) return d && (d.from === u.uid || d.to === u.email.toLowerCase());
     if (p.startsWith('directory/')) { const e = p.split('/')[1], m = u.email.toLowerCase(), l = S.store.get('links/' + [e, m].sort().join('__')); return e === m || (!!l && l.status === 'accepted'); }
     if (p.startsWith('links/')) return !d || (d.emails || []).includes(u.email.toLowerCase());
@@ -42,6 +42,14 @@ module.exports = function install(win, shared, user) {
   function canWrite(p, before, after) {
     const u = me(); if (!u) return false;
     if (p.startsWith('admins/')) return false;
+    if (p.startsWith('suggestions/')) {
+      if (after === undefined) return isAdmin(u);
+      const okShape = Object.keys(after).every(k => ['label', 'cat', 'n', 'at'].includes(k)) && typeof after.label === 'string' && after.label.length >= 2 && after.label.length <= 60 && typeof after.cat === 'string' && after.cat.length <= 40 && typeof after.at === 'number';
+      if (!u.emailVerified) return false;
+      return before ? okShape && after.n === before.n + 1 : okShape && after.n === 1 && /^[a-z0-9_]{2,60}$/.test(p.split('/')[1]);
+    }
+    if (p === 'config/catalog') return !!after && isAdmin(u) && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
+      && Array.isArray(after.items) && after.items.length <= 1000 && Number.isInteger(after.v) && after.by === u.uid;
     if (p === 'config/announcement') return !!after && isAdmin(u) && Object.keys(after).every(k => ['text', 'kind', 'on', 'v', 'until', 'at', 'by'].includes(k))
       && typeof after.text === 'string' && after.text.length <= 300 && ['info', 'warn'].includes(after.kind) && typeof after.on === 'boolean' && Number.isInteger(after.v) && Number.isInteger(after.until) && after.by === u.uid;
     if (p.startsWith('config/')) return !!after && isAdmin(u) && p === 'config/mapping' && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
@@ -93,6 +101,7 @@ module.exports = function install(win, shared, user) {
       if (v && v.__op === 'union') { o[last] = o[last] || []; v.v.forEach(x => { if (!o[last].includes(x)) o[last].push(x); }); }
       else if (v && v.__op === 'remove') o[last] = (o[last] || []).filter(x => !v.v.includes(x));
       else if (v && v.__op === 'del') delete o[last];
+      else if (v && v.__op === 'inc') o[last] = (+o[last] || 0) + v.v;
       else o[last] = clone(v);
     }
     return d;

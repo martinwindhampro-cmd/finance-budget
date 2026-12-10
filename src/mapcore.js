@@ -35,3 +35,22 @@ function mapResult(index, name) {
   const cat = (L.find(e => e.cat) || {}).cat || '', site = (L.find(e => e.site) || {}).site || '', nom = (L.find(e => e.nom) || {}).nom || '';
   return cat || site || nom ? { cat, site, nom, by: L[0].w, n: L.length } : null;
 }
+
+/* ============================== CATALOGUE D'ABONNEMENTS CONNUS (config/catalog) ==============================
+   Une entrée : { id, w: mot cherché dans le libellé, whole, name: nom de la charge fixe, price: prix habituel (0 = inconnu), every: tous les N mois (1, 2, 3, 6, 12),
+   cat, site, on, note }. Même appariement que la table des correspondances (mapMatches) : le plus long mot gagne. */
+const CAT_MAX = 1000, CAT_EVERY = [1, 2, 3, 6, 12];
+function catClean(x) {
+  if (!x || typeof x !== 'object') return null;
+  const w = typeof x.w === 'string' ? x.w.trim().slice(0, 60) : ''; if (mapWords(w).length < 2) return null;
+  const name = (typeof x.name === 'string' ? x.name.replace(/[<>"]/g, '').trim().slice(0, 40) : '') || w;
+  const p = Number(x.price), price = isFinite(p) && p > 0 && p <= 10000 ? Math.round(p * 100) / 100 : 0;
+  return { id: typeof x.id === 'string' ? x.id.slice(0, 40) : '', w, whole: x.whole === true, name, price, every: CAT_EVERY.includes(+x.every) ? +x.every : 1,
+    cat: typeof x.cat === 'string' ? x.cat.replace(/[<>"]/g, '').trim().slice(0, 40) : '', site: mapSiteNorm(x.site), on: x.on !== false, note: typeof x.note === 'string' ? x.note.slice(0, 120) : '' };
+}
+function catBuild(items) {
+  return (Array.isArray(items) ? items : []).slice(0, CAT_MAX).map(catClean).filter(x => x && x.on)
+    .map(x => ({ id: x.id, w: x.w, k: x.whole ? mapWords(x.w) : mapNorm(x.w).trim(), whole: x.whole, name: x.name, price: x.price, every: x.every, cat: x.cat, site: x.site }))
+    .sort((a, b) => b.k.length - a.k.length);
+}
+const catMatch = (index, label) => mapMatches(index, label)[0] || null;

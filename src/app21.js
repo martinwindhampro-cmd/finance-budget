@@ -77,22 +77,52 @@ function detectSubs() {
     const cat = S.categories.includes(last.cat) && last.cat !== 'Autre' ? last.cat : (S.categories.includes('Abonnement') ? 'Abonnement' : last.cat || 'Autre');
     out.push({ key: h.key, name: last.name, cat, amount: last.a, every, day, n: ks.length, last: lastK, yearly: Math.round(last.a * 12 / every * 100) / 100 });
   });
+  out.forEach(x => { x.known = typeof catFind === 'function' ? catFind(x.name) : null; });
   return out.sort((a, b) => b.yearly - a.yearly).slice(0, 8);
 }
+// Abonnements du catalogue de l'administrateur : proposés dès UN achat reconnu (et un montant plausible), sans attendre trois mois d'historique
+function detectKnown() {
+  if (isSavAcc() || typeof catFind !== 'function' || !CATIDX.length) return [];
+  const nk = nowK(), from = shiftK(nk, -13), ign = new Set(S.subIgn || []), by = new Map();
+  const have = new Set(S.templates.expenses.map(t => { const m = catFind(t.name); return m ? m.id : ''; }).filter(Boolean));
+  Object.keys(S.months).sort().forEach(k => {
+    if (k < from || k > nk) return; const m = S.months[k]; if (isDraft(m)) return;
+    m.expenses.forEach(e => {
+      if (e.isFixed || e.tmplId || e.xfer || e.nc || e.debt || e.split || e.fx || !e.name || !(num(e.amount) > 0)) return;
+      const ent = catFind(e.name); if (!ent || have.has(ent.id)) return;
+      if (ent.price > 0 && Math.abs(num(e.amount) - ent.price) > ent.price * 0.25) return;       // montant très différent du prix habituel : sûrement autre chose (un achat Amazon, un cadeau…)
+      const g = by.get(ent.id) || { ent, ev: [] }; g.ev.push({ k, a: num(e.amount), d: parseInt(e.date) || 0, name: e.name, cat: e.cat }); by.set(ent.id, g);
+    });
+  });
+  const out = [];
+  by.forEach(g => {
+    const evs = g.ev.slice().sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : a.d - b.d), last = evs[evs.length - 1], key = subKey(last.name) || 'cat:' + g.ent.id;
+    if (evs.some(x => ign.has(subKey(x.name))) || ign.has('cat:' + g.ent.id)) return;
+    if (kIndex(nk) - kIndex(last.k) > g.ent.every + 1) return;                                     // plus rien depuis longtemps : résilié
+    const ks = [...new Set(evs.map(x => x.k))];
+    out.push({ key, name: g.ent.name, cat: catCatOk(g.ent.cat), amount: last.a, every: g.ent.every, day: last.d ? String(last.d) : '', n: ks.length, last: last.k, yearly: Math.round(last.a * 12 / g.ent.every * 100) / 100, known: g.ent, site: g.ent.site });
+  });
+  return out;
+}
+function subList() {
+  const D = detectSubs(), K = detectKnown().filter(x => !D.some(d => d.known && d.known.id === x.known.id));
+  return D.concat(K).sort((a, b) => b.yearly - a.yearly).slice(0, 10);
+}
 function subAdd(key) {
-  const d = detectSubs().find(x => x.key === key); if (!d) return;
-  const t = { tmplId: uid(), date: d.day, cat: d.cat, name: d.name, amount: d.amount, isDivided: false };
+  const d = subList().find(x => x.key === key); if (!d) return;
+  const t = { tmplId: uid(), date: d.day, cat: d.cat, name: d.known ? d.known.name : d.name, amount: d.amount, isDivided: false };
+  if (d.known && d.known.site) t.site = d.known.site;                   // abonnement connu : nom propre et logo du catalogue
   if (d.every > 1) { t.every = d.every; t.anchor = d.last; }
   const from = d.last >= nowK() ? shiftK(nowK(), 1) : nowK();           // déjà noté ce mois-ci : la charge fixe commence le mois suivant (pas de doublon)
   mutate(() => tplAdd('expenses', t, from), '« ' + d.name + ' » ajouté aux charges fixes');
 }
 function subIgnore(key) { mutate(() => { S.subIgn = (S.subIgn || []).concat([key]); }, 'Ignoré : cet achat ne sera plus proposé'); }
 function detSubsHTML() {
-  const L = detectSubs(); if (!L.length) return '';
+  const L = subList(); if (!L.length) return '';
   const tot = sum(L, x => x.yearly);
   return `<section class="card" id="detsubs" style="display:flex;flex-direction:column;gap:6px"><div class="ch"><h2>Abonnements détectés <span class="uptag">${L.length}</span></h2><b class="num">≈ ${eur0(tot)} / an</b></div>
     <p class="note">Des achats qui reviennent à l’identique mais ne sont pas dans tes charges fixes. Les ajouter les compte à l’avance dans ton « reste à vivre ».</p>
-    ${L.map(x => `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)"><span class="rt"><span class="rn">${esc(x.name)}</span><span class="rs" style="white-space:normal">${eur(x.amount)} · ${x.every > 1 ? esc(freqLabel(x.every).toLowerCase()) : 'chaque mois'}${x.day ? ' vers le ' + esc(x.day) : ''} · vu ${x.n} fois · ≈ ${eur(x.yearly)} / an</span></span>
+    ${L.map(x => `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)"><span class="rt"><span class="rn">${esc(x.known ? x.known.name : x.name)}${x.known ? ' <span class="uptag">connu</span>' : ''}</span><span class="rs" style="white-space:normal">${eur(x.amount)} · ${x.every > 1 ? esc(freqLabel(x.every).toLowerCase()) : 'chaque mois'}${x.day ? ' vers le ' + esc(x.day) : ''} · vu ${x.n} fois · ≈ ${eur(x.yearly)} / an${x.known && x.known.price && Math.abs(x.amount - x.known.price) > 0.5 ? ' · prix habituel ' + eur(x.known.price) : ''}</span></span>
       <span style="display:flex;gap:8px"><button class="btn sm p" data-a="sub-add" data-id="${esc(x.key)}">Ajouter aux charges fixes</button><button class="btn sm" data-a="sub-ign" data-id="${esc(x.key)}">Ignorer</button></span></div>`).join('')}
   </section>`;
 }
@@ -151,7 +181,7 @@ function healthChecks() {
   // 10. Demandes en attente · 11. Abonnements
   let pend = 0; try { pend = payConfirmsForMe().length + xfUnknown().length; } catch (e) {}
   if (pend) C('pend', 'info', pend + ' demande' + (pend > 1 ? 's' : '') + ' à traiter', 'Quelqu’un attend ta réponse (remboursement ou virement).', { label: 'Ouvrir', attrs: 'data-view="messages"' });
-  const ds = detectSubs();
+  const ds = subList();
   if (ds.length) C('subs', 'info', ds.length + ' abonnement' + (ds.length > 1 ? 's' : '') + ' non suivi' + (ds.length > 1 ? 's' : ''), 'Des achats reviennent chaque mois sans être dans tes charges fixes (≈ ' + eur0(sum(ds, x => x.yearly)) + ' par an).', { label: 'Voir', attrs: 'data-view="parametres" data-pt="fixes"' });
   return L;
 }
@@ -174,5 +204,7 @@ function nvAction(a, b) {
     case 'rule-apply': return ruleApply();
     case 'sub-add': return subAdd(b.dataset.id);
     case 'sub-ign': return subIgnore(b.dataset.id);
+    case 'cat-add': return catAdd(b.dataset.id);
+    case 'help-open': return helpOpen();
   }
 }

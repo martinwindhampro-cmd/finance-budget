@@ -268,7 +268,28 @@ service cloud.firestore {
         && request.resource.data.kind in ['info', 'warn']
         && request.resource.data.on is bool && request.resource.data.v is int && request.resource.data.until is int
         && request.resource.data.at is number && request.resource.data.by == me();
+      // Catalogue d'abonnements connus (nom, prix habituel, fréquence) : même forme que la table de correspondances
+      allow create, update: if isAdmin() && doc == 'catalog'
+        && request.resource.data.keys().hasOnly(['items', 'v', 'at', 'by'])
+        && request.resource.data.items is list && request.resource.data.items.size() <= 1000
+        && request.resource.data.v is int && request.resource.data.at is number
+        && request.resource.data.by == me();
       allow delete: if false;
+    }
+    // Libellés proposés par les utilisateurs (avec leur accord, un par un) : on peut ajouter ou compter +1, jamais lire ni modifier le reste.
+    // Aucun identifiant de la personne n'est enregistré : l'administrateur ne sait pas qui a proposé quoi.
+    match /suggestions/{key} {
+      allow read, delete: if isAdmin();
+      allow create: if verified() && key.matches('[a-z0-9_]{2,60}')
+        && request.resource.data.keys().hasOnly(['label', 'cat', 'n', 'at'])
+        && request.resource.data.label is string && request.resource.data.label.size() >= 2 && request.resource.data.label.size() <= 60
+        && request.resource.data.cat is string && request.resource.data.cat.size() <= 40
+        && request.resource.data.n == 1 && request.resource.data.at is number;
+      allow update: if verified()
+        && request.resource.data.keys().hasOnly(['label', 'cat', 'n', 'at'])
+        && request.resource.data.label is string && request.resource.data.label.size() >= 2 && request.resource.data.label.size() <= 60
+        && request.resource.data.cat is string && request.resource.data.cat.size() <= 40
+        && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 100000 && request.resource.data.at is number;
     }
     // Versions précédentes de la table : l'administrateur seulement (on ajoute, on lit, on fait le ménage ; on ne réécrit pas)
     match /mappingHistory/{id} {

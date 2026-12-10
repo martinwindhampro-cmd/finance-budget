@@ -30,6 +30,7 @@ function mapStart() {                                       // à la connexion ;
     ANN = x && x.on === true && typeof x.text === 'string' && x.text.trim() ? { text: x.text.trim().slice(0, 300), kind: x.kind === 'warn' ? 'warn' : 'info', v: +x.v || 0, until: +x.until || 0 } : null;
     annBar();
   }, () => {}));
+  catalogStart();
   db.collection('admins').doc(currentUser.uid).get().then(d => { const was = IS_ADMIN; IS_ADMIN = d.exists; if (loaded && IS_ADMIN !== was && UI.view === 'parametres') render(); }).catch(() => { IS_ADMIN = false; });
 }
 function adminCardHTML() {

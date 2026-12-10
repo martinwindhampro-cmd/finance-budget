@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-dMMNz6tcGzPc065QivfYXX21cSKR40e5OT5Oubf8oaQ=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-xc34sWyNozMSajfzHcqi+St1UhBDKKCwDSQvBKV9j1A=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -2366,6 +2366,7 @@ function vParametres() {
   ${rulesCardHTML()}
   </div>`,
     fixes: () => `  ${detSubsHTML()}
+  ${catPickHTML()}
   <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
     <div class="tw"><table class="tpl"><thead><tr><th>Jour</th><th style="width:55%">Libellé</th><th>Montant</th><th></th></tr></thead><tbody>
@@ -2399,6 +2400,7 @@ function vParametres() {
     ${pushCardHTML()}
     ${installHTML()}
     ${diagHTML()}
+    ${helpCardHTML()}
     ${adminCardHTML()}
     ${linksCardHTML()}
   </div>`,
@@ -3294,7 +3296,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '10 déc. · v47';
+const APP_VERSION = '10 déc. · v48';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -6542,22 +6544,52 @@ function detectSubs() {
     const cat = S.categories.includes(last.cat) && last.cat !== 'Autre' ? last.cat : (S.categories.includes('Abonnement') ? 'Abonnement' : last.cat || 'Autre');
     out.push({ key: h.key, name: last.name, cat, amount: last.a, every, day, n: ks.length, last: lastK, yearly: Math.round(last.a * 12 / every * 100) / 100 });
   });
+  out.forEach(x => { x.known = typeof catFind === 'function' ? catFind(x.name) : null; });
   return out.sort((a, b) => b.yearly - a.yearly).slice(0, 8);
 }
+// Abonnements du catalogue de l'administrateur : proposés dès UN achat reconnu (et un montant plausible), sans attendre trois mois d'historique
+function detectKnown() {
+  if (isSavAcc() || typeof catFind !== 'function' || !CATIDX.length) return [];
+  const nk = nowK(), from = shiftK(nk, -13), ign = new Set(S.subIgn || []), by = new Map();
+  const have = new Set(S.templates.expenses.map(t => { const m = catFind(t.name); return m ? m.id : ''; }).filter(Boolean));
+  Object.keys(S.months).sort().forEach(k => {
+    if (k < from || k > nk) return; const m = S.months[k]; if (isDraft(m)) return;
+    m.expenses.forEach(e => {
+      if (e.isFixed || e.tmplId || e.xfer || e.nc || e.debt || e.split || e.fx || !e.name || !(num(e.amount) > 0)) return;
+      const ent = catFind(e.name); if (!ent || have.has(ent.id)) return;
+      if (ent.price > 0 && Math.abs(num(e.amount) - ent.price) > ent.price * 0.25) return;       // montant très différent du prix habituel : sûrement autre chose (un achat Amazon, un cadeau…)
+      const g = by.get(ent.id) || { ent, ev: [] }; g.ev.push({ k, a: num(e.amount), d: parseInt(e.date) || 0, name: e.name, cat: e.cat }); by.set(ent.id, g);
+    });
+  });
+  const out = [];
+  by.forEach(g => {
+    const evs = g.ev.slice().sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : a.d - b.d), last = evs[evs.length - 1], key = subKey(last.name) || 'cat:' + g.ent.id;
+    if (evs.some(x => ign.has(subKey(x.name))) || ign.has('cat:' + g.ent.id)) return;
+    if (kIndex(nk) - kIndex(last.k) > g.ent.every + 1) return;                                     // plus rien depuis longtemps : résilié
+    const ks = [...new Set(evs.map(x => x.k))];
+    out.push({ key, name: g.ent.name, cat: catCatOk(g.ent.cat), amount: last.a, every: g.ent.every, day: last.d ? String(last.d) : '', n: ks.length, last: last.k, yearly: Math.round(last.a * 12 / g.ent.every * 100) / 100, known: g.ent, site: g.ent.site });
+  });
+  return out;
+}
+function subList() {
+  const D = detectSubs(), K = detectKnown().filter(x => !D.some(d => d.known && d.known.id === x.known.id));
+  return D.concat(K).sort((a, b) => b.yearly - a.yearly).slice(0, 10);
+}
 function subAdd(key) {
-  const d = detectSubs().find(x => x.key === key); if (!d) return;
-  const t = { tmplId: uid(), date: d.day, cat: d.cat, name: d.name, amount: d.amount, isDivided: false };
+  const d = subList().find(x => x.key === key); if (!d) return;
+  const t = { tmplId: uid(), date: d.day, cat: d.cat, name: d.known ? d.known.name : d.name, amount: d.amount, isDivided: false };
+  if (d.known && d.known.site) t.site = d.known.site;                   // abonnement connu : nom propre et logo du catalogue
   if (d.every > 1) { t.every = d.every; t.anchor = d.last; }
   const from = d.last >= nowK() ? shiftK(nowK(), 1) : nowK();           // déjà noté ce mois-ci : la charge fixe commence le mois suivant (pas de doublon)
   mutate(() => tplAdd('expenses', t, from), '« ' + d.name + ' » ajouté aux charges fixes');
 }
 function subIgnore(key) { mutate(() => { S.subIgn = (S.subIgn || []).concat([key]); }, 'Ignoré : cet achat ne sera plus proposé'); }
 function detSubsHTML() {
-  const L = detectSubs(); if (!L.length) return '';
+  const L = subList(); if (!L.length) return '';
   const tot = sum(L, x => x.yearly);
   return `<section class="card" id="detsubs" style="display:flex;flex-direction:column;gap:6px"><div class="ch"><h2>Abonnements détectés <span class="uptag">${L.length}</span></h2><b class="num">≈ ${eur0(tot)} / an</b></div>
     <p class="note">Des achats qui reviennent à l’identique mais ne sont pas dans tes charges fixes. Les ajouter les compte à l’avance dans ton « reste à vivre ».</p>
-    ${L.map(x => `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)"><span class="rt"><span class="rn">${esc(x.name)}</span><span class="rs" style="white-space:normal">${eur(x.amount)} · ${x.every > 1 ? esc(freqLabel(x.every).toLowerCase()) : 'chaque mois'}${x.day ? ' vers le ' + esc(x.day) : ''} · vu ${x.n} fois · ≈ ${eur(x.yearly)} / an</span></span>
+    ${L.map(x => `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)"><span class="rt"><span class="rn">${esc(x.known ? x.known.name : x.name)}${x.known ? ' <span class="uptag">connu</span>' : ''}</span><span class="rs" style="white-space:normal">${eur(x.amount)} · ${x.every > 1 ? esc(freqLabel(x.every).toLowerCase()) : 'chaque mois'}${x.day ? ' vers le ' + esc(x.day) : ''} · vu ${x.n} fois · ≈ ${eur(x.yearly)} / an${x.known && x.known.price && Math.abs(x.amount - x.known.price) > 0.5 ? ' · prix habituel ' + eur(x.known.price) : ''}</span></span>
       <span style="display:flex;gap:8px"><button class="btn sm p" data-a="sub-add" data-id="${esc(x.key)}">Ajouter aux charges fixes</button><button class="btn sm" data-a="sub-ign" data-id="${esc(x.key)}">Ignorer</button></span></div>`).join('')}
   </section>`;
 }
@@ -6616,7 +6648,7 @@ function healthChecks() {
   // 10. Demandes en attente · 11. Abonnements
   let pend = 0; try { pend = payConfirmsForMe().length + xfUnknown().length; } catch (e) {}
   if (pend) C('pend', 'info', pend + ' demande' + (pend > 1 ? 's' : '') + ' à traiter', 'Quelqu’un attend ta réponse (remboursement ou virement).', { label: 'Ouvrir', attrs: 'data-view="messages"' });
-  const ds = detectSubs();
+  const ds = subList();
   if (ds.length) C('subs', 'info', ds.length + ' abonnement' + (ds.length > 1 ? 's' : '') + ' non suivi' + (ds.length > 1 ? 's' : ''), 'Des achats reviennent chaque mois sans être dans tes charges fixes (≈ ' + eur0(sum(ds, x => x.yearly)) + ' par an).', { label: 'Voir', attrs: 'data-view="parametres" data-pt="fixes"' });
   return L;
 }
@@ -6639,6 +6671,8 @@ function nvAction(a, b) {
     case 'rule-apply': return ruleApply();
     case 'sub-add': return subAdd(b.dataset.id);
     case 'sub-ign': return subIgnore(b.dataset.id);
+    case 'cat-add': return catAdd(b.dataset.id);
+    case 'help-open': return helpOpen();
   }
 }
 
@@ -6680,6 +6714,25 @@ function mapResult(index, name) {
   return cat || site || nom ? { cat, site, nom, by: L[0].w, n: L.length } : null;
 }
 
+/* ============================== CATALOGUE D'ABONNEMENTS CONNUS (config/catalog) ==============================
+   Une entrée : { id, w: mot cherché dans le libellé, whole, name: nom de la charge fixe, price: prix habituel (0 = inconnu), every: tous les N mois (1, 2, 3, 6, 12),
+   cat, site, on, note }. Même appariement que la table des correspondances (mapMatches) : le plus long mot gagne. */
+const CAT_MAX = 1000, CAT_EVERY = [1, 2, 3, 6, 12];
+function catClean(x) {
+  if (!x || typeof x !== 'object') return null;
+  const w = typeof x.w === 'string' ? x.w.trim().slice(0, 60) : ''; if (mapWords(w).length < 2) return null;
+  const name = (typeof x.name === 'string' ? x.name.replace(/[<>"]/g, '').trim().slice(0, 40) : '') || w;
+  const p = Number(x.price), price = isFinite(p) && p > 0 && p <= 10000 ? Math.round(p * 100) / 100 : 0;
+  return { id: typeof x.id === 'string' ? x.id.slice(0, 40) : '', w, whole: x.whole === true, name, price, every: CAT_EVERY.includes(+x.every) ? +x.every : 1,
+    cat: typeof x.cat === 'string' ? x.cat.replace(/[<>"]/g, '').trim().slice(0, 40) : '', site: mapSiteNorm(x.site), on: x.on !== false, note: typeof x.note === 'string' ? x.note.slice(0, 120) : '' };
+}
+function catBuild(items) {
+  return (Array.isArray(items) ? items : []).slice(0, CAT_MAX).map(catClean).filter(x => x && x.on)
+    .map(x => ({ id: x.id, w: x.w, k: x.whole ? mapWords(x.w) : mapNorm(x.w).trim(), whole: x.whole, name: x.name, price: x.price, every: x.every, cat: x.cat, site: x.site }))
+    .sort((a, b) => b.k.length - a.k.length);
+}
+const catMatch = (index, label) => mapMatches(index, label)[0] || null;
+
 /* ============================== TABLE PARTAGÉE TENUE PAR L'ADMINISTRATEUR ==============================
    Firestore : config/mapping = { items: [...], v, at, by }. Lecture : tout utilisateur connecté. Écriture : seulement un administrateur
    (un document admins/{uid} créé à la main dans la console Firebase). L'appli s'en sert pour deviner la catégorie et le logo d'un libellé,
@@ -6712,6 +6765,7 @@ function mapStart() {                                       // à la connexion ;
     ANN = x && x.on === true && typeof x.text === 'string' && x.text.trim() ? { text: x.text.trim().slice(0, 300), kind: x.kind === 'warn' ? 'warn' : 'info', v: +x.v || 0, until: +x.until || 0 } : null;
     annBar();
   }, () => {}));
+  catalogStart();
   db.collection('admins').doc(currentUser.uid).get().then(d => { const was = IS_ADMIN; IS_ADMIN = d.exists; if (loaded && IS_ADMIN !== was && UI.view === 'parametres') render(); }).catch(() => { IS_ADMIN = false; });
 }
 function adminCardHTML() {
@@ -6735,6 +6789,122 @@ function annBar() {
   if (!b0) document.getElementById('v-accueil').before(b);
 }
 function annOk() { if (ANN) { try { localStorage.setItem('annSeen', String(ANN.v)); } catch (e) {} } document.getElementById('ann-bar')?.remove(); }
+
+/* ============================== CATALOGUE D'ABONNEMENTS + AIDE À AMÉLIORER LA LISTE ==============================
+   1. Catalogue (config/catalog, tenu par l'administrateur) : abonnements connus avec leur nom, prix habituel, fréquence, catégorie et logo.
+      L'appli s'en sert pour proposer plus vite « Ajouter aux charges fixes » (dès un seul achat reconnu) et pour un choix « Abonnements courants ».
+   2. Aide : l'utilisateur peut proposer à l'administrateur des libellés que la table ne connaît pas. JAMAIS automatique : il voit la liste,
+      décoche ce qu'il veut garder pour lui, puis envoie. Seuls le libellé (sans chiffres) et la catégorie partent ; aucun montant, aucune date,
+      aucun identifiant (suggestions/{libellé}). Code commun de correspondance : mapcore.js.                                                    */
+let CATA = { v: 0, n: 0 }, CATIDX = [], CATMEMO = new Map();
+function catSet(items, meta) { CATIDX = catBuild(items); CATMEMO = new Map(); CATA = { v: +meta?.v || 0, n: CATIDX.length }; }
+function catFind(label) {
+  const key = String(label || '').trim().toLowerCase(); if (key.length < 2 || !CATIDX.length) return null;
+  if (CATMEMO.has(key)) return CATMEMO.get(key);
+  const r = catMatch(CATIDX, label); CATMEMO.set(key, r); return r;
+}
+function catalogStart() {                                  // appelé par mapStart() à la connexion ; abonnement coupé par stopAll()
+  try { const c = JSON.parse(localStorage.getItem('catCache') || 'null'); if (c && Array.isArray(c.items)) catSet(c.items, c); } catch (e) {}
+  subs.push(db.collection('config').doc('catalog').onSnapshot(d => {
+    if (!d.exists) return;
+    const x = dataOf(d); if (!Array.isArray(x.items) || (x.v === CATA.v && CATA.n)) return;
+    catSet(x.items, x);
+    try { localStorage.setItem('catCache', JSON.stringify({ items: x.items, v: x.v })); } catch (e) {}
+    if (loaded && UI.view === 'parametres') render();
+  }, () => {}));
+}
+const catCatOk = c => c && S.categories.includes(c) ? c : (S.categories.includes('Abonnement') ? 'Abonnement' : 'Autre');
+const everyTxt = n => n === 1 ? '/ mois' : n === 12 ? '/ an' : '/ ' + n + ' mois';
+
+/* ---------- Choisir un abonnement courant ---------- */
+function catAvailable() {                                   // le catalogue, sans ce qui est déjà dans les charges fixes
+  const have = new Set(S.templates.expenses.map(t => { const m = catFind(t.name); return m ? m.id : ''; }).filter(Boolean));
+  return CATIDX.filter(e => !have.has(e.id));
+}
+function catRowsHTML(q) {
+  const nq = norm(q || '').trim(), L = catAvailable().filter(e => !nq || norm(e.name + ' ' + e.w + ' ' + e.cat).includes(nq)).sort((a, b) => norm(a.name) < norm(b.name) ? -1 : 1);
+  if (!L.length) return `<p class="note">${nq ? 'Aucun abonnement ne correspond.' : 'Tout le catalogue est déjà dans tes charges fixes.'}</p>`;
+  return L.slice(0, 40).map(e => `<div class="row" style="padding:6px 0;gap:10px">${ico({ name: e.name, site: e.site, cat: catCatOk(e.cat) }, 'expenses')}<span class="rt"><span class="rn">${esc(e.name)}</span><span class="rs">${e.price ? 'environ ' + eur(e.price) + ' ' + everyTxt(e.every) : 'prix variable'} · ${esc(catCatOk(e.cat))}</span></span><button class="btn sm" data-a="cat-add" data-id="${esc(e.id)}">Ajouter</button></div>`).join('')
+    + (L.length > 40 ? `<p class="note">${L.length - 40} autres : précise ta recherche.</p>` : '');
+}
+function catPickHTML() {
+  if (isSavAcc() || !CATIDX.length) return '';
+  return `<section class="card" id="catpick" style="display:flex;flex-direction:column;gap:8px"><h2>Abonnements courants</h2>
+    <p class="note">Ajoute en deux touches un abonnement connu : le nom, le prix habituel, la catégorie et le logo sont déjà remplis, tu corriges le montant si besoin.</p>
+    <input class="in" id="cat-q" type="search" placeholder="Rechercher : Netflix, Spotify…" aria-label="Rechercher un abonnement" autocomplete="off">
+    <div id="cat-list">${catRowsHTML('')}</div></section>`;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'cat-q') { const l = $('cat-list'); if (l) l.innerHTML = catRowsHTML(e.target.value); } });
+function catAdd(id) {
+  const e = CATIDX.find(x => x.id === id); if (!e) return;
+  formDialog({ title: 'Ajouter « ' + e.name + ' »', intro: 'Ajouté à tes charges fixes' + (e.every > 1 ? ' (tous les ' + e.every + ' mois)' : ' (chaque mois)') + '. Corrige le montant et le jour si besoin.',
+    fields: [{ id: 'amount', label: 'Montant (€)', type: 'num', value: e.price || null, ph: e.price ? '' : 'ex. 9,99' }, { id: 'day', label: 'Jour du prélèvement', value: String(today()), ph: '1 à 28', hint: 'Si ce jour est déjà passé ce mois-ci, la charge commence le mois prochain.' }],
+    ok: 'Ajouter', onSave: v => {
+      const a = num(v.amount), d = Math.min(28, Math.max(1, parseInt(v.day) || today()));
+      if (!(a > 0)) { toast('Écris le montant'); return false; }
+      const t = { tmplId: uid(), name: e.name, amount: Math.round(a * 100) / 100, date: String(d), cat: catCatOk(e.cat), isDivided: false };
+      if (e.site) t.site = e.site;
+      if (e.every > 1) { t.every = e.every; t.anchor = nowK(); }
+      mutate(() => tplAdd('expenses', t, d < today() ? shiftK(nowK(), 1) : nowK()), '« ' + e.name + ' » ajouté aux charges fixes');
+    } });
+}
+
+/* ---------- Aider à améliorer la liste ---------- */
+const helpClean = s => String(s || '').replace(/https?:\/\/\S+|\S+@\S+/g, ' ').replace(/[0-9]+/g, ' ').replace(/[^\p{L}\s&.'’-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+const helpKey = label => norm(label).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+function helpSent() { try { return new Set(JSON.parse(localStorage.getItem('helpSent') || '[]')); } catch (e) { return new Set(); } }
+function helpCandidates() {                                  // libellés des 6 derniers mois que ni la table, ni le catalogue ne connaissent
+  if (isSavAcc() || !S.months) return [];
+  const from = shiftK(nowK(), -6), sent = helpSent(), map = new Map();
+  Object.keys(S.months).forEach(k => {
+    if (k < from) return; const m = S.months[k]; if (isDraft(m)) return;
+    m.expenses.forEach(e => {
+      if (e.isFixed || e.tmplId || e.xfer || e.nc || e.debt || e.cpdebt || e.newdebt || e.split || e.share || e.int || !e.name) return;      // ni virements, ni avances, ni parts : ce sont des personnes
+      const label = helpClean(e.name); if (label.length < 3 || label.split(' ').length > 4 || /iban/i.test(label)) return;
+      const key = helpKey(label); if (key.length < 3 || sent.has(key) || mapLookup(label) || catFind(label)) return;
+      const c = map.get(key) || { key, label, n: 0, cats: {} }; c.n++; if (e.cat && e.cat !== 'Autre') c.cats[e.cat] = (c.cats[e.cat] || 0) + 1; map.set(key, c);
+    });
+  });
+  return [...map.values()].map(c => ({ key: c.key, label: c.label, n: c.n, cat: Object.keys(c.cats).sort((a, b) => c.cats[b] - c.cats[a])[0] || '' })).sort((a, b) => b.n - a.n || (a.label < b.label ? -1 : 1)).slice(0, 40);
+}
+function helpCardHTML() {
+  if (!currentUser) return '';
+  const n = helpCandidates().length;
+  return `<section class="card" id="helpcard" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2>Aider à améliorer la liste</h2>
+    <p class="note">L’administrateur tient une liste qui range et illustre tes achats tout seuls (catégorie, logo, nom). Tu peux lui proposer les libellés qu’elle ne connaît pas encore.</p>
+    <p class="note"><b>Rien ne part tout seul.</b> Tu vois chaque libellé avant l’envoi et tu décoches ceux que tu gardes pour toi. Seuls le libellé (sans chiffres) et sa catégorie sont envoyés : jamais de montant, de date, de nom de compte, ni ton identité.</p>
+    ${currentUser.emailVerified ? `<button class="btn" data-a="help-open">${n ? 'Voir les ' + n + ' libellé' + (n > 1 ? 's' : '') + ' à proposer' : 'Rien à proposer pour l’instant'}</button>` : '<p class="note">Confirme d’abord ton adresse email pour utiliser cette option.</p>'}
+  </section>`;
+}
+function helpOpen() {
+  const L = helpCandidates();
+  if (!L.length) return void ask('Aucun libellé inconnu à proposer pour l’instant. Merci d’y avoir pensé !', { info: true, title: 'Rien à proposer' });
+  let d = $('help-dlg'); if (!d) { d = document.createElement('dialog'); d.id = 'help-dlg'; d.setAttribute('aria-labelledby', 'help-title'); document.body.append(d); }
+  d.innerHTML = `<div class="dw"><div class="dh"><h2 id="help-title">Aider à améliorer la liste</h2></div>
+    <p class="note">Voilà ce qui sera envoyé à l’administrateur, <b>rien d’autre</b> : le libellé sans chiffres et la catégorie. Pas de montant, pas de date, pas de nom : <b>décoche tout libellé qui contient le nom d’une personne</b>.</p>
+    <div id="help-list" style="display:flex;flex-direction:column;max-height:46vh;overflow:auto">${L.map(c => `<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-hk="${esc(c.key)}" checked><span class="rt"><span class="rn">${esc(c.label)}</span><span class="rs">${c.cat ? '→ ' + esc(c.cat) : 'sans catégorie'}</span></span></label>`).join('')}</div>
+    <div class="dact"><button type="button" class="btn" data-h="0">Annuler</button><button type="button" class="btn p" data-h="1"></button></div></div>`;
+  const btn = d.querySelector('[data-h="1"]'), boxes = () => [...d.querySelectorAll('[data-hk]')], upd = () => { const n = boxes().filter(b => b.checked).length; btn.textContent = 'Envoyer ' + n; btn.disabled = !n; };
+  upd();
+  d.onchange = e => { if (e.target.dataset && e.target.dataset.hk) upd(); };
+  d.onclick = async e => {
+    const b = e.target.closest('[data-h]'); if (!b) return;
+    if (b.dataset.h === '0') return d.close();
+    const keys = new Set(boxes().filter(x => x.checked).map(x => x.dataset.hk)); btn.disabled = true;
+    d.close(); helpSend(L.filter(c => keys.has(c.key)));
+  };
+  d.showModal();
+}
+async function helpSend(L) {
+  if (!L.length) return;
+  const res = await Promise.all(L.map(c => db.collection('suggestions').doc(c.key).set({ label: c.label, cat: S.categories.includes(c.cat) ? c.cat : '', n: firebase.firestore.FieldValue.increment(1), at: Date.now() }, { merge: true }).then(() => ({ c, ok: true }), e => ({ c, ok: false, code: e.code }))));
+  const okL = res.filter(r => r.ok);
+  if (okL.length) { const s = helpSent(); okL.forEach(r => s.add(r.c.key)); try { localStorage.setItem('helpSent', JSON.stringify([...s].slice(-500))); } catch (e) {} }
+  if (okL.length === L.length) toast('Merci ! ' + okL.length + ' libellé' + (okL.length > 1 ? 's envoyés' : ' envoyé'));
+  else if (res.some(r => r.code === 'permission-denied')) toast(okL.length ? okL.length + ' envoyé(s), le reste refusé' : 'Pas encore disponible : réessaie plus tard');
+  else toast(okL.length + ' envoyé(s) sur ' + L.length + ' : réessaie pour le reste');
+  if (loaded && UI.view === 'parametres') render();
+}
 
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
@@ -6930,7 +7100,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.view) { if (b.dataset.pt) UI.pt = b.dataset.pt; return go(b.dataset.view); }
   const a = b.dataset.a, k = ck(), m = month(k), t = b.dataset.t, id = b.dataset.id;
   switch (a) {
-    case 'rule-add': case 'rule-del': case 'rule-apply': case 'sub-add': case 'sub-ign': return void nvAction(a, b);
+    case 'rule-add': case 'rule-del': case 'rule-apply': case 'sub-add': case 'sub-ign': case 'cat-add': case 'help-open': return void nvAction(a, b);
     case 'discret': return setDiscreet(!document.body.classList.contains('discret'));
     case 'cat-edit': return categoryDialog(+b.dataset.i);
     case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);

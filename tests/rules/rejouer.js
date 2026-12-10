@@ -14,6 +14,7 @@ const conv = v => {
     if (v.__op === 'union') return FV.arrayUnion(...v.v);
     if (v.__op === 'remove') return FV.arrayRemove(...v.v);
     if (v.__op === 'del') return FV.delete();
+    if (v.__op === 'inc') return FV.increment(v.v);
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conv(x)]));
   }
   return v;
