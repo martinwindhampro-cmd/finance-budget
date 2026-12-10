@@ -210,7 +210,7 @@ function vParametres() {
   const V = $('v-parametres'), T = S.templates, k = ck();
   const del = '<button class="x" data-a="tdel" title="Supprimer" aria-label="Supprimer">' + svg('trash', 17) + '</button>';
   const catSel = (sel) => { const c = S.categories.includes(sel) || !sel ? S.categories : [sel, ...S.categories]; return c.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
-  const PT = [['compte', 'Ce compte'], ['fixes', 'Charges fixes & budgets'], ['alertes', 'Alertes'], ['profil', 'Profil & app'], ['donnees', 'Sauvegardes']];
+  const PT = [['compte', 'Ce compte'], ['fixes', 'Charges fixes & budgets'], ['alertes', 'Alertes'], ['profil', 'Profil & app'], ['sante', 'Santé' + (healthCount() ? ' · ' + healthCount() : '')], ['donnees', 'Sauvegardes']];
   const pt = PT.some(x => x[0] === UI.pt) ? UI.pt : 'compte';
   const blocks = {
     compte: () => `<div class="grid2">
@@ -219,8 +219,10 @@ function vParametres() {
     <div class="chips">${S.categories.map((c, i) => `<span class="chip cat on" style="--c:${catInfo(c).col}"><i></i><button class="lnk catname" data-a="cat-edit" data-i="${i}" aria-label="Modifier ${esc(c)}">${esc(c)}</button><button class="x" style="width:24px;height:24px" data-a="delcat" data-i="${i}" aria-label="Supprimer ${esc(c)}">${svg('x', 14)}</button></span>`).join('')}</div>
     <div style="display:flex;gap:8px;max-width:420px"><input class="in" id="newcat" placeholder="Nouvelle catégorie…" aria-label="Nouvelle catégorie"><button class="btn p" data-a="addcat">Ajouter</button></div>
   </section>
+  ${rulesCardHTML()}
   </div>`,
-    fixes: () => `  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
+    fixes: () => `  ${detSubsHTML()}
+  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
     <div class="tw"><table class="tpl"><thead><tr><th>Jour</th><th style="width:55%">Libellé</th><th>Montant</th><th></th></tr></thead><tbody>
     ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
@@ -255,6 +257,7 @@ function vParametres() {
     ${diagHTML()}
     ${linksCardHTML()}
   </div>`,
+    sante: () => healthHTML(),
     donnees: () => `    <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Données & sauvegardes</h2>
       <p class="note">Une copie automatique chaque jour à la connexion, et avant chaque import, réinitialisation ou restauration (40 dernières gardées), plus une archive par mois (24 mois).</p>
       ${bkStatusHTML()}

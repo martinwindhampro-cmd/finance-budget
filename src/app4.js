@@ -8,6 +8,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.view) { if (b.dataset.pt) UI.pt = b.dataset.pt; return go(b.dataset.view); }
   const a = b.dataset.a, k = ck(), m = month(k), t = b.dataset.t, id = b.dataset.id;
   switch (a) {
+    case 'rule-add': case 'rule-del': case 'rule-apply': case 'sub-add': case 'sub-ign': return void nvAction(a, b);
     case 'discret': return setDiscreet(!document.body.classList.contains('discret'));
     case 'cat-edit': return categoryDialog(+b.dataset.i);
     case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);

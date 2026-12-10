@@ -201,6 +201,7 @@ function tplFrom(type, x) {
 // Catégorie déduite d'un libellé déjà utilisé
 function autoCat(name) {
   const q = String(name || '').trim().toLowerCase(); if (q.length < 2) return null;
+  const rc = typeof ruleCat === 'function' ? ruleCat(name) : null; if (rc) return rc;      // tes règles (« carrefour » → Alimentation) passent avant l'historique
   for (const k of Object.keys(S.months).sort().reverse()) {
     const ex = S.months[k].expenses;
     for (let i = ex.length - 1; i >= 0; i--) if ((ex[i].name || '').trim().toLowerCase() === q && ex[i].cat) return ex[i].cat;
@@ -459,8 +460,9 @@ function mergeMeta(b, l, r) {
   if (b.loans || l.loans || r.loans) o.loans = mergeList(b.loans, l.loans, r.loans);
   if (b.debts || l.debts || r.debts) o.debts = mergeList(b.debts, l.debts, r.debts);
   if (b.trips || l.trips || r.trips) o.trips = mergeTrips(b.trips, l.trips, r.trips);
+  if (b.catRules || l.catRules || r.catRules) { o.catRules = mergeList(b.catRules, l.catRules, r.catRules); if (!o.catRules.length) delete o.catRules; }
   { const mv = Math.max(l.minV || 0, r.minV || 0); if (mv) o.minV = mv; else delete o.minV; }
-  ['savings','alerts','goal','sav','cmDef','catStyle'].forEach(f => { const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
+  ['savings','alerts','goal','sav','cmDef','catStyle','subIgn'].forEach(f => { const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
   return o;
 }
 

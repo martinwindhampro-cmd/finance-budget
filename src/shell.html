@@ -539,6 +539,14 @@ html.simple .tools [data-a=new]{display:none}
 html.simple .tools .btn span{display:inline}
 html.simple .nav{font-size:calc(13*var(--u));min-height:58px}
 html.simple .row .rn{font-size:calc(15*var(--u))}
+/* Santé des données */
+.hrow{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.hrow .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hrow small{color:var(--mute);font-size:calc(12*var(--u));white-space:normal}
+.hrow .hic{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:calc(13*var(--u));font-weight:800;background:var(--ok-s);color:var(--ok)}
+.hrow.warn .hic{background:var(--warn-s);color:var(--warn)}
+.hrow.info .hic{background:var(--acc-s);color:var(--acc-d)}
+.hrow .btn{flex:none}
 /* ============================================================
    CONFORT : zones tactiles (44 px) et textes lisibles (12 px minimum)
    Les petites icônes gardent leur allure : seule la zone qui réagit au doigt grandit.

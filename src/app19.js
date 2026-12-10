@@ -95,7 +95,7 @@ function renameCategory(from, to) {
     S.categories = S.categories.map(c => c === from ? to : c);
     Object.keys(S.months).forEach(k => { const m = S.months[k]; if (isDraft(m)) { delete S.months[k]; return; } m.expenses.forEach(e => { swap(e); if (e.name === from && !e.fx) e.name = to; }); m.budgets.forEach(swap); });
     S.templates.expenses.forEach(swap); S.templates.budgets.forEach(swap);
-    (S.alerts?.custom || []).forEach(swap); (S.trips || []).forEach(t => (t.ext || []).forEach(swap));
+    (S.catRules || []).forEach(swap); (S.alerts?.custom || []).forEach(swap); (S.trips || []).forEach(t => (t.ext || []).forEach(swap));
     ['cmDef', 'catStyle'].forEach(f => { if (S[f] && S[f][from]) { S[f][to] = S[f][from]; delete S[f][from]; } });
     month();
   }, 'Catégorie renommée : ' + to);

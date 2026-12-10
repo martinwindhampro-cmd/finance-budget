@@ -7,7 +7,7 @@ run(async () => {
 
   console.log('— 1. Mouvements : pastille de statut compacte');
   A.eval("go('mouvements')"); await wait(300);
-  A.eval("mutate(() => { const m = month(); m.expenses.push({ id: 'p1', name: 'Assurance habitation longue', amount: 18, date: '10', status: 'Prévu', cat: 'Logement' }, { id: 'p2', name: 'Courses', amount: 30, date: '2', status: 'Payé', cat: 'Alimentation', isFixed: true }); }, false)"); await wait(300);
+  A.eval("mutate(() => { const m = month(); m.expenses.push({ id: 'p1', name: 'Assurance habitation longue', amount: 18, date: '', status: 'Prévu', cat: 'Logement' }, { id: 'p2', name: 'Courses', amount: 30, date: '2', status: 'Payé', cat: 'Alimentation', isFixed: true }); }, false)"); await wait(300);
   A.eval('UI.showPaid = true; render()'); await wait(200);
   const dots = [...D().querySelectorAll('[data-a=tst].dot')];
   ok('Des pastilles compactes existent', dots.length >= 2, dots.length);
