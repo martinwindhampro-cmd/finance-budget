@@ -64,7 +64,7 @@ function logoFor(name) {
     Object.keys(S.months).sort().forEach(k => { const m = S.months[k]; m.expenses.concat(m.incomes).forEach(add); });
     S.templates.expenses.concat(S.templates.incomes).forEach(add);      // les charges fixes ont le dernier mot
   }
-  return logoMap[n] || null;
+  return logoMap[n] || (mapSiteFor(name) ? { site: mapSiteFor(name) } : null);        // sinon : logo de la table partagée
 }
 // Icône du site : Google, puis DuckDuckGo si Google ne renvoie que l'icône générique ; sinon icône de catégorie
 const ddg = s => 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(s) + '.ico';

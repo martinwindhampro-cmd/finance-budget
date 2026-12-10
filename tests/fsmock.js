@@ -23,9 +23,13 @@ module.exports = function install(win, shared, user) {
     if (S.seen.has(key)) return; S.seen.add(key);
     S.oplog.push(Object.assign(e, { u: { uid: me().uid, email: me().email }, sync: syncDiff() }));
   }
+  const isAdmin = u => S.store.has('admins/' + u.uid);
   function canRead(p, d) {
     const u = me(); if (!u) return false;
     if (p.startsWith('users/')) return p.split('/')[1] === u.uid;
+    if (p.startsWith('config/')) return true;
+    if (p.startsWith('admins/')) return p.split('/')[1] === u.uid;
+    if (p.startsWith('mappingHistory/')) return isAdmin(u);
     if (p.startsWith('invites/')) return d && (d.from === u.uid || d.to === u.email.toLowerCase());
     if (p.startsWith('directory/')) { const e = p.split('/')[1], m = u.email.toLowerCase(), l = S.store.get('links/' + [e, m].sort().join('__')); return e === m || (!!l && l.status === 'accepted'); }
     if (p.startsWith('links/')) return !d || (d.emails || []).includes(u.email.toLowerCase());
@@ -37,6 +41,10 @@ module.exports = function install(win, shared, user) {
   }
   function canWrite(p, before, after) {
     const u = me(); if (!u) return false;
+    if (p.startsWith('admins/')) return false;
+    if (p.startsWith('config/')) return !!after && isAdmin(u) && p === 'config/mapping' && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
+      && Array.isArray(after.items) && after.items.length <= 8000 && Number.isInteger(after.v) && after.by === u.uid;
+    if (p.startsWith('mappingHistory/')) return isAdmin(u) && !(before && after);
     if (p.startsWith('users/')) return p.split('/')[1] === u.uid;
     if (p.startsWith('invites/')) { const d = before || after; return d.from === u.uid || (d.to === u.email.toLowerCase() && (!after || u.emailVerified)); }
     if (p.startsWith('directory/')) return p.split('/')[1] === u.email.toLowerCase() && (!after || after.uid === u.uid);

@@ -3,10 +3,10 @@ const { JSDOM } = require('jsdom'); const fs = require('fs'); const install = re
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const errs = [];
 const ok = (n, c, info) => { console.log((c ? '✅' : '❌') + ' ' + n + (!c && info !== undefined ? '  → ' + info : '')); if (!c) fails++; };
-function world(file) {
+function world(file, withWorld) {      // withWorld : un autre monde (ex. l'appli) dont on partage la base, pour tester appli + page d'administration ensemble
   const src = fs.readFileSync(file, 'utf8').replace(/<script src=[^>]*><\/script>/g, '').replace(/<link [^>]*>/g, '');
-  const shared = { store: new Map(), listeners: new Set(), seq: 0 };
-  shared.notify = () => setTimeout(() => shared.listeners.forEach(L => { if (!L.win.document) { shared.listeners.delete(L); return; } try { L.fire(); } catch (e) { console.error('listener', e); } }), 3);
+  const shared = withWorld ? Object.create(withWorld) : { store: new Map(), listeners: new Set(), seq: 0 };
+  if (!withWorld) shared.notify = () => setTimeout(() => shared.listeners.forEach(L => { if (!L.win.document) { shared.listeners.delete(L); return; } try { L.fire(); } catch (e) { console.error('listener', e); } }), 3);
   shared.client = name => {
     const dom = new JSDOM(src, { runScripts: 'dangerously', url: 'https://x.test/' + name, pretendToBeVisual: true, beforeParse(w) {
       install(w, shared); w.Chart = class { destroy() {} }; w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };

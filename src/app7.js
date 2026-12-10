@@ -518,7 +518,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '10 déc. · v45';
+const APP_VERSION = '10 déc. · v46';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -550,6 +550,7 @@ function diagText() {
     L.push('Compte : ' + (ACC[active]?.kind || 'courant') + ' · ' + nm + ' mois · ' + size + ' Ko · ' + (ACC[active]?.members || []).length + ' membre(s) · comptes : ' + accIds.length + ' · exigence de version : ' + (S.minV || 'aucune'));
     const st = syncState();
     L.push('Synchro : ' + (st === 'ok' ? 'tout est envoyé' : st === 'wait' ? 'en attente (' + sy.fly + ' envoi en cours)' : 'ÉCHEC (' + sy.err + ')') + ' · dernier envoi réussi : ' + hm(sy.at));
+    L.push('Table partagée : ' + (MAP.v ? 'version ' + MAP.v + ', ' + MAP.n + ' entrées' : 'vide ou pas encore reçue') + (IS_ADMIN ? ' · administrateur' : ''));
     L.push('Sauvegarde : ' + (bkState.ok === true ? 'OK, ' + hm(bkState.at) : bkState.ok === false ? 'ÉCHEC (' + bkState.err + ')' : 'pas encore faite depuis l’ouverture'));
   } else L.push('Compte : pas de compte ouvert');
   L.push('Erreurs récentes : ' + (ERRS.length ? '' : 'aucune'));

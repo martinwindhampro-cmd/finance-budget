@@ -245,5 +245,28 @@ service cloud.firestore {
           && changed().hasOnly(['status', 'toAcc', 'toAccName', 'receivedAt'])));
       allow delete: if signedIn() && (resource.data.from == me() || (verified() && resource.data.to == myEmail()));
     }
+
+    // ---------------------------------------------------------------- Table de correspondances (tenue par l'administrateur)
+    // Administrateur = un document admins/{uid} créé À LA MAIN dans la console Firebase (aucune règle ne permet de l'écrire : personne ne peut se nommer lui-même).
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(me())); }
+    match /admins/{id} {
+      allow read: if signedIn() && me() == id;                  // chacun peut seulement savoir s'il l'est lui-même
+      allow write: if false;
+    }
+    // Lecture : tout utilisateur connecté (l'appli s'en sert). Écriture : l'administrateur, et seulement le document « mapping », de forme contrôlée.
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && doc == 'mapping'
+        && request.resource.data.keys().hasOnly(['items', 'v', 'at', 'by'])
+        && request.resource.data.items is list && request.resource.data.items.size() <= 8000
+        && request.resource.data.v is int && request.resource.data.at is number
+        && request.resource.data.by == me();
+      allow delete: if false;
+    }
+    // Versions précédentes de la table : l'administrateur seulement (on ajoute, on lit, on fait le ménage ; on ne réécrit pas)
+    match /mappingHistory/{id} {
+      allow read, create, delete: if isAdmin();
+      allow update: if false;
+    }
   }
 }

@@ -202,12 +202,13 @@ function tplFrom(type, x) {
 function autoCat(name) {
   const q = String(name || '').trim().toLowerCase(); if (q.length < 2) return null;
   const rc = typeof ruleCat === 'function' ? ruleCat(name) : null; if (rc) return rc;      // tes règles (« carrefour » → Alimentation) passent avant l'historique
+  const shared = () => typeof mapCat === 'function' ? mapCat(name) : null;          // table tenue par l'administrateur : après tes propres choix
   for (const k of Object.keys(S.months).sort().reverse()) {
     const ex = S.months[k].expenses;
-    for (let i = ex.length - 1; i >= 0; i--) if ((ex[i].name || '').trim().toLowerCase() === q && ex[i].cat) return ex[i].cat;
+    for (let i = ex.length - 1; i >= 0; i--) if ((ex[i].name || '').trim().toLowerCase() === q && ex[i].cat) return ex[i].cat === 'Autre' ? (shared() || 'Autre') : ex[i].cat;
   }
   const t = S.templates.expenses.find(t => (t.name || '').trim().toLowerCase() === q);
-  return t ? t.cat : null;
+  return t ? (t.cat === 'Autre' ? (shared() || 'Autre') : t.cat) : shared();
 }
 const isPaid = (x, type) => type === 'incomes' ? x.status === 'Reçu' : x.status === 'Payé';
 
@@ -565,7 +566,7 @@ function stopAccount() {
 function stopAll() {
   stopAccount();
   document.getElementById('upd-bar')?.remove(); document.getElementById('verify-bar')?.remove();
-  subs.forEach(u => u()); subs = [];
+  subs.forEach(u => u()); subs = []; IS_ADMIN = false;
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
   ACC = {}; accIds = []; active = null; USER = null; INV = { in: [], out: [] }; ACT = {}; XF = { in: [], out: [] }; LINKS = []; PDEBTS = [];
@@ -860,7 +861,7 @@ auth.onAuthStateChanged(user => {
   stopAll(); closePanel(true);
   if (!user) { currentUser = null; S = normalize(fresh()); showScreen('auth'); return; }
   currentUser = user; startedAt = Date.now();
-  syncVerified(user);
+  syncVerified(user); mapStart();
   $('who').textContent = user.email;
   showScreen('loading');
   subs.push(userDoc().onSnapshot({ includeMetadataChanges: true }, d => {

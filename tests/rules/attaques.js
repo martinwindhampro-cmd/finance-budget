@@ -9,7 +9,7 @@ const FV = firebase.firestore.FieldValue;
 const RULES = process.env.RULES_FILE || path.join(__dirname, '..', '..', 'firestore.rules');
 const U = {
   alice: ['uA', 'alice@test.fr'], bruno: ['uB', 'bruno@test.fr'], mallory: ['uM', 'mallory@test.fr'],
-  mallory2: ['uM2', 'mallory2@test.fr'], paul: ['uP', 'paul@test.fr']
+  mallory2: ['uM2', 'mallory2@test.fr'], paul: ['uP', 'paul@test.fr'], boss: ['uR', 'boss@test.fr']
 };
 let env;
 const as = (who, verified = true) => env.authenticatedContext(U[who][0], { email: U[who][1], email_verified: verified }).firestore();
@@ -277,6 +277,34 @@ test('✔ un membre ajoute un message au journal', async () => {
 test('⛔ un membre écrit dans un dossier inconnu du compte', async () => {
   await base(); await no(as('bruno').collection('accounts').doc('joint').collection('autre').doc('x').set({ a: 1 }));
 });
+
+// ---------- Table de correspondances (administrateur) ----------
+const MAPDOC = (extra = {}) => Object.assign({ items: [{ id: 'a1', w: 'carrefour', cat: 'Alimentation', site: 'carrefour.com', on: true }], v: 1, at: 1, by: 'uR' }, extra);
+const withAdmin = async () => { await base(); await put('admins', 'uR', { ok: true }); await put('config', 'mapping', MAPDOC()); };
+test('✔ tout utilisateur connecté lit la table', async () => { await withAdmin(); await yes(as('bruno').doc('config/mapping').get()); });
+test('⛔ un visiteur non connecté ne lit pas la table', async () => { await withAdmin(); await no(env.unauthenticatedContext().firestore().doc('config/mapping').get()); });
+test('⛔ un utilisateur ordinaire modifie la table', async () => { await withAdmin(); await no(as('bruno').doc('config/mapping').set(MAPDOC({ by: 'uB', v: 2 }))); });
+test('⛔ un utilisateur ordinaire crée la table', async () => { await base(); await no(as('bruno').doc('config/mapping').set(MAPDOC({ by: 'uB' }))); });
+test('⛔ un utilisateur ordinaire se nomme administrateur', async () => { await base(); await no(as('bruno').doc('admins/uB').set({ ok: true })); });
+test('⛔ même l\'administrateur ne peut pas écrire dans admins', async () => { await withAdmin(); await no(as('boss').doc('admins/uM').set({ ok: true })); });
+test('⛔ lire la fiche administrateur d\'un autre', async () => { await withAdmin(); await no(as('bruno').doc('admins/uR').get()); });
+test('✔ chacun peut vérifier s\'il est administrateur', async () => { await withAdmin(); await yes(as('boss').doc('admins/uR').get()); await yes(as('bruno').doc('admins/uB').get()); });
+test('✔ l\'administrateur modifie la table', async () => { await withAdmin(); await yes(as('boss').doc('config/mapping').set(MAPDOC({ v: 2, at: 5 }))); });
+test('⛔ l\'administrateur écrit au nom d\'un autre', async () => { await withAdmin(); await no(as('boss').doc('config/mapping').set(MAPDOC({ by: 'uA' }))); });
+test('⛔ l\'administrateur ajoute un champ inconnu', async () => { await withAdmin(); await no(as('boss').doc('config/mapping').set(MAPDOC({ x: 1 }))); });
+test('⛔ l\'administrateur met une table qui n\'est pas une liste', async () => { await withAdmin(); await no(as('boss').doc('config/mapping').set(MAPDOC({ items: 'oups' }))); });
+test('⛔ l\'administrateur dépasse 8000 entrées', async () => { await withAdmin(); await no(as('boss').doc('config/mapping').set(MAPDOC({ items: Array.from({ length: 8001 }, (_, i) => ({ id: 'i' + i, w: 'ab', cat: 'x' })) }))); });
+test('⛔ l\'administrateur écrit un autre document de config', async () => { await withAdmin(); await no(as('boss').doc('config/autre').set(MAPDOC())); });
+test('⛔ personne ne supprime la table', async () => { await withAdmin(); await no(as('boss').doc('config/mapping').delete()); });
+test('⛔ un utilisateur ordinaire lit ou écrit l\'historique', async () => {
+  await withAdmin(); await put('mappingHistory', 'h1', { at: 1, by: 'uR', action: 'x', v: 1, n: 1, items: [] });
+  await no(as('bruno').doc('mappingHistory/h1').get()); await no(as('bruno').doc('mappingHistory/h2').set({ at: 1 })); await no(as('bruno').doc('mappingHistory/h1').delete());
+});
+test('✔ l\'administrateur ajoute, lit et nettoie l\'historique ; ⛔ pas de réécriture', async () => {
+  await withAdmin(); const h = as('boss').doc('mappingHistory/h1');
+  await yes(h.set({ at: 1, by: 'uR', action: 'x', v: 1, n: 0, items: [] })); await yes(h.get()); await no(h.update({ action: 'truqué' })); await yes(h.delete());
+});
+test('⛔ la table reste invisible sans les règles : un dossier voisin ne l\'ouvre pas', async () => { await withAdmin(); await no(as('bruno').doc('config/mapping/sous/x').set({ a: 1 })); });
 
 (async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-securite', firestore: { rules: fs.readFileSync(RULES, 'utf8') } });

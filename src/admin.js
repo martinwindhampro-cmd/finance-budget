@@ -1,0 +1,290 @@
+'use strict';
+/* ============================== ESPACE ADMINISTRATEUR : TABLE DE CORRESPONDANCES ==============================
+   Cette page est séparée de l'appli : on y tient la table (libellé → catégorie et logo) que l'appli lit en direct.
+   Firestore : config/mapping = { items, v, at, by } · mappingHistory/{id} = versions précédentes · admins/{uid} = les administrateurs
+   (ce dernier ne s'écrit qu'à la main dans la console Firebase : aucune page, aucune appli ne peut se nommer administrateur).      */
+const firebaseConfig = {
+  apiKey: "AIzaSyAVfKgI_h4TpjmrSFIsbRRrTulOy672ywI",
+  authDomain: "finance-budget-2026.firebaseapp.com",
+  projectId: "finance-budget-2026",
+  storageBucket: "finance-budget-2026.firebasestorage.app",
+  messagingSenderId: "731092994652",
+  appId: "1:731092994652:web:39de5d2fe7d8593abdb499"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+auth.languageCode = 'fr';
+const db = firebase.firestore();
+
+const ADMIN_VERSION = '__APP_VERSION__', HIST_KEEP = 20, PAGE = 100;
+const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
+
+let T = { items: [], v: 0, at: 0, by: '' }, me = null, unsub = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+const F = { q: '', cat: '', flag: '', n: PAGE };
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['hist', 'Historique']];
+const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
+const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
+const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
+// Google renvoie parfois une icône générique minuscule : on tente DuckDuckGo, sinon on retire l'image
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.dataset.site !== undefined) { if (!t.dataset.alt) { t.dataset.alt = 1; t.src = 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(t.dataset.site) + '.ico'; } else t.replaceWith(Object.assign(document.createElement('span'), { className: 'lg', textContent: '·' })); } }, true);
+
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); }
+// Boîte de confirmation / de saisie (aucune boîte du navigateur)
+function dialog(html) { const d = $('dlg'); d.innerHTML = '<div class="dw">' + html + '</div>'; d.showModal(); return d; }
+function ask(msg, ok = 'Confirmer', danger) {
+  return new Promise(res => {
+    const d = dialog(`<h2>Confirmer ?</h2><p>${esc(msg)}</p><div class="dact"><button class="btn" data-k="0">Annuler</button><button class="btn ${danger ? 'bad' : 'p'}" data-k="1">${esc(ok)}</button></div>`);
+    d.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { d.close(); res(b.dataset.k === '1'); } };
+    d.oncancel = () => res(false); d.querySelector('[data-k="0"]').focus();
+  });
+}
+
+/* ---------- Connexion et droits ---------- */
+function gate(html) { $('adm').hidden = true; $('gate').hidden = false; $('gatebox').innerHTML = html; }
+const loginHTML = (err = '') => `<h1>Espace administrateur</h1><p class="note">Réservé à l’administrateur de Suivi dépenses. Connecte-toi avec ton compte habituel.</p>
+  <form id="lf" style="display:flex;flex-direction:column;gap:10px"><input class="in" id="em" type="email" placeholder="Adresse email" autocomplete="username" required><input class="in" id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password" required><button class="btn p" type="submit">Se connecter</button></form>
+  <p class="msg bad" id="lerr" ${err ? '' : 'hidden'}>${esc(err)}</p>`;
+function refusedHTML(u, why) {
+  return `<h1>Accès réservé</h1><p class="note">Le compte <b>${esc(u.email || '')}</b> n’est pas administrateur${why ? ' (' + esc(why) + ')' : ''}.</p>
+  <div class="msg"><b>Pour te nommer administrateur (une seule fois)</b><ol class="steps"><li>Ouvre la console Firebase › projet « finance-budget-2026 » › Firestore Database.</li><li>Crée la collection <code>admins</code>.</li><li>ID du document : <code id="myuid">${esc(u.uid)}</code> <button class="btn sm" data-a="copyuid">Copier</button></li><li>Ajoute un champ <code>ok</code> = <code>true</code> (booléen), puis enregistre.</li><li>Reviens ici et recharge la page.</li></ol></div>
+  <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
+}
+auth.onAuthStateChanged(async user => {
+  if (unsub) { unsub(); unsub = null; }
+  me = user; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (!user) return gate(loginHTML());
+  gate('<p class="note">Vérification des droits…</p>');
+  try {
+    const d = await db.collection('admins').doc(user.uid).get();
+    if (!d.exists) return gate(refusedHTML(user, ''));
+  } catch (e) { return gate(refusedHTML(user, e.code === 'permission-denied' ? 'règles Firestore pas encore publiées ?' : (e.code || e.message))); }
+  $('gate').hidden = true; $('adm').hidden = false; $('who').textContent = user.email;
+  unsub = db.collection('config').doc('mapping').onSnapshot(d => {
+    const x = d.exists ? d.data() : {};
+    if ((+x.v || 0) < T.v && T.by === me.uid && !d.metadata.fromCache) return;                    // un écho plus ancien que ce que je viens d'écrire : ignoré
+    T = { items: (Array.isArray(x.items) ? x.items : []).map(mapClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() })), v: +x.v || 0, at: +x.at || 0, by: x.by || '' };
+    $('live').className = 'pill'; $('live').textContent = '● en direct';
+    render();
+  }, err => { $('live').className = 'pill off'; $('live').textContent = '● ' + (err.code || 'hors ligne'); });
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'lf') return; e.preventDefault();
+  const b = e.target.querySelector('button'); b.disabled = true;
+  auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value).catch(er => {
+    b.disabled = false; const m = $('lerr'); m.hidden = false;
+    m.textContent = /invalid|wrong|user-not-found/.test(er.code || '') ? 'Email ou mot de passe incorrect.' : /too-many/.test(er.code || '') ? 'Trop d’essais : patiente quelques minutes.' : 'Connexion impossible (' + (er.code || er.message) + ').';
+  });
+});
+
+/* ---------- Écriture : une transaction, un historique ---------- */
+async function commit(action, fn) {
+  if (busy || !me) return false; busy = true;
+  try {
+    const ref = db.collection('config').doc('mapping'); let res = null;
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref), cur = s.exists ? s.data() : { items: [], v: 0 };
+      if ((+cur.v || 0) !== T.v) throw Object.assign(new Error('stale'), { code: 'stale' });          // quelqu'un (toi, dans un autre onglet) a modifié entre-temps
+      const base = (cur.items || []).map(mapClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() }));
+      const items = fn(base);
+      if (items.length > MAP_MAX) throw Object.assign(new Error('max'), { code: 'max' });
+      if (JSON.stringify(items).length > MAP_BYTES) throw Object.assign(new Error('bytes'), { code: 'bytes' });
+      res = { items, v: (+cur.v || 0) + 1, at: Date.now(), by: me.uid }; tx.set(ref, res);
+    });
+    try { await db.collection('mappingHistory').doc(uid()).set({ at: res.at, by: me.uid, action, v: res.v, n: res.items.length, items: res.items }); trimHistory(); } catch (e) { toast('Enregistré, mais l’historique n’a pas pu être écrit (' + (e.code || e.message) + ')'); }
+    T = { items: res.items, v: res.v, at: res.at, by: res.by }; HIST = null; render();          // tout de suite, sans attendre l'écho du serveur (deux actions rapprochées ne se bloquent pas)
+    return true;
+  } catch (e) {
+    toast(e.code === 'stale' ? 'La table a changé entre-temps : recharge la page puis recommence.' : e.code === 'max' ? 'Trop d’entrées (' + MAP_MAX + ' maximum).' : e.code === 'bytes' ? 'La table devient trop grosse pour un document Firestore.' : e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne te reconnaissent pas comme administrateur.' : 'Échec : ' + (e.code || e.message));
+    return false;
+  } finally { busy = false; }
+}
+async function trimHistory() {
+  const q = await db.collection('mappingHistory').orderBy('at', 'desc').limit(HIST_KEEP + 20).get();
+  await Promise.all(q.docs.slice(HIST_KEEP).map(d => d.ref.delete()));
+}
+// valide le contenu du formulaire ; renvoie { e } ou { err }
+function readEntry(o) {
+  const w = String(o.w || '').trim().slice(0, 60), cat = String(o.cat || '').trim().slice(0, 40), siteRaw = String(o.site || '').trim(), site = mapSiteNorm(siteRaw);
+  if (mapWords(w).length < 2) return { err: 'Écris un mot d’au moins 2 lettres.' };
+  if (/[<>"]/.test(w + cat)) return { err: 'Caractères < > " non permis.' };
+  if (siteRaw && !site) return { err: 'Site invalide : écris seulement le nom du site, par exemple carrefour.com' };
+  if (!cat && !site) return { err: 'Indique au moins une catégorie ou un site (logo).' };
+  return { e: { id: o.id || uid(), w, whole: !!o.whole, cat, site, on: o.on !== false, note: String(o.note || '').slice(0, 120) } };
+}
+// fusionne des entrées (ajout ou remplacement du même mot) ; renvoie la liste
+function upsert(items, list) {
+  const out = items.slice(), at = new Map(out.map((x, i) => [keyOf(x), i]));
+  list.forEach(e => { const k = keyOf(e); if (at.has(k)) out[at.get(k)] = Object.assign({}, out[at.get(k)], e, { id: out[at.get(k)].id }); else { at.set(k, out.length); out.push(e); } });
+  return out;
+}
+
+/* ---------- Affichage ---------- */
+function render() {
+  $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${l}</button>`).join('');
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'hist' && !HIST) loadHist();
+}
+function paneDash() {
+  const I = T.items, on = I.filter(x => x.on), bytes = JSON.stringify(I).length, pct = Math.round(bytes / MAP_BYTES * 100);
+  const byCat = {}; on.forEach(x => { const c = x.cat || '(logo seulement)'; byCat[c] = (byCat[c] || 0) + 1; });
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
+  const over = [];                                                                       // un mot plus long qui contient un mot plus court et change la catégorie
+  if (on.length <= 1500) on.forEach(a => on.forEach(b => { if (a !== b && a.cat && b.cat && a.cat !== b.cat && mapNorm(a.w).includes(mapNorm(b.w)) && mapNorm(a.w) !== mapNorm(b.w)) over.push([a, b]); }));
+  return `<div class="card"><h2>Vue d’ensemble</h2><div class="tiles">
+      <div class="tile"><b>${on.length}</b><span>entrées actives${I.length > on.length ? ' (' + (I.length - on.length) + ' désactivées)' : ''}</span></div>
+      <div class="tile"><b>${I.filter(x => x.site).length}</b><span>avec un logo</span></div>
+      <div class="tile"><b>${I.filter(x => x.cat).length}</b><span>avec une catégorie</span></div>
+      <div class="tile"><b>v${T.v}</b><span>${T.at ? 'modifiée le ' + dt(T.at) : 'jamais modifiée'}</span></div></div>
+    <div><div class="meter${pct > 70 ? ' warn' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div><p class="note" style="margin-top:4px">Place utilisée : ${Math.round(bytes / 1024)} Ko sur ${Math.round(MAP_BYTES / 1024)} Ko (${pct} %). ${pct > 70 ? '<b>Presque plein</b> : il faudra répartir la table en plusieurs documents.' : 'Largement de quoi grandir.'}</p></div></div>
+    ${cats.length ? `<div class="card"><h2>Répartition par catégorie</h2>${cats.map(([c, n]) => `<div class="hbar"><span>${esc(c)}</span><span class="meter"><i style="width:${Math.round(n / mx * 100)}%"></i></span><b>${n}</b></div>`).join('')}</div>` : ''}
+    <div class="card"><h2>Points d’attention</h2>
+      ${!I.length ? '<p class="msg">La table est vide. Va dans « Correspondances » pour ajouter ta première règle, par exemple <code>carrefour</code> → Alimentation + <code>carrefour.com</code>.</p>' : ''}
+      ${over.length ? `<p class="msg">Un mot plus précis l’emporte sur un mot plus court : ${over.slice(0, 6).map(([a, b]) => `« ${esc(a.w)} » (${esc(a.cat)}) passe avant « ${esc(b.w)} » (${esc(b.cat)})`).join(' · ')}${over.length > 6 ? ' …' : ''}. C’est voulu si tu l’as fait exprès.</p>` : ''}
+      ${I.length && I.every(x => x.on && x.cat && x.site) && !over.length ? '<p class="msg ok">Rien à signaler.</p>' : ''}
+      ${I.filter(x => x.on && !x.site).length ? `<p class="note">${plural(I.filter(x => x.on && !x.site).length, 'entrée sans logo', 'entrées sans logo')}.</p>` : ''}
+      ${I.filter(x => x.on && !x.cat).length ? `<p class="note">${plural(I.filter(x => x.on && !x.cat).length, 'entrée sans catégorie (logo seulement)', 'entrées sans catégorie (logo seulement)')}.</p>` : ''}</div>
+    <div class="card"><h2>Comment l’appli s’en sert</h2><p class="note">À chaque saisie, l’appli regarde d’abord <b>les règles personnelles de l’utilisateur</b>, puis <b>ses propres habitudes</b> (même libellé déjà classé), et seulement ensuite <b>cette table</b>. Elle ne réécrit jamais les anciens mouvements. Le logo, lui, s’affiche tout de suite partout où le libellé correspond, sauf si l’utilisateur a mis le sien. Les changements arrivent en direct, sans mise à jour de l’appli.</p></div>`;
+}
+function paneList() {
+  return `<div class="card"><div class="bar"><input class="in" id="q" placeholder="Rechercher un mot, une catégorie, un site…" value="${esc(F.q)}" aria-label="Rechercher">
+      <select class="in" id="fcat" style="flex:0 1 190px" aria-label="Catégorie"><option value="">Toutes catégories</option>${catsAll().map(c => `<option${F.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select class="in" id="fflag" style="flex:0 1 170px" aria-label="Filtre">${[['', 'Toutes'], ['nologo', 'Sans logo'], ['nocat', 'Sans catégorie'], ['off', 'Désactivées']].map(([v, l]) => `<option value="${v}"${F.flag === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <button class="btn p" data-a="add">+ Ajouter</button></div><div id="lb"></div></div>`;
+}
+function listBody() {
+  const q = mapNorm(F.q).trim();
+  const L = T.items.filter(x => (!q || mapNorm(x.w + ' ' + x.cat + ' ' + x.site + ' ' + x.note).includes(q)) && (!F.cat || x.cat === F.cat)
+    && (F.flag === 'nologo' ? !x.site : F.flag === 'nocat' ? !x.cat : F.flag === 'off' ? !x.on : true)).sort((a, b) => mapNorm(a.w) < mapNorm(b.w) ? -1 : 1);
+  $('lb').innerHTML = (L.length ? L.slice(0, F.n).map(x => `<div class="rw${x.on ? '' : ' off'}">${logo(x.site)}<span class="w">${esc(x.w)}${x.whole ? '<span class="tag">mot entier</span>' : ''}${x.note ? `<br><span class="note">${esc(x.note)}</span>` : ''}</span>
+      <span class="cc">${x.cat ? `<span class="cat">${esc(x.cat)}</span>` : '<span class="cat none">aucune catégorie</span>'}</span><span class="ss note">${esc(x.site) || 'aucun logo'}</span>
+      <span class="acts"><button class="sw${x.on ? ' on' : ''}" data-a="toggle" data-id="${esc(x.id)}" role="switch" aria-checked="${x.on}" aria-label="Active : ${esc(x.w)}"></button><button class="btn sm" data-a="edit" data-id="${esc(x.id)}">Modifier</button><button class="btn sm danger" data-a="del" data-id="${esc(x.id)}" aria-label="Supprimer ${esc(x.w)}">✕</button></span></div>`).join('')
+      + (L.length > F.n ? `<div style="padding-top:10px"><button class="btn" data-a="more">Afficher la suite (${L.length - F.n} de plus)</button></div>` : '')
+    : `<p class="note" style="padding:14px 0">${T.items.length ? 'Aucune entrée ne correspond à ta recherche.' : 'Aucune entrée pour l’instant : clique sur « + Ajouter ».'}</p>`)
+    + (L.length ? `<p class="note" style="padding-top:8px">${plural(L.length, 'entrée', 'entrées')}.</p>` : '');
+}
+function editDialog(x) {
+  const e = x || { w: '', whole: false, cat: '', site: '', on: true, note: '' };
+  const d = dialog(`<h2>${x ? 'Modifier' : 'Nouvelle'} correspondance</h2>
+    <label class="fl">Mot cherché dans le libellé<input class="in" id="f_w" value="${esc(e.w)}" maxlength="60" placeholder="ex. carrefour"><small>Majuscules et accents ignorés. « carrefour » trouve « CB CARREFOUR CITY 1234 ».</small></label>
+    <label class="fl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f_whole"${e.whole ? ' checked' : ''}> Mot entier seulement <small>(évite « bp » dans « bpce »)</small></label>
+    <div class="row2"><label class="fl">Catégorie<input class="in" id="f_cat" list="cl" value="${esc(e.cat)}" maxlength="40" placeholder="ex. Alimentation"><datalist id="cl">${catsAll().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+      <label class="fl">Site du logo<input class="in" id="f_site" value="${esc(e.site)}" maxlength="70" placeholder="ex. carrefour.com"></label></div>
+    <label class="fl">Note (pour toi)<input class="in" id="f_note" value="${esc(e.note)}" maxlength="120"></label>
+    <p class="msg bad" id="f_err" hidden></p>
+    <div class="dact"><button class="btn" data-k="0">Annuler</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === '0') return d.close();
+    const r = readEntry({ id: x && x.id, w: $('f_w').value, whole: $('f_whole').checked, cat: $('f_cat').value, site: $('f_site').value, note: $('f_note').value, on: e.on });
+    if (r.err) { const m = $('f_err'); m.hidden = false; m.textContent = r.err; return; }
+    if (T.items.some(i => i.id !== r.e.id && keyOf(i) === keyOf(r.e))) { const m = $('f_err'); m.hidden = false; m.textContent = 'Ce mot existe déjà : modifie l’entrée existante.'; return; }
+    d.close();
+    if (await commit((x ? 'Modification de « ' : 'Ajout de « ') + r.e.w + ' »', items => x ? items.map(i => i.id === r.e.id ? r.e : i) : upsert(items, [r.e]))) toast('Enregistré · en ligne pour tous les utilisateurs');
+  };
+  $('f_w').focus();
+}
+function paneTest() {
+  return `<div class="card"><h2>Tester un libellé</h2><p class="note">Colle un libellé comme il apparaît sur un relevé bancaire : tu vois ce que l’appli en ferait, avec la table actuelle.</p>
+    <input class="in" id="tq" value="${esc(TQ)}" placeholder="ex. CB CARREFOUR CITY 1234 12/12" aria-label="Libellé à tester"><div id="to"></div></div>`;
+}
+function testOut() {
+  const I = mapBuild(T.items), L = mapMatches(I, TQ), R = mapResult(I, TQ);
+  $('to').innerHTML = !TQ.trim() ? '' : !R ? '<p class="msg warn">Aucune correspondance : l’appli utilisera l’historique de l’utilisateur, sinon « Autre ».</p>'
+    : `<div class="res">${logo(R.site, true)}<div><b style="font-size:16px">${R.cat ? esc(R.cat) : 'Pas de catégorie'}</b><br><span class="note">${R.site ? 'Logo : ' + esc(R.site) : 'Pas de logo'} · règle gagnante : « ${esc(R.by)} »</span></div></div>
+      <p class="note">${plural(L.length, 'entrée correspond', 'entrées correspondent')} (la plus précise passe en premier) :</p><table><tr><th>Mot</th><th>Catégorie</th><th>Logo</th></tr>${L.map((e, i) => `<tr><td>${i === 0 ? '<b>' : ''}${esc(e.w)}${e.whole ? ' <span class="tag">mot entier</span>' : ''}${i === 0 ? '</b>' : ''}</td><td>${esc(e.cat) || '—'}</td><td>${esc(e.site) || '—'}</td></tr>`).join('')}</table>`;
+}
+function parseLines(text) {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim(); if (!line) return;
+    const c = (line.includes(';') ? line.split(';') : line.includes('\t') ? line.split('\t') : line.split(',')).map(s => s.trim());
+    if (i === 0 && /^(mot|libell)/i.test(c[0])) return;                                                // ligne d'en-tête
+    const r = readEntry({ w: c[0], cat: c[1], site: c[2], whole: /^(1|oui|entier|mot entier|true)$/i.test(c[3] || '') });
+    out.push(r.err ? { line, err: r.err } : { line, e: r.e });
+  });
+  return out;
+}
+function importPlan(rows) {
+  const have = new Map(T.items.map(x => [keyOf(x), x])), seen = new Set();
+  return rows.map(r => {
+    if (r.err) return r;
+    const k = keyOf(r.e); if (seen.has(k)) return { line: r.line, err: 'Mot en double dans ta liste.' }; seen.add(k);
+    const o = have.get(k); if (!o) return Object.assign({ st: 'new' }, r);
+    return Object.assign({ st: o.cat === r.e.cat && o.site === r.e.site ? 'same' : 'upd' }, r);
+  });
+}
+function paneIO() {
+  return `<div class="card"><h2>Ajouter plusieurs lignes d’un coup</h2><p class="note">Une ligne par correspondance : <code>mot ; catégorie ; site ; entier</code> (le dernier est facultatif). Exemple : <code>carrefour ; Alimentation ; carrefour.com</code></p>
+      <textarea class="in" id="imp" placeholder="carrefour ; Alimentation ; carrefour.com&#10;netflix ; Abonnement ; netflix.com&#10;sncf ; Transport ; sncf-connect.com" aria-label="Lignes à importer">${esc(IMP)}</textarea><div id="io"></div></div>
+    <div class="card"><h2>Exporter, restaurer</h2><p class="note">Une sauvegarde de la table entière (à garder au chaud), ou un fichier à relire dans un tableur.</p>
+      <div class="bar"><button class="btn" data-a="exp-json">Exporter (JSON)</button><button class="btn" data-a="exp-csv">Exporter (CSV)</button><label class="btn" style="cursor:pointer">Importer un JSON<input type="file" id="jf" accept=".json,application/json" hidden></label></div></div>`;
+}
+function ioOut() {
+  const P = importPlan(parseLines(IMP)), ok = P.filter(r => r.e && r.st !== 'same'), bad = P.filter(r => r.err);
+  $('io').innerHTML = !P.length ? '' : `<p class="note"><b>${ok.filter(r => r.st === 'new').length}</b> nouvelle${ok.filter(r => r.st === 'new').length > 1 ? 's' : ''} · <b>${ok.filter(r => r.st === 'upd').length}</b> mise${ok.filter(r => r.st === 'upd').length > 1 ? 's' : ''} à jour · ${P.filter(r => r.st === 'same').length} déjà à l’identique · <b>${bad.length}</b> refusée${bad.length > 1 ? 's' : ''}</p>
+    ${bad.length ? `<div class="msg bad">${bad.slice(0, 8).map(r => '« ' + esc(r.line.slice(0, 60)) + ' » : ' + esc(r.err)).join('<br>')}${bad.length > 8 ? '<br>…' : ''}</div>` : ''}
+    ${ok.some(r => r.e.cat && !catsAll().includes(r.e.cat)) ? '<p class="msg warn">Certaines catégories sont nouvelles : l’appli ne les utilisera que chez les personnes qui ont cette catégorie.</p>' : ''}
+    <button class="btn p" data-a="import" ${ok.length ? '' : 'disabled'}>Importer ${plural(ok.length, 'ligne', 'lignes')}</button>`;
+}
+function paneHist() {
+  return `<div class="card"><h2>Historique des versions</h2><p class="note">Les ${HIST_KEEP} dernières versions de la table sont gardées. Restaurer crée une nouvelle version : rien n’est perdu.</p><div id="hl"><p class="note">Chargement…</p></div></div>`;
+}
+async function loadHist() {
+  try {
+    const q = await db.collection('mappingHistory').orderBy('at', 'desc').limit(HIST_KEEP).get();
+    HIST = q.docs.map(d => Object.assign(d.data(), { id: d.id }));
+  } catch (e) { if ($('hl')) $('hl').innerHTML = `<p class="msg bad">Historique illisible (${esc(e.code || e.message)}).</p>`; return; }
+  if (!$('hl')) return;
+  $('hl').innerHTML = HIST.length ? `<table><tr><th>Date</th><th>Action</th><th>Entrées</th><th></th></tr>${HIST.map((h, i) => {
+    const prev = HIST[i + 1], pm = new Map(((prev && prev.items) || []).map(x => [x.id, JSON.stringify(x)])), cm = new Map((h.items || []).map(x => [x.id, JSON.stringify(x)]));
+    const add = [...cm.keys()].filter(k => !pm.has(k)).length, rem = [...pm.keys()].filter(k => !cm.has(k)).length, chg = [...cm.keys()].filter(k => pm.has(k) && pm.get(k) !== cm.get(k)).length;
+    return `<tr><td>${dt(h.at)}</td><td>${esc(h.action)}${prev ? `<br><span class="note">+${add} −${rem} ~${chg}</span>` : ''}</td><td>${+h.n || 0}</td><td>${i === 0 ? '<span class="note">actuelle</span>' : `<button class="btn sm" data-a="restore" data-id="${esc(h.id)}">Restaurer</button>`}</td></tr>`;
+  }).join('')}</table>` : '<p class="note">Aucune modification enregistrée pour l’instant.</p>';
+}
+function download(name, text, type) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Clics et saisies ---------- */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id, x = T.items.find(i => i.id === id);
+  switch (a) {
+    case 'logout': return auth.signOut();
+    case 'copyuid': try { await navigator.clipboard.writeText(me.uid); toast('Copié'); } catch (e) { toast('Sélectionne et copie à la main'); } return;
+    case 'tab': tab = b.dataset.v; return render();
+    case 'add': return editDialog(null);
+    case 'edit': return x && editDialog(x);
+    case 'more': F.n += PAGE; return listBody();
+    case 'toggle': return x && commit((x.on ? 'Désactivation de « ' : 'Activation de « ') + x.w + ' »', items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));
+    case 'del': if (x && await ask('Supprimer « ' + x.w + ' » ? Tu pourras la retrouver dans l’historique.', 'Supprimer', true)) { if (await commit('Suppression de « ' + x.w + ' »', items => items.filter(i => i.id !== id))) toast('Supprimée'); } return;
+    case 'import': { const P = importPlan(parseLines(IMP)).filter(r => r.e && r.st !== 'same'); if (!P.length) return;
+      if (await commit('Import de ' + plural(P.length, 'ligne', 'lignes'), items => upsert(items, P.map(r => r.e)))) { IMP = ''; toast(plural(P.length, 'ligne importée', 'lignes importées')); render(); } return; }
+    case 'exp-json': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ v: T.v, items: T.items }, null, 1), 'application/json');
+    case 'exp-csv': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.csv', 'mot;categorie;site;entier;actif;note\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
+    case 'restore': { const h = (HIST || []).find(y => y.id === id); if (!h) return;
+      if (await ask('Remettre la table comme elle était le ' + dt(h.at) + ' (' + plural(+h.n || 0, 'entrée', 'entrées') + ') ?', 'Restaurer')) { const items = (h.items || []).map(mapClean).filter(Boolean); if (await commit('Restauration de la version du ' + dt(h.at), () => items)) toast('Version restaurée'); } return; }
+  }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'q') { F.q = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'tq') { TQ = t.value; testOut(); }
+  else if (t.id === 'imp') { IMP = t.value; ioOut(); }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'fcat') { F.cat = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'fflag') { F.flag = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'jf' && t.files[0]) {
+    const r = new FileReader();
+    r.onload = () => { try { const j = JSON.parse(r.result), arr = Array.isArray(j) ? j : j.items; const L = (Array.isArray(arr) ? arr : []).map(mapClean).filter(Boolean); if (!L.length) throw 0; IMP = L.map(x => [x.w, x.cat, x.site, x.whole ? 'oui' : ''].join(' ; ')).join('\n'); toast(plural(L.length, 'ligne lue', 'lignes lues') + ' : vérifie puis importe'); render(); } catch (e) { toast('Fichier illisible'); } };
+    r.readAsText(t.files[0]); t.value = '';
+  }
+});

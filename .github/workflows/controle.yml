@@ -19,10 +19,10 @@ jobs:
           node-version: '20'
       - name: Reconstruire l'application depuis src/
         run: python3 src/build.py
-      - name: index.html et version.json correspondent bien aux sources
+      - name: index.html, admin.html et version.json correspondent bien aux sources
         run: |
-          git diff --exit-code -- index.html version.json || {
-            echo "::error::index.html (ou version.json) n'est pas à jour : lancer « python3 src/build.py » et l'envoyer."; exit 1; }
+          git diff --exit-code -- index.html version.json admin.html || {
+            echo "::error::index.html, admin.html (ou version.json) n'est pas à jour : lancer « python3 src/build.py » et l'envoyer."; exit 1; }
       - name: Contrôle du code (variable inconnue, doublon, erreur de frappe)
         run: bash tests/lint/lint.sh
       - name: Scénarios de test

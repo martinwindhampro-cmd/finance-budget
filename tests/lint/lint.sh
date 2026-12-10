@@ -10,5 +10,10 @@ import re, sys
 html = open(sys.argv[1], encoding='utf-8').read()
 open(sys.argv[2], 'w', encoding='utf-8').write(max(re.findall(r'<script>(.*?)</script>', html, re.S), key=len))
 PY
+"$PY" - "$racine/admin.html" "$tmp/admin.js" <<'PY'
+import re, sys
+html = open(sys.argv[1], encoding='utf-8').read()
+open(sys.argv[2], 'w', encoding='utf-8').write(max(re.findall(r'<script>(.*?)</script>', html, re.S), key=len))
+PY
 cp "$ici/eslint.config.mjs" "$tmp/"
-cd "$tmp" && npm init -y >/dev/null && npm i --silent eslint@9 globals@15 && npx eslint app.js && echo "✓ Aucune erreur de code"
+cd "$tmp" && npm init -y >/dev/null && npm i --silent eslint@9 globals@15 && npx eslint app.js admin.js && echo "✓ Aucune erreur de code"

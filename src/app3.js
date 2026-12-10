@@ -255,6 +255,7 @@ function vParametres() {
     ${pushCardHTML()}
     ${installHTML()}
     ${diagHTML()}
+    ${adminCardHTML()}
     ${linksCardHTML()}
   </div>`,
     sante: () => healthHTML(),
