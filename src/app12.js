@@ -391,7 +391,8 @@ function bkView() {
   if (!d.open) d.showModal();
 }
 // Ajoute dans l'app des opérations vues seulement à la banque
-const bkName = s => { let t = bkShow(s).split(' · ')[0].replace(/^(paiement par carte|carte|cb|achat cb|prlv sepa|prelevement|prélèvement|vir(ement)?( sepa)?( inst(antane)?)?( re[çc]u| emis| émis)?( de| vers| en faveur de)?)\s+/i, '').replace(/\b\d{2}[\/.]\d{2}([\/.]\d{2,4})?\b/g, '').replace(/\s{2,}/g, ' ').trim();
+const bkName = s => (typeof mapNom === 'function' && mapNom(s)) || bkNameRaw(s);      // nom propre de la table de l'administrateur, sinon nettoyage automatique
+const bkNameRaw = s => { let t = bkShow(s).split(' · ')[0].replace(/^(paiement par carte|carte|cb|achat cb|prlv sepa|prelevement|prélèvement|vir(ement)?( sepa)?( inst(antane)?)?( re[çc]u| emis| émis)?( de| vers| en faveur de)?)\s+/i, '').replace(/\b\d{2}[\/.]\d{2}([\/.]\d{2,4})?\b/g, '').replace(/\s{2,}/g, ' ').trim();
   t = t.split(' ').slice(0, 5).join(' '); return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : 'Opération'; };
 function bkAdd(L) {
   mutate(() => L.forEach(b => { if (!b) return; const mm = month(b.date.slice(0, 7)), name = bkName(b.label), dd = String(+b.date.slice(8, 10));

@@ -42,6 +42,8 @@ module.exports = function install(win, shared, user) {
   function canWrite(p, before, after) {
     const u = me(); if (!u) return false;
     if (p.startsWith('admins/')) return false;
+    if (p === 'config/announcement') return !!after && isAdmin(u) && Object.keys(after).every(k => ['text', 'kind', 'on', 'v', 'until', 'at', 'by'].includes(k))
+      && typeof after.text === 'string' && after.text.length <= 300 && ['info', 'warn'].includes(after.kind) && typeof after.on === 'boolean' && Number.isInteger(after.v) && Number.isInteger(after.until) && after.by === u.uid;
     if (p.startsWith('config/')) return !!after && isAdmin(u) && p === 'config/mapping' && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
       && Array.isArray(after.items) && after.items.length <= 8000 && Number.isInteger(after.v) && after.by === u.uid;
     if (p.startsWith('mappingHistory/')) return isAdmin(u) && !(before && after);

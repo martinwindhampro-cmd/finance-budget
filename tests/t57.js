@@ -119,8 +119,41 @@ run(async () => {
   await wait(500);
   ok('Un ajout de l\'administrateur arrive dans l\'appli en direct', R.eval('MAP.v') === tbl().v && R.eval('autoCat("LIDL 12")') === 'Alimentation' && R.eval('logoFor("Lidl").site') === 'lidl.fr', R.eval('MAP.v') + ' / ' + tbl().v);
 
+  console.log('— 11b. Nom propre');
+  await tab(A, 'list'); await click(A, '[data-a="add"]');
+  await fill(A, { f_w: 'monoprix', f_nom: 'Monoprix', f_cat: '', f_site: '' }); await save(A);
+  const mono = tbl().items.find(x => x.w === 'monoprix');
+  ok('Un nom propre seul suffit (ni catégorie ni logo)', !!mono && mono.nom === 'Monoprix' && mono.cat === '' && mono.site === '');
+  ok('Le nom propre apparaît dans la liste', /nom propre : Monoprix/.test(text(A, '#lb')));
+  await tab(A, 'test'); await type(A, '#tq', 'CB MONOPRIX PARIS 12/12');
+  ok('Le testeur annonce le nom affiché à l’import', /nom affiché à l’import : Monoprix/.test(text(A, '#to')), text(A, '#to').slice(0, 200));
+  await tab(A, 'io'); await type(A, '#imp', 'leclerc ; Alimentation ; e.leclerc ; ; E.Leclerc Drive');
+  ok('Import : 5e colonne = nom propre', /1 nouvelle/.test(text(A, '#io')));
+  await click(A, '[data-a="import"]'); await wait(600);
+  ok('Nom propre importé', (tbl().items.find(x => x.w === 'leclerc') || {}).nom === 'E.Leclerc Drive');
+
+  console.log('— 11c. Annonce');
+  await tab(A, 'ann');
+  ok('Aucune annonce au départ', /Aucune annonce affichée/.test(text(A, '#pane')));
+  await click(A, '[data-a="ann-pub"]'); await wait(100);
+  ok('Message vide refusé', /Écris un message/.test(text(A, '#an_e')) && !store.get('config/announcement'));
+  await type(A, '#an_t', 'a<b>c'); await click(A, '[data-a="ann-pub"]'); await wait(100);
+  ok('Caractères < > refusés', /non permis/.test(text(A, '#an_e')) && !store.get('config/announcement'));
+  await type(A, '#an_t', 'Nouveau : les logos arrivent tout seuls.');
+  ok('Aperçu chez l’utilisateur', /Nouveau/.test(text(A, '#an_p')) && /logos arrivent/.test(text(A, '#an_p')) && /39 \/ 300|\d+ \/ 300/.test(text(A, '#an_n')));
+  await click(A, '[data-a="ann-pub"]'); await wait(500);
+  let an = store.get('config/announcement');
+  ok('Publiée : active, 7 jours, au nom de l’administrateur', !!an && an.on === true && an.by === 'uR' && an.kind === 'info' && an.until > Date.now() + 6 * 86400000 && Number.isInteger(an.v), JSON.stringify(an));
+  ok('L’écran dit qu’elle est affichée', /Affichée en ce moment/.test(text(A, '#pane')));
+  await click(A, '[data-a="ann-off"]'); await wait(100);
+  ok('Retrait : confirmation demandée', /Retirer/.test(text(A, '#dlg')));
+  await click(A, '#dlg [data-k="1"]'); await wait(500);
+  an = store.get('config/announcement');
+  ok('Retirée : on = false, texte gardé pour la republier', an.on === false && /logos/.test(an.text));
+  ok('L’écran le dit', /Aucune annonce affichée/.test(text(A, '#pane')));
+
   console.log('— 12. Droits retirés');
-  store.delete('admins/uR');
+  store.delete('admins/uR'); await tab(A, 'list');
   await click(A, '[data-a="add"]'); await fill(A, { f_w: 'aldi', f_cat: 'Alimentation' }); await save(A);
   ok('Refus clair si les règles ne reconnaissent plus l\'administrateur', /Refusé/.test(text(A, '#toast')) && !tbl().items.some(x => x.w === 'aldi'), text(A, '#toast'));
   end();

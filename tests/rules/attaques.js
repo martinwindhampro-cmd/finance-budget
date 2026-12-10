@@ -306,6 +306,14 @@ test('✔ l\'administrateur ajoute, lit et nettoie l\'historique ; ⛔ pas de r�
 });
 test('⛔ la table reste invisible sans les règles : un dossier voisin ne l\'ouvre pas', async () => { await withAdmin(); await no(as('bruno').doc('config/mapping/sous/x').set({ a: 1 })); });
 
+const ANNDOC = (extra = {}) => Object.assign({ text: 'Nouveauté', kind: 'info', on: true, v: 1, until: 0, at: 1, by: 'uR' }, extra);
+test('✔ l’administrateur publie une annonce, tout le monde la lit', async () => { await withAdmin(); await yes(as('boss').doc('config/announcement').set(ANNDOC())); await yes(as('bruno').doc('config/announcement').get()); });
+test('⛔ un utilisateur ordinaire publie une annonce', async () => { await withAdmin(); await no(as('bruno').doc('config/announcement').set(ANNDOC({ by: 'uB' }))); });
+test('⛔ annonce de plus de 300 caractères', async () => { await withAdmin(); await no(as('boss').doc('config/announcement').set(ANNDOC({ text: 'x'.repeat(301) }))); });
+test('⛔ annonce d’un type inconnu', async () => { await withAdmin(); await no(as('boss').doc('config/announcement').set(ANNDOC({ kind: 'script' }))); });
+test('⛔ annonce avec un champ en trop ou au nom d’un autre', async () => { await withAdmin(); await no(as('boss').doc('config/announcement').set(ANNDOC({ html: '<b>' }))); await no(as('boss').doc('config/announcement').set(ANNDOC({ by: 'uA' }))); });
+test('⛔ personne ne supprime l’annonce', async () => { await withAdmin(); await put('config', 'announcement', ANNDOC()); await no(as('boss').doc('config/announcement').delete()); });
+
 (async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-securite', firestore: { rules: fs.readFileSync(RULES, 'utf8') } });
   let bad = 0;

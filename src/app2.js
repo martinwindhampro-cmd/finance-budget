@@ -198,7 +198,7 @@ function render() {
   });
 }
 function renderChrome() {
-  verifyBar(); updBar();
+  verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
   $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');

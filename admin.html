@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-11JvgZv5ulrLOutfeZfGqUnm4MABpjybtrDLFCCvHzE=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-rrWyCNko0CvCBjWhr4ucPJeDEKd/uL/kYPWheqeZtkQ=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -83,7 +83,7 @@ ol.steps{padding-left:20px;display:flex;flex-direction:column;gap:6px}
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <script>/* ============================== TABLE DE CORRESPONDANCES : CODE COMMUN (appli + espace administrateur) ==============================
-   Une entrée : { id, w: mot cherché dans le libellé, whole: mot entier seulement, cat: catégorie, site: domaine du logo, on: active, note }.
+   Une entrée : { id, w: mot cherché dans le libellé, whole: mot entier seulement, cat: catégorie, site: domaine du logo, nom: nom propre, on: active, note }.
    Le même code sert à l'appli et à la page d'administration : ce que le testeur annonce est exactement ce que l'appli fera. */
 const MAP_MAX = 8000, MAP_BYTES = 900000;                 // 1 Mo maximum par document Firestore : on s'arrête avant
 const mapNorm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -98,12 +98,13 @@ function mapClean(x) {
   if (!x || typeof x !== 'object') return null;
   const w = typeof x.w === 'string' ? x.w.trim().slice(0, 60) : ''; if (mapWords(w).length < 2) return null;
   return { id: typeof x.id === 'string' ? x.id.slice(0, 40) : '', w, whole: x.whole === true, cat: typeof x.cat === 'string' ? x.cat.trim().slice(0, 40) : '',
-    site: mapSiteNorm(x.site), on: x.on !== false, note: typeof x.note === 'string' ? x.note.slice(0, 120) : '' };
+    site: mapSiteNorm(x.site), on: x.on !== false, note: typeof x.note === 'string' ? x.note.slice(0, 120) : '',
+    nom: typeof x.nom === 'string' ? x.nom.replace(/[<>"]/g, '').trim().slice(0, 40) : '' };      // nom propre affiché à l'import d'un relevé (« Carrefour City »)
 }
 // Index de recherche : seulement les entrées actives qui servent à quelque chose, les mots les plus longs d'abord
 function mapBuild(items) {
-  return (Array.isArray(items) ? items : []).slice(0, MAP_MAX).map(mapClean).filter(x => x && x.on && (x.cat || x.site))
-    .map(x => ({ id: x.id, w: x.w, k: x.whole ? mapWords(x.w) : mapNorm(x.w).trim(), whole: x.whole, cat: x.cat, site: x.site }))
+  return (Array.isArray(items) ? items : []).slice(0, MAP_MAX).map(mapClean).filter(x => x && x.on && (x.cat || x.site || x.nom))
+    .map(x => ({ id: x.id, w: x.w, k: x.whole ? mapWords(x.w) : mapNorm(x.w).trim(), whole: x.whole, cat: x.cat, site: x.site, nom: x.nom }))
     .sort((a, b) => b.k.length - a.k.length);
 }
 // Toutes les entrées qui correspondent à un libellé, la plus spécifique (mot le plus long) en premier
@@ -115,8 +116,8 @@ function mapMatches(index, name) {
 // Résultat : la catégorie et le logo de l'entrée la plus spécifique ; ce qui manque est repris des suivantes (« carrefour city » sans logo → logo de « carrefour »)
 function mapResult(index, name) {
   const L = mapMatches(index, name); if (!L.length) return null;
-  const cat = (L.find(e => e.cat) || {}).cat || '', site = (L.find(e => e.site) || {}).site || '';
-  return cat || site ? { cat, site, by: L[0].w, n: L.length } : null;
+  const cat = (L.find(e => e.cat) || {}).cat || '', site = (L.find(e => e.site) || {}).site || '', nom = (L.find(e => e.nom) || {}).nom || '';
+  return cat || site || nom ? { cat, site, nom, by: L[0].w, n: L.length } : null;
 }
 
 'use strict';
@@ -137,7 +138,7 @@ const auth = firebase.auth();
 auth.languageCode = 'fr';
 const db = firebase.firestore();
 
-const ADMIN_VERSION = '10 déc. · v46', HIST_KEEP = 20, PAGE = 100;
+const ADMIN_VERSION = '10 déc. · v47', HIST_KEEP = 20, PAGE = 100;
 const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -145,9 +146,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, me = null, unsub = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let T = { items: [], v: 0, at: 0, by: '' }, AN = null, me = null, unsub = null, unsub2 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -176,8 +177,8 @@ function refusedHTML(u, why) {
   <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
 }
 auth.onAuthStateChanged(async user => {
-  if (unsub) { unsub(); unsub = null; }
-  me = user; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; }
+  me = user; AN = null; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -192,6 +193,7 @@ auth.onAuthStateChanged(async user => {
     $('live').className = 'pill'; $('live').textContent = '● en direct';
     render();
   }, err => { $('live').className = 'pill off'; $('live').textContent = '● ' + (err.code || 'hors ligne'); });
+  unsub2 = db.collection('config').doc('announcement').onSnapshot(d => { AN = d.exists ? d.data() : null; if (tab === 'ann') render(); }, () => {});
 });
 document.addEventListener('submit', e => {
   if (e.target.id !== 'lf') return; e.preventDefault();
@@ -230,12 +232,12 @@ async function trimHistory() {
 }
 // valide le contenu du formulaire ; renvoie { e } ou { err }
 function readEntry(o) {
-  const w = String(o.w || '').trim().slice(0, 60), cat = String(o.cat || '').trim().slice(0, 40), siteRaw = String(o.site || '').trim(), site = mapSiteNorm(siteRaw);
+  const w = String(o.w || '').trim().slice(0, 60), cat = String(o.cat || '').trim().slice(0, 40), siteRaw = String(o.site || '').trim(), site = mapSiteNorm(siteRaw), nom = String(o.nom || '').trim().slice(0, 40);
   if (mapWords(w).length < 2) return { err: 'Écris un mot d’au moins 2 lettres.' };
-  if (/[<>"]/.test(w + cat)) return { err: 'Caractères < > " non permis.' };
+  if (/[<>"]/.test(w + cat + nom)) return { err: 'Caractères < > " non permis.' };
   if (siteRaw && !site) return { err: 'Site invalide : écris seulement le nom du site, par exemple carrefour.com' };
-  if (!cat && !site) return { err: 'Indique au moins une catégorie ou un site (logo).' };
-  return { e: { id: o.id || uid(), w, whole: !!o.whole, cat, site, on: o.on !== false, note: String(o.note || '').slice(0, 120) } };
+  if (!cat && !site && !nom) return { err: 'Indique au moins une catégorie, un site (logo) ou un nom propre.' };
+  return { e: { id: o.id || uid(), w, whole: !!o.whole, cat, site, nom, on: o.on !== false, note: String(o.note || '').slice(0, 120) } };
 }
 // fusionne des entrées (ajout ou remplacement du même mot) ; renvoie la liste
 function upsert(items, list) {
@@ -247,8 +249,8 @@ function upsert(items, list) {
 /* ---------- Affichage ---------- */
 function render() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${l}</button>`).join('');
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'hist' && !HIST) loadHist();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
   const I = T.items, on = I.filter(x => x.on), bytes = JSON.stringify(I).length, pct = Math.round(bytes / MAP_BYTES * 100);
@@ -260,6 +262,7 @@ function paneDash() {
       <div class="tile"><b>${on.length}</b><span>entrées actives${I.length > on.length ? ' (' + (I.length - on.length) + ' désactivées)' : ''}</span></div>
       <div class="tile"><b>${I.filter(x => x.site).length}</b><span>avec un logo</span></div>
       <div class="tile"><b>${I.filter(x => x.cat).length}</b><span>avec une catégorie</span></div>
+      <div class="tile"><b>${I.filter(x => x.nom).length}</b><span>avec un nom propre</span></div>
       <div class="tile"><b>v${T.v}</b><span>${T.at ? 'modifiée le ' + dt(T.at) : 'jamais modifiée'}</span></div></div>
     <div><div class="meter${pct > 70 ? ' warn' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div><p class="note" style="margin-top:4px">Place utilisée : ${Math.round(bytes / 1024)} Ko sur ${Math.round(MAP_BYTES / 1024)} Ko (${pct} %). ${pct > 70 ? '<b>Presque plein</b> : il faudra répartir la table en plusieurs documents.' : 'Largement de quoi grandir.'}</p></div></div>
     ${cats.length ? `<div class="card"><h2>Répartition par catégorie</h2>${cats.map(([c, n]) => `<div class="hbar"><span>${esc(c)}</span><span class="meter"><i style="width:${Math.round(n / mx * 100)}%"></i></span><b>${n}</b></div>`).join('')}</div>` : ''}
@@ -269,7 +272,7 @@ function paneDash() {
       ${I.length && I.every(x => x.on && x.cat && x.site) && !over.length ? '<p class="msg ok">Rien à signaler.</p>' : ''}
       ${I.filter(x => x.on && !x.site).length ? `<p class="note">${plural(I.filter(x => x.on && !x.site).length, 'entrée sans logo', 'entrées sans logo')}.</p>` : ''}
       ${I.filter(x => x.on && !x.cat).length ? `<p class="note">${plural(I.filter(x => x.on && !x.cat).length, 'entrée sans catégorie (logo seulement)', 'entrées sans catégorie (logo seulement)')}.</p>` : ''}</div>
-    <div class="card"><h2>Comment l’appli s’en sert</h2><p class="note">À chaque saisie, l’appli regarde d’abord <b>les règles personnelles de l’utilisateur</b>, puis <b>ses propres habitudes</b> (même libellé déjà classé), et seulement ensuite <b>cette table</b>. Elle ne réécrit jamais les anciens mouvements. Le logo, lui, s’affiche tout de suite partout où le libellé correspond, sauf si l’utilisateur a mis le sien. Les changements arrivent en direct, sans mise à jour de l’appli.</p></div>`;
+    <div class="card"><h2>Comment l’appli s’en sert</h2><p class="note">À chaque saisie, l’appli regarde d’abord <b>les règles personnelles de l’utilisateur</b>, puis <b>ses propres habitudes</b> (même libellé déjà classé), et seulement ensuite <b>cette table</b>. Elle ne réécrit jamais les anciens mouvements. Le logo, lui, s’affiche tout de suite partout où le libellé correspond, sauf si l’utilisateur a mis le sien. Le nom propre sert seulement quand l’utilisateur ajoute une ligne de son relevé bancaire : ce qu’il tape lui-même n’est jamais renommé. Les changements arrivent en direct, sans mise à jour de l’appli.</p></div>`;
 }
 function paneList() {
   return `<div class="card"><div class="bar"><input class="in" id="q" placeholder="Rechercher un mot, une catégorie, un site…" value="${esc(F.q)}" aria-label="Rechercher">
@@ -279,9 +282,9 @@ function paneList() {
 }
 function listBody() {
   const q = mapNorm(F.q).trim();
-  const L = T.items.filter(x => (!q || mapNorm(x.w + ' ' + x.cat + ' ' + x.site + ' ' + x.note).includes(q)) && (!F.cat || x.cat === F.cat)
+  const L = T.items.filter(x => (!q || mapNorm(x.w + ' ' + x.cat + ' ' + x.site + ' ' + x.nom + ' ' + x.note).includes(q)) && (!F.cat || x.cat === F.cat)
     && (F.flag === 'nologo' ? !x.site : F.flag === 'nocat' ? !x.cat : F.flag === 'off' ? !x.on : true)).sort((a, b) => mapNorm(a.w) < mapNorm(b.w) ? -1 : 1);
-  $('lb').innerHTML = (L.length ? L.slice(0, F.n).map(x => `<div class="rw${x.on ? '' : ' off'}">${logo(x.site)}<span class="w">${esc(x.w)}${x.whole ? '<span class="tag">mot entier</span>' : ''}${x.note ? `<br><span class="note">${esc(x.note)}</span>` : ''}</span>
+  $('lb').innerHTML = (L.length ? L.slice(0, F.n).map(x => `<div class="rw${x.on ? '' : ' off'}">${logo(x.site)}<span class="w">${esc(x.w)}${x.whole ? '<span class="tag">mot entier</span>' : ''}${x.nom ? `<br><span class="note">nom propre : <b>${esc(x.nom)}</b></span>` : ''}${x.note ? `<br><span class="note">${esc(x.note)}</span>` : ''}</span>
       <span class="cc">${x.cat ? `<span class="cat">${esc(x.cat)}</span>` : '<span class="cat none">aucune catégorie</span>'}</span><span class="ss note">${esc(x.site) || 'aucun logo'}</span>
       <span class="acts"><button class="sw${x.on ? ' on' : ''}" data-a="toggle" data-id="${esc(x.id)}" role="switch" aria-checked="${x.on}" aria-label="Active : ${esc(x.w)}"></button><button class="btn sm" data-a="edit" data-id="${esc(x.id)}">Modifier</button><button class="btn sm danger" data-a="del" data-id="${esc(x.id)}" aria-label="Supprimer ${esc(x.w)}">✕</button></span></div>`).join('')
       + (L.length > F.n ? `<div style="padding-top:10px"><button class="btn" data-a="more">Afficher la suite (${L.length - F.n} de plus)</button></div>` : '')
@@ -289,19 +292,20 @@ function listBody() {
     + (L.length ? `<p class="note" style="padding-top:8px">${plural(L.length, 'entrée', 'entrées')}.</p>` : '');
 }
 function editDialog(x) {
-  const e = x || { w: '', whole: false, cat: '', site: '', on: true, note: '' };
+  const e = x || { w: '', whole: false, cat: '', site: '', nom: '', on: true, note: '' };
   const d = dialog(`<h2>${x ? 'Modifier' : 'Nouvelle'} correspondance</h2>
     <label class="fl">Mot cherché dans le libellé<input class="in" id="f_w" value="${esc(e.w)}" maxlength="60" placeholder="ex. carrefour"><small>Majuscules et accents ignorés. « carrefour » trouve « CB CARREFOUR CITY 1234 ».</small></label>
     <label class="fl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f_whole"${e.whole ? ' checked' : ''}> Mot entier seulement <small>(évite « bp » dans « bpce »)</small></label>
     <div class="row2"><label class="fl">Catégorie<input class="in" id="f_cat" list="cl" value="${esc(e.cat)}" maxlength="40" placeholder="ex. Alimentation"><datalist id="cl">${catsAll().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
       <label class="fl">Site du logo<input class="in" id="f_site" value="${esc(e.site)}" maxlength="70" placeholder="ex. carrefour.com"></label></div>
+    <label class="fl">Nom propre (à l’import d’un relevé)<input class="in" id="f_nom" value="${esc(e.nom)}" maxlength="40" placeholder="ex. Carrefour City"><small>Remplace « CB CARREFOUR CITY 1234 » quand l’utilisateur ajoute une ligne de son relevé. Ce qu’il tape lui-même n’est jamais modifié.</small></label>
     <label class="fl">Note (pour toi)<input class="in" id="f_note" value="${esc(e.note)}" maxlength="120"></label>
     <p class="msg bad" id="f_err" hidden></p>
     <div class="dact"><button class="btn" data-k="0">Annuler</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
   d.onclick = async ev => {
     const b = ev.target.closest('[data-k]'); if (!b) return;
     if (b.dataset.k === '0') return d.close();
-    const r = readEntry({ id: x && x.id, w: $('f_w').value, whole: $('f_whole').checked, cat: $('f_cat').value, site: $('f_site').value, note: $('f_note').value, on: e.on });
+    const r = readEntry({ id: x && x.id, w: $('f_w').value, whole: $('f_whole').checked, cat: $('f_cat').value, site: $('f_site').value, nom: $('f_nom').value, note: $('f_note').value, on: e.on });
     if (r.err) { const m = $('f_err'); m.hidden = false; m.textContent = r.err; return; }
     if (T.items.some(i => i.id !== r.e.id && keyOf(i) === keyOf(r.e))) { const m = $('f_err'); m.hidden = false; m.textContent = 'Ce mot existe déjà : modifie l’entrée existante.'; return; }
     d.close();
@@ -316,8 +320,8 @@ function paneTest() {
 function testOut() {
   const I = mapBuild(T.items), L = mapMatches(I, TQ), R = mapResult(I, TQ);
   $('to').innerHTML = !TQ.trim() ? '' : !R ? '<p class="msg warn">Aucune correspondance : l’appli utilisera l’historique de l’utilisateur, sinon « Autre ».</p>'
-    : `<div class="res">${logo(R.site, true)}<div><b style="font-size:16px">${R.cat ? esc(R.cat) : 'Pas de catégorie'}</b><br><span class="note">${R.site ? 'Logo : ' + esc(R.site) : 'Pas de logo'} · règle gagnante : « ${esc(R.by)} »</span></div></div>
-      <p class="note">${plural(L.length, 'entrée correspond', 'entrées correspondent')} (la plus précise passe en premier) :</p><table><tr><th>Mot</th><th>Catégorie</th><th>Logo</th></tr>${L.map((e, i) => `<tr><td>${i === 0 ? '<b>' : ''}${esc(e.w)}${e.whole ? ' <span class="tag">mot entier</span>' : ''}${i === 0 ? '</b>' : ''}</td><td>${esc(e.cat) || '—'}</td><td>${esc(e.site) || '—'}</td></tr>`).join('')}</table>`;
+    : `<div class="res">${logo(R.site, true)}<div><b style="font-size:16px">${R.cat ? esc(R.cat) : 'Pas de catégorie'}</b><br><span class="note">${R.site ? 'Logo : ' + esc(R.site) : 'Pas de logo'}${R.nom ? ' · nom affiché à l’import : <b>' + esc(R.nom) + '</b>' : ''} · règle gagnante : « ${esc(R.by)} »</span></div></div>
+      <p class="note">${plural(L.length, 'entrée correspond', 'entrées correspondent')} (la plus précise passe en premier) :</p><table><tr><th>Mot</th><th>Catégorie</th><th>Logo</th><th>Nom propre</th></tr>${L.map((e, i) => `<tr><td>${i === 0 ? '<b>' : ''}${esc(e.w)}${e.whole ? ' <span class="tag">mot entier</span>' : ''}${i === 0 ? '</b>' : ''}</td><td>${esc(e.cat) || '—'}</td><td>${esc(e.site) || '—'}</td><td>${esc(e.nom) || '—'}</td></tr>`).join('')}</table>`;
 }
 function parseLines(text) {
   const out = [];
@@ -325,7 +329,7 @@ function parseLines(text) {
     const line = raw.trim(); if (!line) return;
     const c = (line.includes(';') ? line.split(';') : line.includes('\t') ? line.split('\t') : line.split(',')).map(s => s.trim());
     if (i === 0 && /^(mot|libell)/i.test(c[0])) return;                                                // ligne d'en-tête
-    const r = readEntry({ w: c[0], cat: c[1], site: c[2], whole: /^(1|oui|entier|mot entier|true)$/i.test(c[3] || '') });
+    const r = readEntry({ w: c[0], cat: c[1], site: c[2], whole: /^(1|oui|entier|mot entier|true)$/i.test(c[3] || ''), nom: c[4] });
     out.push(r.err ? { line, err: r.err } : { line, e: r.e });
   });
   return out;
@@ -336,11 +340,11 @@ function importPlan(rows) {
     if (r.err) return r;
     const k = keyOf(r.e); if (seen.has(k)) return { line: r.line, err: 'Mot en double dans ta liste.' }; seen.add(k);
     const o = have.get(k); if (!o) return Object.assign({ st: 'new' }, r);
-    return Object.assign({ st: o.cat === r.e.cat && o.site === r.e.site ? 'same' : 'upd' }, r);
+    return Object.assign({ st: o.cat === r.e.cat && o.site === r.e.site && (o.nom || '') === r.e.nom ? 'same' : 'upd' }, r);
   });
 }
 function paneIO() {
-  return `<div class="card"><h2>Ajouter plusieurs lignes d’un coup</h2><p class="note">Une ligne par correspondance : <code>mot ; catégorie ; site ; entier</code> (le dernier est facultatif). Exemple : <code>carrefour ; Alimentation ; carrefour.com</code></p>
+  return `<div class="card"><h2>Ajouter plusieurs lignes d’un coup</h2><p class="note">Une ligne par correspondance : <code>mot ; catégorie ; site ; entier ; nom propre</code> (les deux derniers sont facultatifs). Exemple : <code>carrefour ; Alimentation ; carrefour.com</code></p>
       <textarea class="in" id="imp" placeholder="carrefour ; Alimentation ; carrefour.com&#10;netflix ; Abonnement ; netflix.com&#10;sncf ; Transport ; sncf-connect.com" aria-label="Lignes à importer">${esc(IMP)}</textarea><div id="io"></div></div>
     <div class="card"><h2>Exporter, restaurer</h2><p class="note">Une sauvegarde de la table entière (à garder au chaud), ou un fichier à relire dans un tableur.</p>
       <div class="bar"><button class="btn" data-a="exp-json">Exporter (JSON)</button><button class="btn" data-a="exp-csv">Exporter (CSV)</button><label class="btn" style="cursor:pointer">Importer un JSON<input type="file" id="jf" accept=".json,application/json" hidden></label></div></div>`;
@@ -351,6 +355,36 @@ function ioOut() {
     ${bad.length ? `<div class="msg bad">${bad.slice(0, 8).map(r => '« ' + esc(r.line.slice(0, 60)) + ' » : ' + esc(r.err)).join('<br>')}${bad.length > 8 ? '<br>…' : ''}</div>` : ''}
     ${ok.some(r => r.e.cat && !catsAll().includes(r.e.cat)) ? '<p class="msg warn">Certaines catégories sont nouvelles : l’appli ne les utilisera que chez les personnes qui ont cette catégorie.</p>' : ''}
     <button class="btn p" data-a="import" ${ok.length ? '' : 'disabled'}>Importer ${plural(ok.length, 'ligne', 'lignes')}</button>`;
+}
+/* ---------- Annonce : un message affiché une fois à tous les utilisateurs ---------- */
+const annLive = a => !!a && a.on === true && !!String(a.text || '').trim() && !(+a.until && Date.now() > +a.until);
+function paneAnn() {
+  const a = AN || {}, live = annLive(AN);
+  return `<div class="card"><h2>Annonce pour tous les utilisateurs</h2>
+    <p class="note">Un message court (nouveauté, maintenance…) affiché en haut de l’accueil. Chacun le ferme avec « OK » et ne le revoit plus, sauf si tu en publies une nouvelle. Texte simple, sans lien.</p>
+    <p class="msg ${live ? 'ok' : ''}">${live ? 'Affichée en ce moment' + (+a.until ? ' · jusqu’au ' + dt(+a.until) : ' · sans date de fin') + ' (publiée le ' + dt(+a.at) + ').' : a.on === true && +a.until ? 'Expirée le ' + dt(+a.until) + '.' : 'Aucune annonce affichée.'}</p>
+    <label class="fl">Message<textarea class="in" id="an_t" maxlength="300" style="min-height:90px;font-family:inherit;font-size:14px" placeholder="ex. Nouveau : les logos des enseignes s’affichent maintenant tout seuls.">${esc(a.text || '')}</textarea><small id="an_n"></small></label>
+    <div class="row2"><label class="fl">Type<select class="in" id="an_k"><option value="info"${a.kind !== 'warn' ? ' selected' : ''}>Nouveauté (bleu)</option><option value="warn"${a.kind === 'warn' ? ' selected' : ''}>Important (orange)</option></select></label>
+      <label class="fl">Affichée pendant<select class="in" id="an_d"><option value="0">Sans limite</option><option value="1">1 jour</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select></label></div>
+    <div id="an_p"></div><p class="msg bad" id="an_e" hidden></p>
+    <div class="bar"><button class="btn p" data-a="ann-pub">Publier</button><button class="btn" data-a="ann-off"${live ? '' : ' disabled'}>Retirer l’annonce</button></div></div>`;
+}
+function annOut() {
+  const t = ($('an_t') || {}).value || '', k = ($('an_k') || {}).value;
+  if ($('an_n')) $('an_n').textContent = t.length + ' / 300 caractères';
+  if ($('an_p')) $('an_p').innerHTML = t.trim() ? `<p class="note">Aperçu chez l’utilisateur :</p><div class="card" style="border:2px solid ${k === 'warn' ? 'var(--warn)' : 'var(--acc)'};flex-direction:row;flex-wrap:wrap;align-items:center;margin:0"><span style="flex:1 1 200px;white-space:pre-line"><b>${k === 'warn' ? 'Important' : 'Nouveau'}</b><br>${esc(t.trim())}</span><span class="btn sm p">OK</span></div>` : '';
+}
+async function annWrite(on) {
+  if (busy || !me) return; busy = true;
+  const text = String(($('an_t') || {}).value || (AN && AN.text) || '').trim().slice(0, 300), kind = ($('an_k') || {}).value === 'warn' ? 'warn' : 'info', days = +(($('an_d') || {}).value || 0);
+  try {
+    if (on && !text) { const m = $('an_e'); m.hidden = false; m.textContent = 'Écris un message.'; return; }
+    if (on && /[<>]/.test(text)) { const m = $('an_e'); m.hidden = false; m.textContent = 'Caractères < > non permis.'; return; }
+    const now = Date.now();
+    await db.collection('config').doc('announcement').set({ text, kind, on, v: now, until: on && days ? now + days * 86400000 : 0, at: now, by: me.uid });
+    toast(on ? 'Annonce publiée · visible chez tous les utilisateurs' : 'Annonce retirée');
+  } catch (e) { toast(e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne te reconnaissent pas comme administrateur (ou n’ont pas été republiées).' : 'Échec : ' + (e.code || e.message)); }
+  finally { busy = false; }
 }
 function paneHist() {
   return `<div class="card"><h2>Historique des versions</h2><p class="note">Les ${HIST_KEEP} dernières versions de la table sont gardées. Restaurer crée une nouvelle version : rien n’est perdu.</p><div id="hl"><p class="note">Chargement…</p></div></div>`;
@@ -380,6 +414,8 @@ document.addEventListener('click', async ev => {
     case 'logout': return auth.signOut();
     case 'copyuid': try { await navigator.clipboard.writeText(me.uid); toast('Copié'); } catch (e) { toast('Sélectionne et copie à la main'); } return;
     case 'tab': tab = b.dataset.v; return render();
+    case 'ann-pub': return annWrite(true);
+    case 'ann-off': return ask('Retirer l’annonce ? Elle disparaît chez tous les utilisateurs qui ne l’ont pas encore fermée.', 'Retirer', true).then(y => y && annWrite(false));
     case 'add': return editDialog(null);
     case 'edit': return x && editDialog(x);
     case 'more': F.n += PAGE; return listBody();
@@ -388,7 +424,7 @@ document.addEventListener('click', async ev => {
     case 'import': { const P = importPlan(parseLines(IMP)).filter(r => r.e && r.st !== 'same'); if (!P.length) return;
       if (await commit('Import de ' + plural(P.length, 'ligne', 'lignes'), items => upsert(items, P.map(r => r.e)))) { IMP = ''; toast(plural(P.length, 'ligne importée', 'lignes importées')); render(); } return; }
     case 'exp-json': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ v: T.v, items: T.items }, null, 1), 'application/json');
-    case 'exp-csv': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.csv', 'mot;categorie;site;entier;actif;note\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
+    case 'exp-csv': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.csv', 'mot;categorie;site;entier;actif;note;nom\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note, i.nom].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
     case 'restore': { const h = (HIST || []).find(y => y.id === id); if (!h) return;
       if (await ask('Remettre la table comme elle était le ' + dt(h.at) + ' (' + plural(+h.n || 0, 'entrée', 'entrées') + ') ?', 'Restaurer')) { const items = (h.items || []).map(mapClean).filter(Boolean); if (await commit('Restauration de la version du ' + dt(h.at), () => items)) toast('Version restaurée'); } return; }
   }
@@ -398,14 +434,16 @@ document.addEventListener('input', ev => {
   if (t.id === 'q') { F.q = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'tq') { TQ = t.value; testOut(); }
   else if (t.id === 'imp') { IMP = t.value; ioOut(); }
+  else if (t.id === 'an_t') annOut();
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'fcat') { F.cat = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'fflag') { F.flag = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'an_k') annOut();
   else if (t.id === 'jf' && t.files[0]) {
     const r = new FileReader();
-    r.onload = () => { try { const j = JSON.parse(r.result), arr = Array.isArray(j) ? j : j.items; const L = (Array.isArray(arr) ? arr : []).map(mapClean).filter(Boolean); if (!L.length) throw 0; IMP = L.map(x => [x.w, x.cat, x.site, x.whole ? 'oui' : ''].join(' ; ')).join('\n'); toast(plural(L.length, 'ligne lue', 'lignes lues') + ' : vérifie puis importe'); render(); } catch (e) { toast('Fichier illisible'); } };
+    r.onload = () => { try { const j = JSON.parse(r.result), arr = Array.isArray(j) ? j : j.items; const L = (Array.isArray(arr) ? arr : []).map(mapClean).filter(Boolean); if (!L.length) throw 0; IMP = L.map(x => [x.w, x.cat, x.site, x.whole ? 'oui' : '', x.nom].join(' ; ')).join('\n'); toast(plural(L.length, 'ligne lue', 'lignes lues') + ' : vérifie puis importe'); render(); } catch (e) { toast('Fichier illisible'); } };
     r.readAsText(t.files[0]); t.value = '';
   }
 });

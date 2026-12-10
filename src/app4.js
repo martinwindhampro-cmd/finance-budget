@@ -98,6 +98,7 @@ document.addEventListener('click', ev => {
     case 'delacc': return deleteAccount();
     case 'logout': return logout();
     case 'reload': return reloadApp();
+    case 'ann-ok': return annOk();
     case 'diag': return copyDiag();
     case 'sync': { const st = syncState(); if (st === 'err') { sy.tries = 0; toast('Nouvel essai…'); return syncRetry().then(() => toast(sy.err ? '⚠ Toujours en échec (' + sy.err + ')' : '✓ Synchronisé')); }
       return toast(st === 'wait' ? (navigator.onLine === false ? '⏳ Hors ligne : envoyé dès que le réseau revient' : '⏳ Envoi en cours…') : '✓ Tout est synchronisé'); }

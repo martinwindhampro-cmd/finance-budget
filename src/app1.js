@@ -565,7 +565,7 @@ function stopAccount() {
 }
 function stopAll() {
   stopAccount();
-  document.getElementById('upd-bar')?.remove(); document.getElementById('verify-bar')?.remove();
+  document.getElementById('upd-bar')?.remove(); document.getElementById('verify-bar')?.remove(); document.getElementById('ann-bar')?.remove(); ANN = null;
   subs.forEach(u => u()); subs = []; IS_ADMIN = false;
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};

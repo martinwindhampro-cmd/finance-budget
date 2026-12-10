@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-nEolv5CRgmOkXzHQOE+rLja03sRwA1zuNvSx277ANjo=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-dMMNz6tcGzPc065QivfYXX21cSKR40e5OT5Oubf8oaQ=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -1241,7 +1241,7 @@ function stopAccount() {
 }
 function stopAll() {
   stopAccount();
-  document.getElementById('upd-bar')?.remove(); document.getElementById('verify-bar')?.remove();
+  document.getElementById('upd-bar')?.remove(); document.getElementById('verify-bar')?.remove(); document.getElementById('ann-bar')?.remove(); ANN = null;
   subs.forEach(u => u()); subs = []; IS_ADMIN = false;
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
@@ -1887,7 +1887,7 @@ function render() {
   });
 }
 function renderChrome() {
-  verifyBar(); updBar();
+  verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
   $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
@@ -3294,7 +3294,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '10 déc. · v46';
+const APP_VERSION = '10 déc. · v47';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -4990,7 +4990,8 @@ function bkView() {
   if (!d.open) d.showModal();
 }
 // Ajoute dans l'app des opérations vues seulement à la banque
-const bkName = s => { let t = bkShow(s).split(' · ')[0].replace(/^(paiement par carte|carte|cb|achat cb|prlv sepa|prelevement|prélèvement|vir(ement)?( sepa)?( inst(antane)?)?( re[çc]u| emis| émis)?( de| vers| en faveur de)?)\s+/i, '').replace(/\b\d{2}[\/.]\d{2}([\/.]\d{2,4})?\b/g, '').replace(/\s{2,}/g, ' ').trim();
+const bkName = s => (typeof mapNom === 'function' && mapNom(s)) || bkNameRaw(s);      // nom propre de la table de l'administrateur, sinon nettoyage automatique
+const bkNameRaw = s => { let t = bkShow(s).split(' · ')[0].replace(/^(paiement par carte|carte|cb|achat cb|prlv sepa|prelevement|prélèvement|vir(ement)?( sepa)?( inst(antane)?)?( re[çc]u| emis| émis)?( de| vers| en faveur de)?)\s+/i, '').replace(/\b\d{2}[\/.]\d{2}([\/.]\d{2,4})?\b/g, '').replace(/\s{2,}/g, ' ').trim();
   t = t.split(' ').slice(0, 5).join(' '); return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : 'Opération'; };
 function bkAdd(L) {
   mutate(() => L.forEach(b => { if (!b) return; const mm = month(b.date.slice(0, 7)), name = bkName(b.label), dd = String(+b.date.slice(8, 10));
@@ -6642,7 +6643,7 @@ function nvAction(a, b) {
 }
 
 /* ============================== TABLE DE CORRESPONDANCES : CODE COMMUN (appli + espace administrateur) ==============================
-   Une entrée : { id, w: mot cherché dans le libellé, whole: mot entier seulement, cat: catégorie, site: domaine du logo, on: active, note }.
+   Une entrée : { id, w: mot cherché dans le libellé, whole: mot entier seulement, cat: catégorie, site: domaine du logo, nom: nom propre, on: active, note }.
    Le même code sert à l'appli et à la page d'administration : ce que le testeur annonce est exactement ce que l'appli fera. */
 const MAP_MAX = 8000, MAP_BYTES = 900000;                 // 1 Mo maximum par document Firestore : on s'arrête avant
 const mapNorm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -6657,12 +6658,13 @@ function mapClean(x) {
   if (!x || typeof x !== 'object') return null;
   const w = typeof x.w === 'string' ? x.w.trim().slice(0, 60) : ''; if (mapWords(w).length < 2) return null;
   return { id: typeof x.id === 'string' ? x.id.slice(0, 40) : '', w, whole: x.whole === true, cat: typeof x.cat === 'string' ? x.cat.trim().slice(0, 40) : '',
-    site: mapSiteNorm(x.site), on: x.on !== false, note: typeof x.note === 'string' ? x.note.slice(0, 120) : '' };
+    site: mapSiteNorm(x.site), on: x.on !== false, note: typeof x.note === 'string' ? x.note.slice(0, 120) : '',
+    nom: typeof x.nom === 'string' ? x.nom.replace(/[<>"]/g, '').trim().slice(0, 40) : '' };      // nom propre affiché à l'import d'un relevé (« Carrefour City »)
 }
 // Index de recherche : seulement les entrées actives qui servent à quelque chose, les mots les plus longs d'abord
 function mapBuild(items) {
-  return (Array.isArray(items) ? items : []).slice(0, MAP_MAX).map(mapClean).filter(x => x && x.on && (x.cat || x.site))
-    .map(x => ({ id: x.id, w: x.w, k: x.whole ? mapWords(x.w) : mapNorm(x.w).trim(), whole: x.whole, cat: x.cat, site: x.site }))
+  return (Array.isArray(items) ? items : []).slice(0, MAP_MAX).map(mapClean).filter(x => x && x.on && (x.cat || x.site || x.nom))
+    .map(x => ({ id: x.id, w: x.w, k: x.whole ? mapWords(x.w) : mapNorm(x.w).trim(), whole: x.whole, cat: x.cat, site: x.site, nom: x.nom }))
     .sort((a, b) => b.k.length - a.k.length);
 }
 // Toutes les entrées qui correspondent à un libellé, la plus spécifique (mot le plus long) en premier
@@ -6674,15 +6676,15 @@ function mapMatches(index, name) {
 // Résultat : la catégorie et le logo de l'entrée la plus spécifique ; ce qui manque est repris des suivantes (« carrefour city » sans logo → logo de « carrefour »)
 function mapResult(index, name) {
   const L = mapMatches(index, name); if (!L.length) return null;
-  const cat = (L.find(e => e.cat) || {}).cat || '', site = (L.find(e => e.site) || {}).site || '';
-  return cat || site ? { cat, site, by: L[0].w, n: L.length } : null;
+  const cat = (L.find(e => e.cat) || {}).cat || '', site = (L.find(e => e.site) || {}).site || '', nom = (L.find(e => e.nom) || {}).nom || '';
+  return cat || site || nom ? { cat, site, nom, by: L[0].w, n: L.length } : null;
 }
 
 /* ============================== TABLE PARTAGÉE TENUE PAR L'ADMINISTRATEUR ==============================
    Firestore : config/mapping = { items: [...], v, at, by }. Lecture : tout utilisateur connecté. Écriture : seulement un administrateur
    (un document admins/{uid} créé à la main dans la console Firebase). L'appli s'en sert pour deviner la catégorie et le logo d'un libellé,
    JAMAIS avant tes propres choix (règles perso, historique) et sans réécrire tes anciens mouvements. Code commun : mapcore.js.            */
-let MAP = { v: 0, at: 0, n: 0 }, MAPIDX = [], MAPMEMO = new Map(), IS_ADMIN = false;
+let MAP = { v: 0, at: 0, n: 0 }, MAPIDX = [], MAPMEMO = new Map(), IS_ADMIN = false, ANN = null;
 function mapSet(items, meta) {
   MAPIDX = mapBuild(items); MAPMEMO = new Map();
   MAP = { v: +meta?.v || 0, at: +meta?.at || 0, n: MAPIDX.length };
@@ -6695,6 +6697,7 @@ function mapLookup(name) {
 }
 const mapCat = name => { const r = mapLookup(name); return r && r.cat && S.categories.includes(r.cat) ? r.cat : null; };
 const mapSiteFor = name => { const r = mapLookup(name); return r && r.site || null; };
+const mapNom = name => { const r = mapLookup(name); return r && r.nom || null; };      // nom propre d'un libellé bancaire (import d'un relevé seulement : ce que tu tapes n'est jamais modifié)
 function mapStart() {                                       // à la connexion ; l'abonnement est coupé par stopAll()
   try { const c = JSON.parse(localStorage.getItem('mapCache') || 'null'); if (c && Array.isArray(c.items)) mapSet(c.items, c); } catch (e) {}   // copie gardée : l'appli en profite même hors ligne
   subs.push(db.collection('config').doc('mapping').onSnapshot(d => {
@@ -6704,6 +6707,11 @@ function mapStart() {                                       // à la connexion ;
     try { localStorage.setItem('mapCache', JSON.stringify({ items: x.items, v: x.v, at: x.at })); } catch (e) {}
     if (loaded) render();
   }, () => {}));                                            // règles pas encore publiées ou hors ligne : on garde la copie, sans bruit
+  subs.push(db.collection('config').doc('announcement').onSnapshot(d => {            // annonce de l'administrateur (un message pour tout le monde)
+    const x = d.exists ? dataOf(d) : {};
+    ANN = x && x.on === true && typeof x.text === 'string' && x.text.trim() ? { text: x.text.trim().slice(0, 300), kind: x.kind === 'warn' ? 'warn' : 'info', v: +x.v || 0, until: +x.until || 0 } : null;
+    annBar();
+  }, () => {}));
   db.collection('admins').doc(currentUser.uid).get().then(d => { const was = IS_ADMIN; IS_ADMIN = d.exists; if (loaded && IS_ADMIN !== was && UI.view === 'parametres') render(); }).catch(() => { IS_ADMIN = false; });
 }
 function adminCardHTML() {
@@ -6713,6 +6721,20 @@ function adminCardHTML() {
     <p class="note">Table actuelle : ${MAP.v ? 'version ' + MAP.v + ' · ' + MAP.n + ' entrée' + (MAP.n > 1 ? 's' : '') + ' active' + (MAP.n > 1 ? 's' : '') : 'vide'}.</p>
     <a class="btn p" href="admin.html" target="_blank" rel="noopener">Ouvrir l’espace administrateur</a></section>`;
 }
+// Annonce : une carte au-dessus de l'accueil, fermée une fois lue (retenue par appareil). Texte simple : jamais de HTML ni de lien venant de la base.
+function annSeen() { try { return localStorage.getItem('annSeen') || ''; } catch (e) { return ''; } }
+function annShown() { return !!ANN && !(ANN.until && Date.now() > ANN.until) && annSeen() !== String(ANN.v); }
+function annBar() {
+  const b0 = document.getElementById('ann-bar');
+  if (!currentUser || !annShown()) { b0?.remove(); return; }
+  if (!document.getElementById('v-accueil')) return;
+  const b = b0 || Object.assign(document.createElement('section'), { id: 'ann-bar', className: 'card' });
+  b.setAttribute('role', 'status'); b.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid ' + (ANN.kind === 'warn' ? 'var(--warn)' : 'var(--acc)');
+  const sig = ANN.kind + '|' + ANN.v + '|' + ANN.text; if (b.dataset.sig === sig) return;
+  b.dataset.sig = sig; b.innerHTML = '<span style="flex:1 1 220px;white-space:pre-line">' + (ANN.kind === 'warn' ? '<b>Important</b><br>' : '<b>Nouveau</b><br>') + esc(ANN.text) + '</span><button class="btn sm p" data-a="ann-ok">OK</button>';
+  if (!b0) document.getElementById('v-accueil').before(b);
+}
+function annOk() { if (ANN) { try { localStorage.setItem('annSeen', String(ANN.v)); } catch (e) {} } document.getElementById('ann-bar')?.remove(); }
 
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
@@ -6998,6 +7020,7 @@ document.addEventListener('click', ev => {
     case 'delacc': return deleteAccount();
     case 'logout': return logout();
     case 'reload': return reloadApp();
+    case 'ann-ok': return annOk();
     case 'diag': return copyDiag();
     case 'sync': { const st = syncState(); if (st === 'err') { sy.tries = 0; toast('Nouvel essai…'); return syncRetry().then(() => toast(sy.err ? '⚠ Toujours en échec (' + sy.err + ')' : '✓ Synchronisé')); }
       return toast(st === 'wait' ? (navigator.onLine === false ? '⏳ Hors ligne : envoyé dès que le réseau revient' : '⏳ Envoi en cours…') : '✓ Tout est synchronisé'); }

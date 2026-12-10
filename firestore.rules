@@ -261,6 +261,13 @@ service cloud.firestore {
         && request.resource.data.items is list && request.resource.data.items.size() <= 8000
         && request.resource.data.v is int && request.resource.data.at is number
         && request.resource.data.by == me();
+      // Annonce affichée à tous (un message, un type, une date de fin facultative) : texte simple de 300 caractères au plus
+      allow create, update: if isAdmin() && doc == 'announcement'
+        && request.resource.data.keys().hasOnly(['text', 'kind', 'on', 'v', 'until', 'at', 'by'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300
+        && request.resource.data.kind in ['info', 'warn']
+        && request.resource.data.on is bool && request.resource.data.v is int && request.resource.data.until is int
+        && request.resource.data.at is number && request.resource.data.by == me();
       allow delete: if false;
     }
     // Versions précédentes de la table : l'administrateur seulement (on ajoute, on lit, on fait le ménage ; on ne réécrit pas)

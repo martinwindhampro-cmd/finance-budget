@@ -2,9 +2,9 @@
 const { wait, ok, world, login, end, run, J } = require('./lib.js');
 const S = world(process.argv[2]);
 const ITEMS = [
-  { id: 'a1', w: 'carrefour', cat: 'Alimentation', site: 'carrefour.com', on: true },
-  { id: 'a2', w: 'carrefour city', cat: 'Alimentation', site: 'carrefour-city.fr', on: true },
-  { id: 'a3', w: 'netflix', cat: 'Abonnement', site: 'https://www.Netflix.com/fr', on: true },
+  { id: 'a1', w: 'carrefour', cat: 'Alimentation', site: 'carrefour.com', nom: 'Carrefour', on: true },
+  { id: 'a2', w: 'carrefour city', cat: 'Alimentation', site: 'carrefour-city.fr', nom: 'Carrefour City', on: true },
+  { id: 'a3', w: 'netflix', cat: 'Abonnement', site: 'https://www.Netflix.com/fr', nom: 'Netflix <b>', on: true },
   { id: 'a4', w: 'bp', whole: true, cat: 'Transport', site: '', on: true },
   { id: 'a5', w: 'decathlon', cat: '', site: 'decathlon.fr', on: true },                  // logo seulement
   { id: 'a6', w: 'pharmacie', cat: 'Santé', site: '', on: false },                        // désactivée
@@ -68,6 +68,36 @@ run(async () => {
   ok('L\'administrateur est reconnu', B.eval('IS_ADMIN') === true);
   ok('…et voit la carte avec le lien vers admin.html', /Espace administrateur/.test(B.eval('adminCardHTML()')) && /href="admin\.html"/.test(B.eval('adminCardHTML()')));
   ok('Le diagnostic mentionne la table', /Table partagée : vide.*administrateur/.test(B.eval("diagText()")), B.eval('diagText()').slice(0, 300));
+
+  console.log('— 7a. Nom propre à l’import d’un relevé');
+  ok('Libellé bancaire → nom propre le plus précis', ev('bkName("CB CARREFOUR CITY 1234 12/12")') === 'Carrefour City', ev('bkName("CB CARREFOUR CITY 1234 12/12")'));
+  ok('Caractères < > > retirés du nom', ev('bkName("PRLV NETFLIX.COM")') === 'Netflix b', ev('bkName("PRLV NETFLIX.COM")'));
+  ok('Libellé inconnu : nettoyage automatique comme avant', ev('bkName("CB BOULANGER DUPONT 12/12")') === 'Boulanger dupont', ev('bkName("CB BOULANGER DUPONT 12/12")'));
+  ev('bkAdd([{ label: "CB CARREFOUR CITY 1234 12/12", amt: -1250, date: nowK() + "-05" }])'); await wait(200);
+  const addd = J(A, 'month(nowK()).expenses.find(e => e.name === "Carrefour City")');
+  ok('Ligne ajoutée depuis le relevé : nom propre + catégorie de la table', addd && addd.cat === 'Alimentation' && addd.amount === 12.5 && addd.bk === 1, JSON.stringify(addd));
+  ok('Ce que l’utilisateur tape n’est jamais renommé', ev('autoCat("carrefour city") === "Alimentation" && true') && !ev('month(nowK()).expenses.some(e => e.name === "Mon Carrefour" && e.name !== "Mon Carrefour")'));
+
+  console.log('— 7b. Annonce de l’administrateur');
+  const bar = () => A.document.getElementById('ann-bar');
+  ok('Pas d’annonce : pas de carte', !bar());
+  S.store.set('config/announcement', { text: 'Nouveau : <b>logos</b> automatiques bonne lecture', kind: 'info', on: true, v: 5, until: 0, at: 1, by: 'uR' }); S.notify(); await wait(400);
+  ok('L’annonce s’affiche (texte simple, HTML neutralisé)', !!bar() && /<b>logos<\/b> automatiques/.test(bar().textContent) && !bar().querySelector('b + b') && bar().querySelectorAll('b').length === 1, bar() && bar().innerHTML.slice(0, 200));
+  await require('./lib.js').click(A, '#ann-bar [data-a="ann-ok"]'); await wait(100);
+  ok('« OK » la ferme et retient la version lue', !bar() && A.localStorage.getItem('annSeen') === '5');
+  S.store.set('config/announcement', { text: 'Nouveau : <b>logos</b> automatiques bonne lecture', kind: 'info', on: true, v: 5, until: 0, at: 2, by: 'uR' }); S.notify(); await wait(300);
+  ok('Même version : ne revient pas', !bar());
+  S.store.set('config/announcement', { text: 'Maintenance ce soir', kind: 'warn', on: true, v: 6, until: Date.now() + 86400000, at: 3, by: 'uR' }); S.notify(); await wait(300);
+  ok('Nouvelle version : revient (type important)', !!bar() && /Important/.test(bar().textContent) && /Maintenance/.test(bar().textContent));
+  S.store.set('config/announcement', { text: 'Maintenance ce soir', kind: 'warn', on: true, v: 7, until: Date.now() - 1000, at: 4, by: 'uR' }); S.notify(); await wait(300);
+  ok('Expirée : retirée', !bar());
+  S.store.set('config/announcement', { text: 'Encore', kind: 'info', on: true, v: 8, until: 0, at: 5, by: 'uR' }); S.notify(); await wait(300);
+  ok('Republiée : affichée', !!bar());
+  S.store.set('config/announcement', { text: 'Encore', kind: 'info', on: false, v: 9, until: 0, at: 6, by: 'uR' }); S.notify(); await wait(300);
+  ok('Retirée par l’administrateur : disparaît', !bar());
+  S.store.set('config/announcement', { text: 5, kind: 'info', on: true, v: 10, until: 0, at: 7, by: 'uR' }); S.notify(); await wait(300);
+  ok('Annonce abîmée (texte non valide) : rien', !bar());
+  S.store.delete('config/announcement'); S.notify(); await wait(100);
 
   console.log('— 8. Règles pas encore publiées / table absente');
   S.store.delete('config/mapping'); S.notify();
