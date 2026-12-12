@@ -89,12 +89,12 @@ function setFrequency(tmplId, every, anchor) {
   }, every > 1 ? tp.name + ' : ' + freqLabel(every).toLowerCase() : tp.name + ' : chaque mois');
 }
 const nonMonthly = () => S.templates.expenses.filter(t => t.every > 1 && nextDue(t)).sort((a, b) => nextDue(a) < nextDue(b) ? -1 : 1);
+// Partie « non mensuelles » de la carte « Charges récurrentes » : prochaine échéance et somme à mettre de côté
 function nonMonthlyHTML() {
   const L = nonMonthly(); if (!L.length || isSavAcc()) return '';
-  const total = sum(L, provision);
-  return `<section class="card" id="nonmensuel" style="display:flex;flex-direction:column;gap:6px"><h2>Charges non mensuelles ${tip('non mensuel', 'Charges non mensuelles', 'Les charges qui tombent tous les 3, 6 ou 12 mois. La somme « à mettre de côté » étale leur coût sur chaque mois pour éviter les mauvaises surprises. Elle n\'est pas retirée de ton solde.')}</h2>
-    ${L.map(t => `<div class="row" style="padding:6px 4px">${ico(t, 'expenses', 'sm')}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${freqLabel(t.every)} · prochaine : ${mlab(nextDue(t)).toLowerCase()} · soit ${eur(provision(t))} par mois</span></span><b class="num">${eur(num(t.amount))}</b></div>`).join('')}
-    <p class="qtotal">À mettre de côté chaque mois : <b class="num">${eur(total)}</b></p></section>`;
+  return `<div id="nonmensuel" style="display:flex;flex-direction:column;gap:6px"><span class="lbl">Pas tous les mois ${tip('non mensuel', 'Charges non mensuelles', 'Les charges qui tombent tous les 3, 6 ou 12 mois. La somme « à mettre de côté » étale leur coût sur chaque mois pour éviter les mauvaises surprises. Elle n\'est pas retirée de ton solde.')}</span>
+    ${L.map(t => `<div class="row" style="padding:6px 4px">${ico(t, 'expenses', 'sm')}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs" style="white-space:normal">${freqLabel(t.every)} · prochaine : ${mlab(nextDue(t)).toLowerCase()} · soit ${eur(provision(t))}/mois</span></span><b class="num">${eur(num(t.amount))}</b></div>`).join('')}
+    <p class="qtotal">À mettre de côté chaque mois : <b class="num">${eur(sum(L, provision))}</b></p></div>`;
 }
 
 // Un mois tel qu'il sera, sans le créer (sert à la prévision)

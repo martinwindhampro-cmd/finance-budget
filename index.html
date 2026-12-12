@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-xc34sWyNozMSajfzHcqi+St1UhBDKKCwDSQvBKV9j1A=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-tqjGMTvNYnLoSs77aC4bY75NuQ2kEa7vrLsQ6p0bv+c=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -306,6 +306,8 @@ tr.go:hover td{background:var(--hov)}
 /* Dialogues */
 dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35);margin:auto}
 dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
+#subs-dlg .subsbody{display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow:auto}
+#subs-dlg .subsbody .card{box-shadow:none;border:1px solid var(--line);margin:0;flex:none}
 .dw{padding:22px 24px;display:flex;flex-direction:column;gap:14px}
 .dh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dh h2{font-size:calc(17*var(--u));font-weight:800}
@@ -1881,6 +1883,7 @@ function render() {
   logoMap = null;
   keepFocus(() => {
     renderChrome();
+    subsRefresh();
     if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   VIEWS.concat(EXTRA_VIEWS).forEach(([v]) => $('v-' + v).hidden = v !== UI.view);
     ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
@@ -2137,7 +2140,6 @@ function vBudgets() {
   </section>
   ${debtsHTML()}
   ${loansHTML()}
-  ${nonMonthlyHTML()}
   ${subsHTML()}
   ${tripCardHTML(true)}`;
 }
@@ -2354,8 +2356,9 @@ function vParametres() {
   const V = $('v-parametres'), T = S.templates, k = ck();
   const del = '<button class="x" data-a="tdel" title="Supprimer" aria-label="Supprimer">' + svg('trash', 17) + '</button>';
   const catSel = (sel) => { const c = S.categories.includes(sel) || !sel ? S.categories : [sel, ...S.categories]; return c.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
-  const PT = [['compte', 'Ce compte'], ['fixes', 'Charges fixes & budgets'], ['alertes', 'Alertes'], ['profil', 'Profil & app'], ['sante', 'Santé' + (healthCount() ? ' · ' + healthCount() : '')], ['donnees', 'Sauvegardes']];
-  const pt = PT.some(x => x[0] === UI.pt) ? UI.pt : 'compte';
+  const PT = [['compte', 'Ce compte'], ['fixes', 'Charges fixes & budgets'], ['profil', 'Profil & app'], ['donnees', 'Mes données' + (healthCount() ? ' · ' + healthCount() : '')]];
+  const want = { alertes: 'compte', sante: 'donnees' }[UI.pt] || UI.pt;            // anciens onglets : les alertes sont dans « Ce compte », la santé avec les sauvegardes
+  const pt = PT.some(x => x[0] === want) ? want : 'compte';
   const blocks = {
     compte: () => `<div class="grid2">
     ${accountSettingsHTML()}
@@ -2364,15 +2367,19 @@ function vParametres() {
     <div style="display:flex;gap:8px;max-width:420px"><input class="in" id="newcat" placeholder="Nouvelle catégorie…" aria-label="Nouvelle catégorie"><button class="btn p" data-a="addcat">Ajouter</button></div>
   </section>
   ${rulesCardHTML()}
-  </div>`,
-    fixes: () => `  ${detSubsHTML()}
-  ${catPickHTML()}
-  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
+  </div>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="ch"><h2>Alertes</h2><button class="btn sm" data-a="al-new">${svg('plus', 16)} Nouvelle alerte</button></div>
+    ${AL().custom.map(a => `<div class="row" style="padding:6px 4px"><button class="rowb" data-a="al-edit" data-id="${a.id}"><span class="ico" style="--c:${a.on === false ? '#94A3B8' : '#F97316'}">${svg(ALT[a.t]?.ic || 'bell')}</span><span class="rt"><span class="rn"${a.on === false ? ' style="color:var(--mute);text-decoration:line-through"' : ''}>${esc(altLabel(a))}</span><span class="rs">${esc(ALT[a.t]?.l || '')}</span></span></button><label class="chk" style="margin-left:8px" title="Activer / couper"><input type="checkbox" data-alon="${a.id}" ${a.on === false ? '' : 'checked'}></label></div>`).join('') || '<p class="note">Crée tes propres alertes : limite par catégorie, solde trop bas, grosse dépense, salaire pas arrivé, rappel à une date…</p>'}
+    <p class="note" style="font-size:calc(12*var(--u))">Elles s'affichent sur l'accueil, dans la cloche et en notification du navigateur (si activée). Elles valent pour ce compte${isShared() ? ' et ses autres membres' : ''}.</p>
+    <label class="fl" style="flex-direction:row;align-items:center;gap:10px;font-size:calc(14*var(--u));color:var(--ink2)">M'alerter si la fin de mois estimée passe sous <input class="in" type="number" data-al="thr" value="${num(AL().thr)}" style="width:110px;text-align:right"> €</label>
+    <label class="fl" style="flex-direction:row;align-items:center;gap:10px;font-size:calc(14*var(--u));color:var(--ink2)">M'alerter si une catégorie dépasse sa moyenne de <input class="in" type="number" data-al="pct" value="${num(AL().pct)}" style="width:90px;text-align:right"> %</label>
+  </section>`,
+    fixes: () => `  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
     <div class="tw"><table class="tpl"><thead><tr><th>Jour</th><th style="width:55%">Libellé</th><th>Montant</th><th></th></tr></thead><tbody>
     ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
     </tbody></table></div></section>
-  <section class="card"><div class="ch"><h2>Charges fixes</h2><button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></div>
+  <section class="card"><div class="ch"><h2>Charges fixes</h2><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">${subsBtnHTML()}<button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></span></div>
     <div class="tw"><table class="tpl" style="min-width:760px"><thead><tr><th>Jour</th><th></th><th>Libellé</th><th>Catégorie</th><th>Montant</th><th>Fréquence</th><th>Partage</th><th>Site web (logo)</th><th></th></tr></thead><tbody>
     ${T.expenses.map(t => `<tr data-tpl="expenses" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td>${ico(t, 'expenses', 'sm')}</td>${freqCellHTML(t)}<td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}${shfixTag(t.tmplId)}</td><td><select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select></td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td><button class="half ${t.isDivided ? 'on' : ''}" data-a="thalf" title="Ne compter que ma moitié" aria-pressed="${!!t.isDivided}">½</button>${isSavAcc() ? '' : `<button class="half" data-a="tshare" title="Partager avec une personne connectée" aria-label="Partager ${esc(t.name)} avec une personne">👥</button>`}</td><td><input data-f="site" value="${esc(t.site || '')}" placeholder="ex. monfournisseur.fr" aria-label="Site web pour le logo"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune charge fixe.</td></tr>'}
     </tbody></table></div></section>
@@ -2381,12 +2388,6 @@ function vParametres() {
     ${T.budgets.map(t => `<tr data-tpl="budgets" data-id="${t.tmplId}"><td><select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select></td><td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Aucun budget.</td></tr>'}
     </tbody></table></div></section>
 `,
-    alertes: () => `  <section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="ch"><h2>Alertes</h2><button class="btn sm" data-a="al-new">${svg('plus', 16)} Nouvelle alerte</button></div>
-    ${AL().custom.map(a => `<div class="row" style="padding:6px 4px"><button class="rowb" data-a="al-edit" data-id="${a.id}"><span class="ico" style="--c:${a.on === false ? '#94A3B8' : '#F97316'}">${svg(ALT[a.t]?.ic || 'bell')}</span><span class="rt"><span class="rn"${a.on === false ? ' style="color:var(--mute);text-decoration:line-through"' : ''}>${esc(altLabel(a))}</span><span class="rs">${esc(ALT[a.t]?.l || '')}</span></span></button><label class="chk" style="margin-left:8px" title="Activer / couper"><input type="checkbox" data-alon="${a.id}" ${a.on === false ? '' : 'checked'}></label></div>`).join('') || '<p class="note">Crée tes propres alertes : limite par catégorie, solde trop bas, grosse dépense, salaire pas arrivé, rappel à une date…</p>'}
-    <p class="note" style="font-size:calc(12*var(--u))">Elles s'affichent sur l'accueil, dans la cloche et en notification du navigateur (si activée). Elles valent pour ce compte${isShared() ? ' et ses autres membres' : ''}.</p>
-    <label class="fl" style="flex-direction:row;align-items:center;gap:10px;font-size:calc(14*var(--u));color:var(--ink2)">M'alerter si la fin de mois estimée passe sous <input class="in" type="number" data-al="thr" value="${num(AL().thr)}" style="width:110px;text-align:right"> €</label>
-    <label class="fl" style="flex-direction:row;align-items:center;gap:10px;font-size:calc(14*var(--u));color:var(--ink2)">M'alerter si une catégorie dépasse sa moyenne de <input class="in" type="number" data-al="pct" value="${num(AL().pct)}" style="width:90px;text-align:right"> %</label>
-  </section>`,
     profil: () => `<div class="grid2">
     <section class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2>Mon profil</h2>
       <p class="note">${esc(currentUser?.email || '')} · ${currentUser?.emailVerified ? '<span style="color:var(--ok);font-weight:700">email confirmé</span>' : '<span style="color:var(--warn);font-weight:700">email non confirmé</span>'}</p>
@@ -2404,8 +2405,8 @@ function vParametres() {
     ${adminCardHTML()}
     ${linksCardHTML()}
   </div>`,
-    sante: () => healthHTML(),
-    donnees: () => `    <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Données & sauvegardes</h2>
+    donnees: () => `    ${healthHTML()}
+    <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Données & sauvegardes</h2>
       <p class="note">Une copie automatique chaque jour à la connexion, et avant chaque import, réinitialisation ou restauration (40 dernières gardées), plus une archive par mois (24 mois).</p>
       ${bkStatusHTML()}
       <div class="chips"><button class="btn sm" data-a="bk-now">Sauvegarder maintenant</button><button class="btn sm" data-a="bk-list">Voir / restaurer</button></div>
@@ -2684,7 +2685,7 @@ function alertsDialog() {
   const L = alerts(nowK()), d = $('dlg');
   d.innerHTML = `<div class="dw"><div class="dh"><h2>Alertes · ${mlab(nowK())}</h2><button class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
     ${L.map((a, i) => `<button class="alert ${a.lvl === 'bad' ? 'bad' : ''}" data-al-i="${i}" style="border:0;text-align:left;cursor:pointer">${svg('warn')}<span>${esc(a.text)}</span></button>`).join('') || '<p class="empty">Tout est sous contrôle ce mois-ci.</p>'}
-    <p class="note">Seuils réglables dans Paramètres › Alertes.</p></div>`;
+    <p class="note">Seuils réglables dans Paramètres › Ce compte.</p></div>`;
   d.querySelector('[data-x]').onclick = () => d.close();
   d.onclick = e => { const b = e.target.closest('[data-al-i]'); if (!b) return; const a = L[+b.dataset.alI]; d.close(); cur = keyDate(nowK()); go(a.go, { flt: a.flt || 'all', q: a.q || '' }); };
   d.showModal();
@@ -3296,7 +3297,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '10 déc. · v48';
+const APP_VERSION = '12 déc. · v49';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -5938,12 +5939,12 @@ function setFrequency(tmplId, every, anchor) {
   }, every > 1 ? tp.name + ' : ' + freqLabel(every).toLowerCase() : tp.name + ' : chaque mois');
 }
 const nonMonthly = () => S.templates.expenses.filter(t => t.every > 1 && nextDue(t)).sort((a, b) => nextDue(a) < nextDue(b) ? -1 : 1);
+// Partie « non mensuelles » de la carte « Charges récurrentes » : prochaine échéance et somme à mettre de côté
 function nonMonthlyHTML() {
   const L = nonMonthly(); if (!L.length || isSavAcc()) return '';
-  const total = sum(L, provision);
-  return `<section class="card" id="nonmensuel" style="display:flex;flex-direction:column;gap:6px"><h2>Charges non mensuelles ${tip('non mensuel', 'Charges non mensuelles', 'Les charges qui tombent tous les 3, 6 ou 12 mois. La somme « à mettre de côté » étale leur coût sur chaque mois pour éviter les mauvaises surprises. Elle n\'est pas retirée de ton solde.')}</h2>
-    ${L.map(t => `<div class="row" style="padding:6px 4px">${ico(t, 'expenses', 'sm')}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${freqLabel(t.every)} · prochaine : ${mlab(nextDue(t)).toLowerCase()} · soit ${eur(provision(t))} par mois</span></span><b class="num">${eur(num(t.amount))}</b></div>`).join('')}
-    <p class="qtotal">À mettre de côté chaque mois : <b class="num">${eur(total)}</b></p></section>`;
+  return `<div id="nonmensuel" style="display:flex;flex-direction:column;gap:6px"><span class="lbl">Pas tous les mois ${tip('non mensuel', 'Charges non mensuelles', 'Les charges qui tombent tous les 3, 6 ou 12 mois. La somme « à mettre de côté » étale leur coût sur chaque mois pour éviter les mauvaises surprises. Elle n\'est pas retirée de ton solde.')}</span>
+    ${L.map(t => `<div class="row" style="padding:6px 4px">${ico(t, 'expenses', 'sm')}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs" style="white-space:normal">${freqLabel(t.every)} · prochaine : ${mlab(nextDue(t)).toLowerCase()} · soit ${eur(provision(t))}/mois</span></span><b class="num">${eur(num(t.amount))}</b></div>`).join('')}
+    <p class="qtotal">À mettre de côté chaque mois : <b class="num">${eur(sum(L, provision))}</b></p></div>`;
 }
 
 // Un mois tel qu'il sera, sans le créer (sert à la prévision)
@@ -6256,9 +6257,12 @@ function subsHTML() {
   if (isSavAcc()) return '';
   const L = subscriptions(); if (!L.length) return '';
   const month_ = x => Math.round(x.amount / x.every * 100) / 100, total = sum(L, month_), up = L.filter(x => x.change && x.change.to > x.change.from);
-  return `<details class="card" id="recurrentes"${UI.subsOpen || up.length ? ' open' : ''}><summary class="sumrow"><span><b>Charges récurrentes</b>${up.length ? ' <span class="uptag">' + up.length + ' hausse' + (up.length > 1 ? 's' : '') + '</span>' : ''}</span><b class="num">≈ ${eur(total)}<small class="note">/mois</small></b></summary>
-    ${L.map(x => `<div class="row" style="padding:6px 4px">${ico(x.tpl, 'expenses', 'sm')}<span class="rt"><span class="rn">${esc(x.name)}</span><span class="rs" style="white-space:normal">${x.every > 1 ? freqLabel(x.every).toLowerCase() + ' · soit ' + eur(month_(x)) + '/mois' : 'chaque mois'}${x.change ? ` · <b style="color:${x.change.to > x.change.from ? 'var(--bad)' : 'var(--ok)'}">${eur(x.change.from)} → ${eur(x.change.to)}</b> depuis ${mlab(x.change.k).toLowerCase()}` : ''}</span></span><b class="num">${eur(x.amount)}<small class="note">${x.every > 1 ? '/' + (x.every === 12 ? 'an' : x.every + ' mois') : '/mois'}</small></b></div>`).join('')}
-    <small class="note">Seules les charges qui ne tombent pas chaque mois sont ramenées au mois.</small></details>`;
+  const nm = nonMonthlyHTML(), aside = nm ? sum(nonMonthly(), provision) : 0, rows = nm ? L.filter(x => x.every === 1) : L;      // les non mensuelles ont leur partie à elles : pas de doublon
+  const hausses = nm ? up.filter(x => x.every > 1) : [];
+  return `<details class="card" id="recurrentes"${UI.subsOpen || up.length ? ' open' : ''}><summary class="sumrow"><span><b>Charges récurrentes</b>${up.length ? ' <span class="uptag">' + up.length + ' hausse' + (up.length > 1 ? 's' : '') + '</span>' : ''}</span><span style="display:flex;flex-direction:column;align-items:flex-end"><b class="num">≈ ${eur(total)}<small class="note">/mois</small></b>${aside ? `<small class="note">dont ${eur(aside)} à mettre de côté</small>` : ''}</span></summary>
+    ${nm}${hausses.map(x => `<small class="note" style="color:var(--bad)">${esc(x.name)} : ${eur(x.change.from)} → ${eur(x.change.to)} depuis ${mlab(x.change.k).toLowerCase()}</small>`).join('')}${nm && rows.length ? '<span class="lbl">Chaque mois</span>' : ''}
+    ${rows.map(x => `<div class="row" style="padding:6px 4px">${ico(x.tpl, 'expenses', 'sm')}<span class="rt"><span class="rn">${esc(x.name)}</span><span class="rs" style="white-space:normal">${x.every > 1 ? freqLabel(x.every).toLowerCase() + ' · soit ' + eur(month_(x)) + '/mois' : 'chaque mois'}${x.change ? ` · <b style="color:${x.change.to > x.change.from ? 'var(--bad)' : 'var(--ok)'}">${eur(x.change.from)} → ${eur(x.change.to)}</b> depuis ${mlab(x.change.k).toLowerCase()}` : ''}</span></span><b class="num">${eur(x.amount)}<small class="note">${x.every > 1 ? '/' + (x.every === 12 ? 'an' : x.every + ' mois') : '/mois'}</small></b></div>`).join('')}
+    <small class="note">Le total ramène au mois les charges qui ne tombent pas chaque mois.</small></details>`;
 }
 
 /* ============================== PRÉVISION SUR 3 MOIS ============================== */
@@ -6514,6 +6518,13 @@ function rulesCardHTML() {
 }
 
 /* ---------- Abonnements détectés ---------- */
+// Commerces où l'on revient souvent pour le même prix sans être abonné. Ne s'applique pas si l'achat est rangé dans une catégorie « de prélèvement » ou connu du catalogue.
+const SHOP_RE = /\b(boulangerie|patisserie|boucherie|poissonnerie|primeur|epicerie|marche|courses|supermarche|hypermarche|carrefour|leclerc|lidl|aldi|auchan|intermarche|monoprix|franprix|pharmacie|cinema|cine|restaurant|resto|cafe|bar|brasserie|pizza|pizzeria|kebab|sandwich|mcdo|mcdonald|burger|essence|carburant|gazole|diesel|peage|parking|tabac|presse|coiffeur|retrait)\b/;
+const BILL_CATS = ['Abonnement', 'Assurance', 'Banque', 'Logement', 'Énergie'];
+function everydayBuy(e) {
+  if (BILL_CATS.includes(e.cat) || (typeof catFind === 'function' && catFind(e.name))) return false;
+  return e.cat === 'Alimentation' || SHOP_RE.test(subKey(e.name));
+}
 const subKey = s => norm(s).replace(/[0-9]+/g, ' ').replace(/[^a-z ]+/g, ' ').replace(/\b(cb|carte|prlv|prelevement|vir|paiement|achat|sepa|facture|fact|ref)\b/g, ' ').replace(/\s+/g, ' ').trim();
 function detectSubs() {
   if (isSavAcc()) return [];
@@ -6522,7 +6533,7 @@ function detectSubs() {
     if (k < from || k > nk) return; const m = S.months[k]; if (isDraft(m)) return;
     m.expenses.forEach(e => {
       if (e.isFixed || e.tmplId || e.xfer || e.nc || e.debt || e.split || e.fx || !e.name || !(num(e.amount) > 0)) return;
-      const key = subKey(e.name); if (key.length < 3) return;
+      const key = subKey(e.name); if (key.length < 3 || everydayBuy(e)) return;
       const h = hist.get(key) || { key, ev: [] }; h.ev.push({ k, a: num(e.amount), d: parseInt(e.date) || 0, name: e.name, cat: e.cat }); hist.set(key, h);
     });
   });
@@ -6581,6 +6592,7 @@ function subAdd(key) {
   if (d.known && d.known.site) t.site = d.known.site;                   // abonnement connu : nom propre et logo du catalogue
   if (d.every > 1) { t.every = d.every; t.anchor = d.last; }
   const from = d.last >= nowK() ? shiftK(nowK(), 1) : nowK();           // déjà noté ce mois-ci : la charge fixe commence le mois suivant (pas de doublon)
+  $('subs-dlg')?.close();
   mutate(() => tplAdd('expenses', t, from), '« ' + d.name + ' » ajouté aux charges fixes');
 }
 function subIgnore(key) { mutate(() => { S.subIgn = (S.subIgn || []).concat([key]); }, 'Ignoré : cet achat ne sera plus proposé'); }
@@ -6649,16 +6661,19 @@ function healthChecks() {
   let pend = 0; try { pend = payConfirmsForMe().length + xfUnknown().length; } catch (e) {}
   if (pend) C('pend', 'info', pend + ' demande' + (pend > 1 ? 's' : '') + ' à traiter', 'Quelqu’un attend ta réponse (remboursement ou virement).', { label: 'Ouvrir', attrs: 'data-view="messages"' });
   const ds = subList();
-  if (ds.length) C('subs', 'info', ds.length + ' abonnement' + (ds.length > 1 ? 's' : '') + ' non suivi' + (ds.length > 1 ? 's' : ''), 'Des achats reviennent chaque mois sans être dans tes charges fixes (≈ ' + eur0(sum(ds, x => x.yearly)) + ' par an).', { label: 'Voir', attrs: 'data-view="parametres" data-pt="fixes"' });
+  if (ds.length) C('subs', 'info', ds.length + ' abonnement' + (ds.length > 1 ? 's' : '') + ' non suivi' + (ds.length > 1 ? 's' : ''), 'Des achats ressemblent à des abonnements absents de tes charges fixes (≈ ' + eur0(sum(ds, x => x.yearly)) + ' par an).', { label: 'Voir', attrs: 'data-a="subs-open"' });
+  if (ds.length) L[L.length - 1].quiet = true;                                     // simple rappel : ne fait pas grimper la pastille
   return L;
 }
-const healthCount = () => { try { return healthChecks().filter(x => x.st !== 'ok').length; } catch (e) { return 0; } };
+const healthCount = () => { try { return healthChecks().filter(x => x.st !== 'ok' && !x.quiet).length; } catch (e) { return 0; } };
 function healthHTML() {
-  const L = healthChecks(), todo = L.filter(x => x.st !== 'ok'), ic = { ok: '✓', warn: '⚠', info: 'ℹ' };
+  const L = healthChecks(), todo = L.filter(x => x.st !== 'ok'), count = todo.filter(x => !x.quiet).length, ic = { ok: '✓', warn: '⚠', info: 'ℹ' };
+  const row = x => `<div class="hrow ${x.st}"><span class="hic" aria-hidden="true">${ic[x.st]}</span><span class="rt"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${x.act ? `<button class="btn sm" ${x.act.attrs}>${esc(x.act.label)}</button>` : ''}</div>`;
   return `<section class="card" id="health" style="display:flex;flex-direction:column;gap:4px"><h2>Santé des données</h2>
-    <p class="${todo.length ? 'note' : 'note'}" style="font-weight:700;color:var(${L.some(x => x.st === 'warn') ? '--warn' : todo.length ? '--ink2' : '--ok'})">${todo.length ? todo.length + ' point' + (todo.length > 1 ? 's' : '') + ' à regarder' : '✓ Tout est en ordre'}</p>
-    ${[...todo, ...L.filter(x => x.st === 'ok')].map(x => `<div class="hrow ${x.st}"><span class="hic" aria-hidden="true">${ic[x.st]}</span><span class="rt"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${x.act ? `<button class="btn sm" ${x.act.attrs}>${esc(x.act.label)}</button>` : ''}</div>`).join('')}
-    <div class="chips" style="margin-top:8px"><button class="btn sm" data-a="ptab" data-v="donnees">Voir les sauvegardes</button><button class="btn sm" data-a="diag">Copier le diagnostic</button></div>
+    <p class="note" style="font-weight:700;color:var(${L.some(x => x.st === 'warn') ? '--warn' : count ? '--ink2' : '--ok'})">${count ? count + ' point' + (count > 1 ? 's' : '') + ' à regarder' : '✓ Tout est en ordre'}</p>
+    ${todo.map(row).join('')}
+    <details><summary class="note" style="cursor:pointer;padding:6px 0">Voir ce qui va bien (${L.length - todo.length})</summary>${L.filter(x => x.st === 'ok').map(row).join('')}</details>
+    <div class="chips" style="margin-top:8px"><button class="btn sm" data-a="diag">Copier le diagnostic</button></div>
     <small class="note">Rien ici n’envoie tes données ailleurs : les vérifications sont faites sur ton appareil.</small>
   </section>`;
 }
@@ -6672,6 +6687,7 @@ function nvAction(a, b) {
     case 'sub-add': return subAdd(b.dataset.id);
     case 'sub-ign': return subIgnore(b.dataset.id);
     case 'cat-add': return catAdd(b.dataset.id);
+    case 'subs-open': return subsOpen();
     case 'help-open': return helpOpen();
   }
 }
@@ -6810,11 +6826,34 @@ function catalogStart() {                                  // appelé par mapSta
     const x = dataOf(d); if (!Array.isArray(x.items) || (x.v === CATA.v && CATA.n)) return;
     catSet(x.items, x);
     try { localStorage.setItem('catCache', JSON.stringify({ items: x.items, v: x.v })); } catch (e) {}
-    if (loaded && UI.view === 'parametres') render();
+    if (loaded && (UI.view === 'parametres' || $('subs-dlg')?.open)) render();
   }, () => {}));
 }
 const catCatOk = c => c && S.categories.includes(c) ? c : (S.categories.includes('Abonnement') ? 'Abonnement' : 'Autre');
 const everyTxt = n => n === 1 ? '/ mois' : n === 12 ? '/ an' : '/ ' + n + ' mois';
+
+/* ---------- Un seul endroit pour ajouter un abonnement : la fenêtre « + Abonnement » ---------- */
+function subsBtnHTML() {
+  if (isSavAcc()) return '';
+  const n = subList().length;
+  if (!n && !CATIDX.length) return '';
+  return `<button class="btn sm" data-a="subs-open" id="subs-btn">+ Abonnement${n ? ' <span class="uptag">' + n + '</span>' : ''}</button>`;
+}
+function subsDlg() {
+  let d = $('subs-dlg'); if (d) return d;
+  d = document.createElement('dialog'); d.id = 'subs-dlg'; d.setAttribute('aria-labelledby', 'subs-title'); document.body.append(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); });
+  return d;
+}
+function subsPaint() {
+  const d = subsDlg(), body = d.querySelector('.subsbody'), at = body ? body.scrollTop : 0;
+  const html = detSubsHTML() + catPickHTML(UI.catQ || '');
+  d.innerHTML = `<div class="dw"><div class="dh"><h2 id="subs-title">Abonnements</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+    <div class="subsbody">${html || '<p class="note">Rien à proposer : tout est déjà dans tes charges fixes.</p>'}</div></div>`;
+  d.querySelector('.subsbody').scrollTop = at;
+}
+function subsOpen() { UI.catQ = ''; subsPaint(); const d = subsDlg(); if (!d.open) d.showModal(); }
+function subsRefresh() { const d = $('subs-dlg'); if (d && d.open) subsPaint(); }
 
 /* ---------- Choisir un abonnement courant ---------- */
 function catAvailable() {                                   // le catalogue, sans ce qui est déjà dans les charges fixes
@@ -6827,14 +6866,14 @@ function catRowsHTML(q) {
   return L.slice(0, 40).map(e => `<div class="row" style="padding:6px 0;gap:10px">${ico({ name: e.name, site: e.site, cat: catCatOk(e.cat) }, 'expenses')}<span class="rt"><span class="rn">${esc(e.name)}</span><span class="rs">${e.price ? 'environ ' + eur(e.price) + ' ' + everyTxt(e.every) : 'prix variable'} · ${esc(catCatOk(e.cat))}</span></span><button class="btn sm" data-a="cat-add" data-id="${esc(e.id)}">Ajouter</button></div>`).join('')
     + (L.length > 40 ? `<p class="note">${L.length - 40} autres : précise ta recherche.</p>` : '');
 }
-function catPickHTML() {
+function catPickHTML(q) {
   if (isSavAcc() || !CATIDX.length) return '';
   return `<section class="card" id="catpick" style="display:flex;flex-direction:column;gap:8px"><h2>Abonnements courants</h2>
     <p class="note">Ajoute en deux touches un abonnement connu : le nom, le prix habituel, la catégorie et le logo sont déjà remplis, tu corriges le montant si besoin.</p>
-    <input class="in" id="cat-q" type="search" placeholder="Rechercher : Netflix, Spotify…" aria-label="Rechercher un abonnement" autocomplete="off">
-    <div id="cat-list">${catRowsHTML('')}</div></section>`;
+    <input class="in" id="cat-q" type="search" placeholder="Rechercher : Netflix, Spotify…" aria-label="Rechercher un abonnement" autocomplete="off" value="${esc(q || '')}">
+    <div id="cat-list">${catRowsHTML(q)}</div></section>`;
 }
-document.addEventListener('input', e => { if (e.target && e.target.id === 'cat-q') { const l = $('cat-list'); if (l) l.innerHTML = catRowsHTML(e.target.value); } });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'cat-q') { UI.catQ = e.target.value; const l = $('cat-list'); if (l) l.innerHTML = catRowsHTML(e.target.value); } });
 function catAdd(id) {
   const e = CATIDX.find(x => x.id === id); if (!e) return;
   formDialog({ title: 'Ajouter « ' + e.name + ' »', intro: 'Ajouté à tes charges fixes' + (e.every > 1 ? ' (tous les ' + e.every + ' mois)' : ' (chaque mois)') + '. Corrige le montant et le jour si besoin.',
@@ -6845,6 +6884,7 @@ function catAdd(id) {
       const t = { tmplId: uid(), name: e.name, amount: Math.round(a * 100) / 100, date: String(d), cat: catCatOk(e.cat), isDivided: false };
       if (e.site) t.site = e.site;
       if (e.every > 1) { t.every = e.every; t.anchor = nowK(); }
+      $('subs-dlg')?.close();
       mutate(() => tplAdd('expenses', t, d < today() ? shiftK(nowK(), 1) : nowK()), '« ' + e.name + ' » ajouté aux charges fixes');
     } });
 }
@@ -7100,7 +7140,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.view) { if (b.dataset.pt) UI.pt = b.dataset.pt; return go(b.dataset.view); }
   const a = b.dataset.a, k = ck(), m = month(k), t = b.dataset.t, id = b.dataset.id;
   switch (a) {
-    case 'rule-add': case 'rule-del': case 'rule-apply': case 'sub-add': case 'sub-ign': case 'cat-add': case 'help-open': return void nvAction(a, b);
+    case 'rule-add': case 'rule-del': case 'rule-apply': case 'sub-add': case 'sub-ign': case 'cat-add': case 'help-open': case 'subs-open': return void nvAction(a, b);
     case 'discret': return setDiscreet(!document.body.classList.contains('discret'));
     case 'cat-edit': return categoryDialog(+b.dataset.i);
     case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);

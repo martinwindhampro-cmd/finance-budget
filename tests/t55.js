@@ -30,10 +30,13 @@ run(async () => {
   ok('Déjà en charge fixe : pas proposé', !L.some(x => /Musique/.test(x[0])), subs);
   ok('Classé du plus cher par an', JSON.parse(ev('JSON.stringify(detectSubs().map(s => s.yearly))')).every((v, i, a) => !i || a[i - 1] >= v));
   ev("go('parametres'); UI.pt = 'fixes'; render()"); await wait(300);
-  ok('La carte s\'affiche en tête de « Charges fixes »', !!D().querySelector('#detsubs') && /Netflix/.test(D().querySelector('#detsubs').textContent));
+  ok('« Charges fixes » : plus de carte d\'abonnements avant le tableau, un bouton « + Abonnement » avec le nombre', !D().querySelector('#v-parametres #detsubs') && !D().querySelector('#v-parametres #catpick') && /\+ Abonnement \d/.test((D().querySelector('#subs-btn') || {}).textContent || ''));
+  D().querySelector('#subs-btn').dispatchEvent(new A.window.MouseEvent('click', { bubbles: true })); await wait(100);
+  ok('Le bouton ouvre la fenêtre avec les abonnements détectés', !!D().querySelector('#subs-dlg[open] #detsubs') && /Netflix/.test(D().querySelector('#subs-dlg #detsubs').textContent));
   const nbT = ev('S.templates.expenses.length');
   D().querySelector('[data-a=sub-add][data-id="netflix"]').dispatchEvent(new A.window.MouseEvent('click', { bubbles: true })); await wait(300);
   ok('Ajouter → une charge fixe de plus', ev('S.templates.expenses.length') === nbT + 1);
+  ok('La fenêtre se ferme après l\'ajout (le message « Annuler » est accessible)', !D().querySelector('#subs-dlg[open]'));
   ok('Charge fixe correcte (nom, montant, jour, catégorie)', ev("S.templates.expenses.some(t => t.name === 'Netflix' && t.amount === 13.49 && t.date === '8')"));
   ok('Déjà noté ce mois-ci : commence le mois suivant (pas de doublon)', ev("month().expenses.filter(e => e.name === 'Netflix').length") === 1);
   ok('N\'est plus proposé ensuite', !JSON.parse(ev('JSON.stringify(detectSubs().map(s => s.name))')).includes('Netflix'));
@@ -95,7 +98,7 @@ run(async () => {
   const hv = D().querySelector('#health');
   ok('L\'écran s\'affiche avec des points à regarder en premier', !!hv && /point.* à regarder/.test(hv.textContent) && hv.querySelector('.hrow.warn'));
   ok('Les boutons d\'action existent', hv.querySelectorAll('.hrow button[data-a],.hrow button[data-view]').length >= 2);
-  ok('Onglet « Santé · N » avec le nombre de points', [...D().querySelectorAll('[data-a=ptab]')].some(b => /Santé · \d+/.test(b.textContent)));
+  ok('Quatre onglets seulement, « Mes données · N » réunit santé et sauvegardes', D().querySelectorAll('.ptabs [data-a=ptab]').length === 4 && [...D().querySelectorAll('.ptabs [data-a=ptab]')].some(b => /Mes données · \d+/.test(b.textContent)) && /Données & sauvegardes/.test(D().getElementById('v-parametres').textContent));
   ok('Aucun montant ni nom envoyé ailleurs : texte local seulement', !/fetch|http/i.test(hv.innerHTML.replace(/data-[a-z-]+="[^"]*"/g, '')));
   end();
 });

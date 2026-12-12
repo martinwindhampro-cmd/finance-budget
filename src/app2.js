@@ -192,6 +192,7 @@ function render() {
   logoMap = null;
   keepFocus(() => {
     renderChrome();
+    subsRefresh();
     if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   VIEWS.concat(EXTRA_VIEWS).forEach(([v]) => $('v-' + v).hidden = v !== UI.view);
     ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
@@ -448,7 +449,6 @@ function vBudgets() {
   </section>
   ${debtsHTML()}
   ${loansHTML()}
-  ${nonMonthlyHTML()}
   ${subsHTML()}
   ${tripCardHTML(true)}`;
 }

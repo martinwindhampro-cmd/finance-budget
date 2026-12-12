@@ -47,6 +47,13 @@ function rulesCardHTML() {
 }
 
 /* ---------- Abonnements détectés ---------- */
+// Commerces où l'on revient souvent pour le même prix sans être abonné. Ne s'applique pas si l'achat est rangé dans une catégorie « de prélèvement » ou connu du catalogue.
+const SHOP_RE = /\b(boulangerie|patisserie|boucherie|poissonnerie|primeur|epicerie|marche|courses|supermarche|hypermarche|carrefour|leclerc|lidl|aldi|auchan|intermarche|monoprix|franprix|pharmacie|cinema|cine|restaurant|resto|cafe|bar|brasserie|pizza|pizzeria|kebab|sandwich|mcdo|mcdonald|burger|essence|carburant|gazole|diesel|peage|parking|tabac|presse|coiffeur|retrait)\b/;
+const BILL_CATS = ['Abonnement', 'Assurance', 'Banque', 'Logement', 'Énergie'];
+function everydayBuy(e) {
+  if (BILL_CATS.includes(e.cat) || (typeof catFind === 'function' && catFind(e.name))) return false;
+  return e.cat === 'Alimentation' || SHOP_RE.test(subKey(e.name));
+}
 const subKey = s => norm(s).replace(/[0-9]+/g, ' ').replace(/[^a-z ]+/g, ' ').replace(/\b(cb|carte|prlv|prelevement|vir|paiement|achat|sepa|facture|fact|ref)\b/g, ' ').replace(/\s+/g, ' ').trim();
 function detectSubs() {
   if (isSavAcc()) return [];
@@ -55,7 +62,7 @@ function detectSubs() {
     if (k < from || k > nk) return; const m = S.months[k]; if (isDraft(m)) return;
     m.expenses.forEach(e => {
       if (e.isFixed || e.tmplId || e.xfer || e.nc || e.debt || e.split || e.fx || !e.name || !(num(e.amount) > 0)) return;
-      const key = subKey(e.name); if (key.length < 3) return;
+      const key = subKey(e.name); if (key.length < 3 || everydayBuy(e)) return;
       const h = hist.get(key) || { key, ev: [] }; h.ev.push({ k, a: num(e.amount), d: parseInt(e.date) || 0, name: e.name, cat: e.cat }); hist.set(key, h);
     });
   });
@@ -114,6 +121,7 @@ function subAdd(key) {
   if (d.known && d.known.site) t.site = d.known.site;                   // abonnement connu : nom propre et logo du catalogue
   if (d.every > 1) { t.every = d.every; t.anchor = d.last; }
   const from = d.last >= nowK() ? shiftK(nowK(), 1) : nowK();           // déjà noté ce mois-ci : la charge fixe commence le mois suivant (pas de doublon)
+  $('subs-dlg')?.close();
   mutate(() => tplAdd('expenses', t, from), '« ' + d.name + ' » ajouté aux charges fixes');
 }
 function subIgnore(key) { mutate(() => { S.subIgn = (S.subIgn || []).concat([key]); }, 'Ignoré : cet achat ne sera plus proposé'); }
@@ -182,16 +190,19 @@ function healthChecks() {
   let pend = 0; try { pend = payConfirmsForMe().length + xfUnknown().length; } catch (e) {}
   if (pend) C('pend', 'info', pend + ' demande' + (pend > 1 ? 's' : '') + ' à traiter', 'Quelqu’un attend ta réponse (remboursement ou virement).', { label: 'Ouvrir', attrs: 'data-view="messages"' });
   const ds = subList();
-  if (ds.length) C('subs', 'info', ds.length + ' abonnement' + (ds.length > 1 ? 's' : '') + ' non suivi' + (ds.length > 1 ? 's' : ''), 'Des achats reviennent chaque mois sans être dans tes charges fixes (≈ ' + eur0(sum(ds, x => x.yearly)) + ' par an).', { label: 'Voir', attrs: 'data-view="parametres" data-pt="fixes"' });
+  if (ds.length) C('subs', 'info', ds.length + ' abonnement' + (ds.length > 1 ? 's' : '') + ' non suivi' + (ds.length > 1 ? 's' : ''), 'Des achats ressemblent à des abonnements absents de tes charges fixes (≈ ' + eur0(sum(ds, x => x.yearly)) + ' par an).', { label: 'Voir', attrs: 'data-a="subs-open"' });
+  if (ds.length) L[L.length - 1].quiet = true;                                     // simple rappel : ne fait pas grimper la pastille
   return L;
 }
-const healthCount = () => { try { return healthChecks().filter(x => x.st !== 'ok').length; } catch (e) { return 0; } };
+const healthCount = () => { try { return healthChecks().filter(x => x.st !== 'ok' && !x.quiet).length; } catch (e) { return 0; } };
 function healthHTML() {
-  const L = healthChecks(), todo = L.filter(x => x.st !== 'ok'), ic = { ok: '✓', warn: '⚠', info: 'ℹ' };
+  const L = healthChecks(), todo = L.filter(x => x.st !== 'ok'), count = todo.filter(x => !x.quiet).length, ic = { ok: '✓', warn: '⚠', info: 'ℹ' };
+  const row = x => `<div class="hrow ${x.st}"><span class="hic" aria-hidden="true">${ic[x.st]}</span><span class="rt"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${x.act ? `<button class="btn sm" ${x.act.attrs}>${esc(x.act.label)}</button>` : ''}</div>`;
   return `<section class="card" id="health" style="display:flex;flex-direction:column;gap:4px"><h2>Santé des données</h2>
-    <p class="${todo.length ? 'note' : 'note'}" style="font-weight:700;color:var(${L.some(x => x.st === 'warn') ? '--warn' : todo.length ? '--ink2' : '--ok'})">${todo.length ? todo.length + ' point' + (todo.length > 1 ? 's' : '') + ' à regarder' : '✓ Tout est en ordre'}</p>
-    ${[...todo, ...L.filter(x => x.st === 'ok')].map(x => `<div class="hrow ${x.st}"><span class="hic" aria-hidden="true">${ic[x.st]}</span><span class="rt"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${x.act ? `<button class="btn sm" ${x.act.attrs}>${esc(x.act.label)}</button>` : ''}</div>`).join('')}
-    <div class="chips" style="margin-top:8px"><button class="btn sm" data-a="ptab" data-v="donnees">Voir les sauvegardes</button><button class="btn sm" data-a="diag">Copier le diagnostic</button></div>
+    <p class="note" style="font-weight:700;color:var(${L.some(x => x.st === 'warn') ? '--warn' : count ? '--ink2' : '--ok'})">${count ? count + ' point' + (count > 1 ? 's' : '') + ' à regarder' : '✓ Tout est en ordre'}</p>
+    ${todo.map(row).join('')}
+    <details><summary class="note" style="cursor:pointer;padding:6px 0">Voir ce qui va bien (${L.length - todo.length})</summary>${L.filter(x => x.st === 'ok').map(row).join('')}</details>
+    <div class="chips" style="margin-top:8px"><button class="btn sm" data-a="diag">Copier le diagnostic</button></div>
     <small class="note">Rien ici n’envoie tes données ailleurs : les vérifications sont faites sur ton appareil.</small>
   </section>`;
 }
@@ -205,6 +216,7 @@ function nvAction(a, b) {
     case 'sub-add': return subAdd(b.dataset.id);
     case 'sub-ign': return subIgnore(b.dataset.id);
     case 'cat-add': return catAdd(b.dataset.id);
+    case 'subs-open': return subsOpen();
     case 'help-open': return helpOpen();
   }
 }

@@ -18,11 +18,34 @@ function catalogStart() {                                  // appelé par mapSta
     const x = dataOf(d); if (!Array.isArray(x.items) || (x.v === CATA.v && CATA.n)) return;
     catSet(x.items, x);
     try { localStorage.setItem('catCache', JSON.stringify({ items: x.items, v: x.v })); } catch (e) {}
-    if (loaded && UI.view === 'parametres') render();
+    if (loaded && (UI.view === 'parametres' || $('subs-dlg')?.open)) render();
   }, () => {}));
 }
 const catCatOk = c => c && S.categories.includes(c) ? c : (S.categories.includes('Abonnement') ? 'Abonnement' : 'Autre');
 const everyTxt = n => n === 1 ? '/ mois' : n === 12 ? '/ an' : '/ ' + n + ' mois';
+
+/* ---------- Un seul endroit pour ajouter un abonnement : la fenêtre « + Abonnement » ---------- */
+function subsBtnHTML() {
+  if (isSavAcc()) return '';
+  const n = subList().length;
+  if (!n && !CATIDX.length) return '';
+  return `<button class="btn sm" data-a="subs-open" id="subs-btn">+ Abonnement${n ? ' <span class="uptag">' + n + '</span>' : ''}</button>`;
+}
+function subsDlg() {
+  let d = $('subs-dlg'); if (d) return d;
+  d = document.createElement('dialog'); d.id = 'subs-dlg'; d.setAttribute('aria-labelledby', 'subs-title'); document.body.append(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); });
+  return d;
+}
+function subsPaint() {
+  const d = subsDlg(), body = d.querySelector('.subsbody'), at = body ? body.scrollTop : 0;
+  const html = detSubsHTML() + catPickHTML(UI.catQ || '');
+  d.innerHTML = `<div class="dw"><div class="dh"><h2 id="subs-title">Abonnements</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+    <div class="subsbody">${html || '<p class="note">Rien à proposer : tout est déjà dans tes charges fixes.</p>'}</div></div>`;
+  d.querySelector('.subsbody').scrollTop = at;
+}
+function subsOpen() { UI.catQ = ''; subsPaint(); const d = subsDlg(); if (!d.open) d.showModal(); }
+function subsRefresh() { const d = $('subs-dlg'); if (d && d.open) subsPaint(); }
 
 /* ---------- Choisir un abonnement courant ---------- */
 function catAvailable() {                                   // le catalogue, sans ce qui est déjà dans les charges fixes
@@ -35,14 +58,14 @@ function catRowsHTML(q) {
   return L.slice(0, 40).map(e => `<div class="row" style="padding:6px 0;gap:10px">${ico({ name: e.name, site: e.site, cat: catCatOk(e.cat) }, 'expenses')}<span class="rt"><span class="rn">${esc(e.name)}</span><span class="rs">${e.price ? 'environ ' + eur(e.price) + ' ' + everyTxt(e.every) : 'prix variable'} · ${esc(catCatOk(e.cat))}</span></span><button class="btn sm" data-a="cat-add" data-id="${esc(e.id)}">Ajouter</button></div>`).join('')
     + (L.length > 40 ? `<p class="note">${L.length - 40} autres : précise ta recherche.</p>` : '');
 }
-function catPickHTML() {
+function catPickHTML(q) {
   if (isSavAcc() || !CATIDX.length) return '';
   return `<section class="card" id="catpick" style="display:flex;flex-direction:column;gap:8px"><h2>Abonnements courants</h2>
     <p class="note">Ajoute en deux touches un abonnement connu : le nom, le prix habituel, la catégorie et le logo sont déjà remplis, tu corriges le montant si besoin.</p>
-    <input class="in" id="cat-q" type="search" placeholder="Rechercher : Netflix, Spotify…" aria-label="Rechercher un abonnement" autocomplete="off">
-    <div id="cat-list">${catRowsHTML('')}</div></section>`;
+    <input class="in" id="cat-q" type="search" placeholder="Rechercher : Netflix, Spotify…" aria-label="Rechercher un abonnement" autocomplete="off" value="${esc(q || '')}">
+    <div id="cat-list">${catRowsHTML(q)}</div></section>`;
 }
-document.addEventListener('input', e => { if (e.target && e.target.id === 'cat-q') { const l = $('cat-list'); if (l) l.innerHTML = catRowsHTML(e.target.value); } });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'cat-q') { UI.catQ = e.target.value; const l = $('cat-list'); if (l) l.innerHTML = catRowsHTML(e.target.value); } });
 function catAdd(id) {
   const e = CATIDX.find(x => x.id === id); if (!e) return;
   formDialog({ title: 'Ajouter « ' + e.name + ' »', intro: 'Ajouté à tes charges fixes' + (e.every > 1 ? ' (tous les ' + e.every + ' mois)' : ' (chaque mois)') + '. Corrige le montant et le jour si besoin.',
@@ -53,6 +76,7 @@ function catAdd(id) {
       const t = { tmplId: uid(), name: e.name, amount: Math.round(a * 100) / 100, date: String(d), cat: catCatOk(e.cat), isDivided: false };
       if (e.site) t.site = e.site;
       if (e.every > 1) { t.every = e.every; t.anchor = nowK(); }
+      $('subs-dlg')?.close();
       mutate(() => tplAdd('expenses', t, d < today() ? shiftK(nowK(), 1) : nowK()), '« ' + e.name + ' » ajouté aux charges fixes');
     } });
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-8H+/GskELx3DS3mPGzFQNbM7ote7gBeb8LVG/XAuhx8=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-Jj25wDQPqLliHAXYW/r3u+MTKkeniqnhlzM0yp/ijUs=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -157,7 +157,7 @@ const auth = firebase.auth();
 auth.languageCode = 'fr';
 const db = firebase.firestore();
 
-const ADMIN_VERSION = '10 déc. · v48', HIST_KEEP = 20, PAGE = 100;
+const ADMIN_VERSION = '12 déc. · v49', HIST_KEEP = 20, PAGE = 100;
 const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

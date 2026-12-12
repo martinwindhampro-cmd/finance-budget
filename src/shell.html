@@ -306,6 +306,8 @@ tr.go:hover td{background:var(--hov)}
 /* Dialogues */
 dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35);margin:auto}
 dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
+#subs-dlg .subsbody{display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow:auto}
+#subs-dlg .subsbody .card{box-shadow:none;border:1px solid var(--line);margin:0;flex:none}
 .dw{padding:22px 24px;display:flex;flex-direction:column;gap:14px}
 .dh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dh h2{font-size:calc(17*var(--u));font-weight:800}

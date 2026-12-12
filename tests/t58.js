@@ -59,8 +59,8 @@ run(async () => {
   ok('Prix habituel affiché', /environ [^<]*11,99/.test(rows) && /prix variable/.test(rows));
   ok('Recherche « disn » : Disney+ seulement', /Disney/.test(ev('catRowsHTML("disn")')) && !/Spotify/.test(ev('catRowsHTML("disn")')));
   ok('Catégorie inconnue de l’utilisateur : « Abonnement » à la place', /OVH[\s\S]*?Abonnement/.test(rows));
-  ev('UI.view = "parametres"; UI.pt = "fixes"; render()'); await wait(100);
-  ok('Affichée dans Paramètres › Charges fixes', !!$q(A, '#catpick') && !!$q(A, '#cat-q'));
+  ev('UI.view = "parametres"; UI.pt = "fixes"; render(); subsOpen()'); await wait(100);
+  ok('Affichée dans la fenêtre « + Abonnement » des charges fixes', !!$q(A, '#subs-btn') && !!$q(A, '#subs-dlg #catpick') && !!$q(A, '#subs-dlg #cat-q'));
   const q = $q(A, '#cat-q'); q.value = 'disn'; q.dispatchEvent(new A.Event('input', { bubbles: true })); await wait(50);
   ok('La recherche filtre la liste en direct', /Disney/.test($q(A, '#cat-list').textContent) && !/Spotify/.test($q(A, '#cat-list').textContent));
   q.value = ''; q.dispatchEvent(new A.Event('input', { bubbles: true })); await wait(50);
