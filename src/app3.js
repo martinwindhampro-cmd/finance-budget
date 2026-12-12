@@ -252,6 +252,7 @@ function vParametres() {
       <button class="btn" data-a="logout">${svg('out', 18)} Se déconnecter</button>
       <button class="btn danger" data-a="delacc">Supprimer mon profil</button>
     </section>
+    ${featCardHTML()}
     ${pushCardHTML()}
     ${installHTML()}
     ${diagHTML()}
@@ -344,7 +345,7 @@ function paintPanel() {
     <label class="amt"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>${P.cur && P.cur !== 'EUR' ? esc(P.cur) : '€'}</span></label>
     ${quickHTML()}
     ${fxSelectHTML()}
-    ${ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : ''}
+    ${ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer && (featOn('partage') || d.split) ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : ''}
     ${ex && !d.xfer ? compPanelHTML() : ''}
     <label class="fl">Libellé<input class="in" id="pn-n" list="pn-dl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses' : 'ex. Salaire'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     ${ex ? `<div class="fl">Catégorie<div class="chips">${(d.xfer ? ['Virement', ...S.categories.filter(c => c !== 'Virement')] : S.categories).map(c => `<button class="chip cat${c === d.cat ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
@@ -360,7 +361,7 @@ function paintPanel() {
     </div>
     ${fixed ? `<div class="fixinfo"><b>Élément récurrent (${freqLabel(S.templates[P.type].find(t => t.tmplId === d.tmplId)?.every).toLowerCase()})</b>
         <label class="chk" style="min-height:0;color:inherit"><input type="checkbox" data-p="future" ${P.future ? 'checked' : ''}>Appliquer aussi aux mois suivants</label>
-        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">👥 Partager cette charge fixe avec une personne${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
+        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) && (featOn('partage') || shfixOf(active, d.tmplId).length) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">👥 Partager cette charge fixe avec une personne${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
       : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>${P.repeat && ex ? `<label class="fl">Fréquence<select class="in" id="pn-every" data-pevery="1">${freqOptions(P.every)}</select></label>` : ''}`}
   </div>
   <div class="pfoot">

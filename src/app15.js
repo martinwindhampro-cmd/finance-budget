@@ -177,6 +177,7 @@ function cmInfo() {
 // Le bloc complet n'est montré qu'aux personnes concernées (une connexion, un compte partagé, un choix déjà fait) ; sinon un simple lien le déplie
 const cmRelevant = () => P.cmOpen || (P.cm && P.cm !== 'none') || P.cmDefOn || linkedPeople().length > 0 || isShared() || Object.keys(S.cmDef || {}).length > 0;
 function compPanelHTML() {
+  if (!featOn('partage') && (!P.cm || P.cm === 'none')) return '<div id="cmbox"></div>';
   if (!cmRelevant()) return '<div id="cmbox"><button class="lnk" data-p="cmopen">↔ Dépense partagée avec quelqu’un ?</button></div>';
   const d = P.d, M = P.cm || 'none', C = compCands(), W = cmWhoOpts();
   if (M === 'new' && !d.cmWho) d.cmWho = W[0][0];
@@ -254,7 +255,7 @@ function compMigrate(p) {
 /* ---------- 1 & 2. Choix habituel par catégorie (retenu au dernier enregistrement, pré-sélectionné ensuite) ---------- */
 // S.cmDef[cat] = { mode, comp?, who?, name? } : rangé dans le compte (suit sur tous tes appareils)
 function cmApplyDef() {
-  if (!P || !P.isNew || P.cmT || P.type !== 'expenses' || isSavAcc()) return false;
+  if (!P || !P.isNew || P.cmT || P.type !== 'expenses' || isSavAcc() || !featOn('partage')) return false;
   const df = (S.cmDef || {})[P.d.cat]; P.cmDefOn = false;
   if (!df) { if (P.cm !== 'none') { P.cm = 'none'; P.comp = null; return true; } return false; }
   P.cm = df.mode; P.cmDefOn = true;

@@ -349,6 +349,16 @@ test('✔ l’administrateur lit et supprime les propositions', async () => {
   await yes(as('boss').collection('suggestions').orderBy('n', 'desc').limit(50).get()); await yes(as('boss').doc('suggestions/boulangerie_paul').delete());
 });
 
+const START = (extra = {}) => Object.assign({ cats: ['Logement', 'Alimentation'], budgets: [{ cat: 'Alimentation', amount: 300 }], off: ['voyages'], on: true, v: 1, at: 1, by: 'uR' }, extra);
+test('✔ l’administrateur écrit le modèle de départ, un utilisateur le lit', async () => { await withAdmin(); await yes(as('boss').doc('config/starter').set(START())); await yes(as('bruno').doc('config/starter').get()); });
+test('⛔ un utilisateur ordinaire écrit le modèle de départ', async () => { await withAdmin(); await no(as('bruno').doc('config/starter').set(START({ by: 'uB' }))); });
+test('⛔ modèle de départ : champ en trop, au nom d’un autre, trop de catégories ou de budgets', async () => {
+  await withAdmin(); await no(as('boss').doc('config/starter').set(START({ x: 1 }))); await no(as('boss').doc('config/starter').set(START({ by: 'uA' })));
+  await no(as('boss').doc('config/starter').set(START({ cats: Array.from({ length: 31 }, (_, i) => 'c' + i) })));
+  await no(as('boss').doc('config/starter').set(START({ budgets: Array.from({ length: 21 }, (_, i) => ({ cat: 'c' + i, amount: 1 })) })));
+});
+test('⛔ modèle de départ : type faux ou suppression', async () => { await withAdmin(); await no(as('boss').doc('config/starter').set(START({ on: 'oui' }))); await put('config', 'starter', START()); await no(as('boss').doc('config/starter').delete()); });
+
 (async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-securite', firestore: { rules: fs.readFileSync(RULES, 'utf8') } });
   let bad = 0;

@@ -394,10 +394,12 @@ let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
 let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null;
-function loadU(d) { if (userSaveTimer) return; U = { savAcc: (d && d.savAcc) || [], savings: (d && d.savings) || null, savIncl: (d && d.savIncl) || {}, contacts: (d && d.contacts) || [], recvAcc: (d && d.recvAcc) || null, recvHide: (d && d.recvHide) || [], xfHide: (d && d.xfHide) || [], xfAcc: (d && d.xfAcc) || {}, goals: (d && d.goals) || [] }; publishDir(); }
+function loadU(d) { if (userSaveTimer) return; const off0 = U.off || []; U = { savAcc: (d && d.savAcc) || [], savings: (d && d.savings) || null, savIncl: (d && d.savIncl) || {}, contacts: (d && d.contacts) || [], recvAcc: (d && d.recvAcc) || null, recvHide: (d && d.recvHide) || [], xfHide: (d && d.xfHide) || [], xfAcc: (d && d.xfAcc) || {}, goals: (d && d.goals) || [], off: Array.isArray(d && d.off) ? d.off : [] };
+  if (loaded && JSON.stringify(off0) !== JSON.stringify(U.off)) setTimeout(render, 0);                  // fonctions changées sur un autre appareil
+  publishDir(); }
 function saveUser() {
   if (!currentUser) return; clearTimeout(userSaveTimer);
-  userSaveTimer = setTimeout(() => { userSaveTimer = null; userDoc().set({ savAcc: U.savAcc, savings: U.savings, savIncl: U.savIncl, contacts: U.contacts || [], recvAcc: U.recvAcc || null, recvHide: U.recvHide || [], xfHide: (U.xfHide || []).slice(-300), xfAcc: U.xfAcc || {}, goals: U.goals || [] }, { merge: true }).catch(e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')')); }, 600);
+  userSaveTimer = setTimeout(() => { userSaveTimer = null; userDoc().set({ savAcc: U.savAcc, savings: U.savings, savIncl: U.savIncl, contacts: U.contacts || [], recvAcc: U.recvAcc || null, recvHide: U.recvHide || [], xfHide: (U.xfHide || []).slice(-300), xfAcc: U.xfAcc || {}, goals: U.goals || [], off: U.off || [] }, { merge: true }).catch(e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')')); }, 600);
 }
 const isSavAcc = (id = active) => ACC[id]?.kind === 'epargne';
 // La session affichée est-elle toujours celle de l'utilisateur connecté ? (autre onglet connecté avec un autre compte)
@@ -667,10 +669,11 @@ async function migrateOrCreate() {
     if (await repairAccounts()) return;
     let legacy = null;
     try { const d = await legacyDoc().get({ source: 'server' }); if (d.exists) legacy = d.data().budgetData || null; } catch (e) {}
-    const o = legacy ? normalize(parseSafe(legacy)) : normalize(fresh());
+    const st = !legacy && !(ud.exists && ud.data().createdAt) ? await starterGet() : null;        // tout nouveau profil seulement
+    const o = legacy ? normalize(parseSafe(legacy)) : normalize(starterData(st));
     const id = db.collection('accounts').doc().id, now = Date.now(), me = currentUser.uid, batch = db.batch();
     batch.set(accDoc(id), { name: 'Compte principal', bank: '', color: '#4338CA', owner: me, members: [me], memberEmails: { [me]: currentUser.email }, meta: metaOf(o), createdAt: now, updatedAt: now, updatedBy: me });
-    batch.set(userDoc(), { email: currentUser.email, emailLower: myEmail(), accounts: FV.arrayUnion(id), migratedFromV1: !!legacy, createdAt: now }, { merge: true });
+    batch.set(userDoc(), { email: currentUser.email, emailLower: myEmail(), accounts: FV.arrayUnion(id), migratedFromV1: !!legacy, createdAt: now, ...(st && st.off.length ? { off: st.off } : {}) }, { merge: true });
     await batch.commit();
     const ks = Object.keys(o.months);                               // les mois après la création du compte (règles de sécurité)
     for (let i = 0; i < ks.length; i += 400) {

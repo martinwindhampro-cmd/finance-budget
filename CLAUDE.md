@@ -1,7 +1,10 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`12 déc. · v49`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`13 déc. · v50`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v50 — lot 2 « Mes fonctions » + modèle de départ** (`app24.js` nouveau, `mapcore.js` `FEATS/starterClean`, `app1.js` `U.off` + `migrateOrCreate`, `admin.js` onglet « Nouveaux utilisateurs » ; `firestore.rules` **à republier** ; tests `t61`, `t62`, 4 contrôles de règles) :
+> • **Masquer, jamais supprimer** : `U.off` ⊂ `voyages, credits, epargne, releve, partage` (profil de la personne, synchronisé). `featOn(k)` cache les entrées qui créent et les cartes vides ; ce qui est en cours reste (`featBusy` : voyage actif, crédit non soldé, remboursement ouvert), dépense déjà partagée et charge fixe déjà partagée comprises. Toute nouvelle entrée vers une de ces fonctions doit tester `featOn`.
+> • **Modèle de départ** : `config/starter {cats, budgets:[{cat, amount}], off, on, v, at, by}` (lecture : connecté ; écriture : administrateur). Lu **une seule fois**, dans `migrateOrCreate`, pour un tout nouveau profil (pas de `createdAt`, pas de données v1) ; `on:false` ou illisible = démarrage habituel. Les profils existants ne changent jamais.
 > **v49 — lot 1 « alléger »** (`app2.js`, `app3.js`, `app17.js`, `app19.js`, `app21.js`, `app23.js`, `shell.html` ; règles Firestore **inchangées** ; test `t60`, `t55`/`t58` adaptés) :
 > • **Abonnements, un seul endroit d'ajout** : plus de cartes en tête de « Charges fixes » ; bouton `#subs-btn` « + Abonnement N » (`subsBtnHTML`) → fenêtre `#subs-dlg` (`subsOpen/subsPaint`, repeinte par `render()` via `subsRefresh`, recherche gardée dans `UI.catQ`) qui réunit `detSubsHTML()` et `catPickHTML()`. Elle se ferme après un ajout (le message « Annuler » reste accessible), reste ouverte après « Ignorer ».
 > • **Budgets** : une seule carte `#recurrentes` ; les non mensuelles (`#nonmensuel`, `nonMonthlyHTML`) sont dedans, sans doublon, la somme à mettre de côté visible carte fermée.

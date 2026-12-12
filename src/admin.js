@@ -24,9 +24,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, SUGG = null, AN = null, me = null, unsub = null, unsub2 = null, unsub3 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, SUGG = null, ST = null, AN = null, me = null, unsub = null, unsub2 = null, unsub3 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['sug', 'Suggestions'], ['ann', 'Annonce'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['sug', 'Suggestions'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -56,7 +56,7 @@ function refusedHTML(u, why) {
 }
 auth.onAuthStateChanged(async user => {
   if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; }
-  me = user; AN = null; CT = { items: [], v: 0 }; SUGG = null; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  me = user; AN = null; CT = { items: [], v: 0 }; SUGG = null; ST = null; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -133,8 +133,9 @@ function upsert(items, list) {
 /* ---------- Affichage ---------- */
 function render() {
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${l}</button>`).join('');
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, sug: paneSug, ann: paneAnn, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'sug') { if (SUGG) sugBody(); else loadSug(); } if (tab === 'hist' && !HIST) loadHist();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, sug: paneSug, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); }
+  if (tab === 'sug') { if (SUGG) sugBody(); else loadSug(); } if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
   const I = T.items, on = I.filter(x => x.on), bytes = JSON.stringify(I).length, pct = Math.round(bytes / MAP_BYTES * 100);
@@ -392,12 +393,59 @@ function sugRule(id) {
 }
 function sugAbo(id) { const s = (SUGG || []).find(x => x.id === id); if (!s) return; aboDialog(null, { name: s.label, w: s.label.toLowerCase(), cat: s.cat || 'Abonnement', __sug: id }); }
 
+/* ---------- Modèle de départ des nouveaux utilisateurs (config/starter) ---------- */
+function paneDep() {
+  return `<div class="card"><h2>Modèle de départ</h2>
+    <p class="note">Ce qu’un <b>tout nouveau</b> profil reçoit à sa première connexion. Les personnes déjà inscrites ne changent pas, et chacun peut ensuite tout modifier chez lui.</p>
+    <div id="dp"><p class="note">Chargement…</p></div></div>`;
+}
+async function loadDep() {
+  try { const d = await db.collection('config').doc('starter').get(); ST = Object.assign(starterClean(d.exists ? d.data() : { cats: CATS0 }), { v: d.exists ? +d.data().v || 0 : 0 }); }
+  catch (e) { if ($('dp')) $('dp').innerHTML = `<p class="msg bad">Illisible (${esc(e.code || e.message)}).</p>`; return; }
+  depFill();
+}
+function depFill() {
+  if (!$('dp') || !ST) return;
+  $('dp').innerHTML = `<label class="fl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="d_on"${ST.on ? ' checked' : ''}> Appliquer ce modèle aux nouveaux profils</label>
+    <label class="fl">Catégories (une par ligne, 30 maximum)<textarea class="in" id="d_cats" rows="8" style="font-family:inherit">${esc((ST.cats.length ? ST.cats : CATS0).join('\n'))}</textarea></label>
+    <label class="fl">Budgets mensuels proposés (une ligne « Catégorie ; montant »)<textarea class="in" id="d_bud" rows="4" style="font-family:inherit" placeholder="Alimentation ; 300">${esc(ST.budgets.map(b => b.cat + ' ; ' + String(b.amount).replace('.', ',')).join('\n'))}</textarea></label>
+    <div class="fl" style="margin-top:10px">Fonctions allumées au départ${FEATS.map(([k, l, d]) => `<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:7px 0"><input type="checkbox" data-df="${k}"${ST.off.includes(k) ? '' : ' checked'} style="margin-top:3px;flex:none"><span><b>${esc(l)}</b><br><span class="note">${esc(d)}</span></span></label>`).join('')}</div>
+    <p class="msg bad" id="d_err" hidden></p><div class="bar"><button class="btn p" data-a="dep-save">Enregistrer le modèle</button></div>`;
+}
+async function depSave() {
+  if (busy || !me || !ST) return;
+  const err = t => { const m = $('d_err'); m.hidden = false; m.textContent = t; };
+  const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  const cats = lines('d_cats'), budgets = [];
+  if (cats.some(c => /[<>]/.test(c))) return err('Caractères < > non permis.');
+  if (cats.length > 30) return err('30 catégories maximum.');
+  if (!cats.length) return err('Écris au moins une catégorie.');
+  for (const l of lines('d_bud')) {
+    const [c, m] = l.split(';').map(s => (s || '').trim()), a = Number((m || '').replace(',', '.').replace(/\s|€/g, ''));
+    if (!cats.includes(c)) return err('Budget « ' + l + ' » : la catégorie « ' + c + ' » n’est pas dans la liste du dessus.');
+    if (!isFinite(a) || a <= 0 || a > 100000) return err('Budget « ' + l + ' » : montant invalide (ex. Alimentation ; 300).');
+    if (budgets.some(b => b.cat === c)) return err('Un seul budget par catégorie : « ' + c + ' ».');
+    budgets.push({ cat: c, amount: a });
+  }
+  if (budgets.length > 20) return err('20 budgets maximum.');
+  const off = [...document.querySelectorAll('[data-df]')].filter(x => !x.checked).map(x => x.dataset.df);
+  const doc = starterClean({ cats, budgets, off, on: $('d_on').checked }); busy = true;
+  try {
+    const res = Object.assign({}, doc, { v: ST.v + 1, at: Date.now(), by: me.uid });
+    await db.collection('config').doc('starter').set(res);
+    ST = Object.assign(doc, { v: res.v }); depFill();
+    toast(doc.on ? 'Modèle enregistré · appliqué aux prochains nouveaux profils' : 'Modèle enregistré (pas appliqué : la case est décochée)');
+  } catch (e) { toast(e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne sont pas republiées, ou tu n’es pas administrateur.' : 'Échec : ' + (e.code || e.message)); }
+  finally { busy = false; }
+}
+
 /* ---------- Clics et saisies ---------- */
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = b.dataset.id, x = T.items.find(i => i.id === id);
   switch (a) {
     case 'logout': return auth.signOut();
+    case 'dep-save': return depSave();
     case 'abo-add': return aboDialog(null);
     case 'abo-edit': return aboDialog(CT.items.find(i => i.id === id));
     case 'abo-toggle': return aboCommit(items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));

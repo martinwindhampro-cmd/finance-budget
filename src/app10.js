@@ -183,12 +183,12 @@ function debtsHTML(compact) {
   const GA = Object.keys(G).filter(g => !gOld(g)), GO = Object.keys(G).filter(gOld);
   const tsOld = e => e.d.arch?.at || e.d.doneAt || 0;
   const H = OLD.map(e => [tsOld(e), histRowHTML(e)]).concat(GO.map(g => [Math.max(...G[g].map(tsOld)), groupHistRowHTML(g, G[g])])).sort((a, b) => b[0] - a[0]);
-  if (compact && !IN.length && !OUT.length && !GA.length) return '';
+  if ((compact || !featOn('partage')) && !IN.length && !OUT.length && !GA.length) return '';
   const part = (L, role, gs = []) => { const LL = L.concat(...gs.map(g => G[g])), left = sum(LL, e => e.d.arch || invDeclined(e.d) ? 0 : debtInfo(e.d).left), tot = sum(LL, e => num(e.d.amount));
     return `<div class="dpart"><div class="dhead ${role}"><b>${role === 'in' ? 'À recevoir' : 'À rembourser'}</b><span class="num">${eur(left)}</span><span class="note">${tot > 0 ? Math.round((tot - left) / tot * 100) : 0} % remboursé</span></div>
       ${gs.map(g => groupRowHTML(g, G[g])).join('')}${L.map(e => debtRowHTML(e, role)).join('')}</div>`; };
   return `<section class="card" aria-label="Remboursements" style="display:flex;flex-direction:column;gap:6px">
-    <div class="ch"><h2>Remboursements ${compact ? '' : tip('remboursements', 'Remboursements', '<b>À recevoir</b> : de l\'argent que « ' + esc(accName()) + ' » a avancé et qu\'on lui rembourse.<br><b>À rembourser</b> : ce que ce compte doit rendre.<br>Avec une personne connectée, l\'avance est partagée : vous voyez tous les deux le reste à jour.', 'rt')}</h2>${compact ? '' : `<span class="chips"><button class="btn sm" data-a="split-new">👥 Partager</button><button class="btn sm" data-a="debt-new">${svg('plus', 16)} Avance</button></span>`}</div>
+    <div class="ch"><h2>Remboursements ${compact ? '' : tip('remboursements', 'Remboursements', '<b>À recevoir</b> : de l\'argent que « ' + esc(accName()) + ' » a avancé et qu\'on lui rembourse.<br><b>À rembourser</b> : ce que ce compte doit rendre.<br>Avec une personne connectée, l\'avance est partagée : vous voyez tous les deux le reste à jour.', 'rt')}</h2>${compact || !featOn('partage') ? '' : `<span class="chips"><button class="btn sm" data-a="split-new">👥 Partager</button><button class="btn sm" data-a="debt-new">${svg('plus', 16)} Avance</button></span>`}</div>
     ${compact ? '' : balHTML()}${IN.length || GA.length ? part(IN, 'in', GA) : ''}${OUT.length ? part(OUT, 'out') : ''}
     ${!IN.length && !OUT.length && !GA.length ? `<p class="empty">${H.length ? 'Plus rien en cours 👍' : 'Quelqu\'un a avancé de l\'argent (mariage, restaurant, covoiturage…) ? Ajoute-le. Tu as payé pour plusieurs ? « Partager » répartit la dépense et envoie une demande à chacun.'}</p>` : ''}
     ${!compact && H.length ? `<button class="lnk" data-a="debt-hist" style="align-self:flex-start;margin-top:4px">${UI.debtHist ? '▾' : '▸'} Historique (${H.length})</button>

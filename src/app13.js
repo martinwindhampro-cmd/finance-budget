@@ -95,6 +95,6 @@ function stmDownload(id) {
 // Rappel en début de mois : relevé du mois dernier pas encore pointé
 function stmAlerts() {
   const pk = kAdd(nowK(), -1), m = S.months[pk];
-  if (today() > 12 || !m || !(m.expenses.length || m.incomes.length) || m.rec?.done) return [];
+  if (!featOn('releve') || today() > 12 || !m || !(m.expenses.length || m.incomes.length) || m.rec?.done) return [];
   return [{ id: 'stm_' + pk, lvl: 'warn', text: `🏦 Dépose ton relevé de ${mlab(pk).split(' ')[0].toLowerCase()} pour pointer le mois`, go: 'releves' }];
 }

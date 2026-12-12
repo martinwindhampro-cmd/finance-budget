@@ -50,6 +50,9 @@ module.exports = function install(win, shared, user) {
     }
     if (p === 'config/catalog') return !!after && isAdmin(u) && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
       && Array.isArray(after.items) && after.items.length <= 1000 && Number.isInteger(after.v) && after.by === u.uid;
+    if (p === 'config/starter') return !!after && isAdmin(u) && Object.keys(after).every(k => ['cats', 'budgets', 'off', 'on', 'v', 'at', 'by'].includes(k))
+      && Array.isArray(after.cats) && after.cats.length <= 30 && Array.isArray(after.budgets) && after.budgets.length <= 20 && Array.isArray(after.off) && after.off.length <= 10
+      && typeof after.on === 'boolean' && Number.isInteger(after.v) && after.by === u.uid;
     if (p === 'config/announcement') return !!after && isAdmin(u) && Object.keys(after).every(k => ['text', 'kind', 'on', 'v', 'until', 'at', 'by'].includes(k))
       && typeof after.text === 'string' && after.text.length <= 300 && ['info', 'warn'].includes(after.kind) && typeof after.on === 'boolean' && Number.isInteger(after.v) && Number.isInteger(after.until) && after.by === u.uid;
     if (p.startsWith('config/')) return !!after && isAdmin(u) && p === 'config/mapping' && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))

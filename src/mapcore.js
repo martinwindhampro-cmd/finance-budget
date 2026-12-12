@@ -54,3 +54,18 @@ function catBuild(items) {
     .sort((a, b) => b.k.length - a.k.length);
 }
 const catMatch = (index, label) => mapMatches(index, label)[0] || null;
+
+/* ============================== « MES FONCTIONS » ET MODÈLE DE DÉPART (partagé appli / administrateur) ============================== */
+const FEATS = [['voyages', 'Voyages', 'Dépenses d’un voyage, seul ou à plusieurs'], ['credits', 'Crédits', 'Suivi des prêts et des mensualités'], ['epargne', 'Épargne', 'Onglet Épargne : simulateur, objectifs, placements'],
+  ['releve', 'Relevé bancaire', 'Déposer le relevé de ta banque pour vérifier'], ['partage', 'Partage à plusieurs', 'Dépenses communes, avances, « Partager »']];
+// Modèle de départ d'un nouveau profil : { cats, budgets:[{cat, amount}], off:[fonctions éteintes], on }
+function starterClean(x) {
+  const txt = v => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, 40) : '';
+  const cats = [...new Set((Array.isArray(x?.cats) ? x.cats : []).map(txt).filter(Boolean))].slice(0, 30), seen = new Set(), budgets = [];
+  (Array.isArray(x?.budgets) ? x.budgets : []).slice(0, 20).forEach(b => {
+    const cat = txt(b && b.cat), a = Number(b && b.amount);
+    if (cat && !seen.has(cat) && isFinite(a) && a > 0 && a <= 100000) { seen.add(cat); budgets.push({ cat, amount: Math.round(a * 100) / 100 }); }
+  });
+  const off = FEATS.map(f => f[0]).filter(k => Array.isArray(x?.off) && x.off.includes(k));
+  return { cats, budgets, off, on: x?.on === true };
+}

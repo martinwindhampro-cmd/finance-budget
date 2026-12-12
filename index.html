@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-tqjGMTvNYnLoSs77aC4bY75NuQ2kEa7vrLsQ6p0bv+c=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-x+eZImNdeK92lMj64AogUpzTl8T+RAFMKk96Cy9nVFg=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -1072,10 +1072,12 @@ let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
 let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null;
-function loadU(d) { if (userSaveTimer) return; U = { savAcc: (d && d.savAcc) || [], savings: (d && d.savings) || null, savIncl: (d && d.savIncl) || {}, contacts: (d && d.contacts) || [], recvAcc: (d && d.recvAcc) || null, recvHide: (d && d.recvHide) || [], xfHide: (d && d.xfHide) || [], xfAcc: (d && d.xfAcc) || {}, goals: (d && d.goals) || [] }; publishDir(); }
+function loadU(d) { if (userSaveTimer) return; const off0 = U.off || []; U = { savAcc: (d && d.savAcc) || [], savings: (d && d.savings) || null, savIncl: (d && d.savIncl) || {}, contacts: (d && d.contacts) || [], recvAcc: (d && d.recvAcc) || null, recvHide: (d && d.recvHide) || [], xfHide: (d && d.xfHide) || [], xfAcc: (d && d.xfAcc) || {}, goals: (d && d.goals) || [], off: Array.isArray(d && d.off) ? d.off : [] };
+  if (loaded && JSON.stringify(off0) !== JSON.stringify(U.off)) setTimeout(render, 0);                  // fonctions changées sur un autre appareil
+  publishDir(); }
 function saveUser() {
   if (!currentUser) return; clearTimeout(userSaveTimer);
-  userSaveTimer = setTimeout(() => { userSaveTimer = null; userDoc().set({ savAcc: U.savAcc, savings: U.savings, savIncl: U.savIncl, contacts: U.contacts || [], recvAcc: U.recvAcc || null, recvHide: U.recvHide || [], xfHide: (U.xfHide || []).slice(-300), xfAcc: U.xfAcc || {}, goals: U.goals || [] }, { merge: true }).catch(e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')')); }, 600);
+  userSaveTimer = setTimeout(() => { userSaveTimer = null; userDoc().set({ savAcc: U.savAcc, savings: U.savings, savIncl: U.savIncl, contacts: U.contacts || [], recvAcc: U.recvAcc || null, recvHide: U.recvHide || [], xfHide: (U.xfHide || []).slice(-300), xfAcc: U.xfAcc || {}, goals: U.goals || [], off: U.off || [] }, { merge: true }).catch(e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')')); }, 600);
 }
 const isSavAcc = (id = active) => ACC[id]?.kind === 'epargne';
 // La session affichée est-elle toujours celle de l'utilisateur connecté ? (autre onglet connecté avec un autre compte)
@@ -1345,10 +1347,11 @@ async function migrateOrCreate() {
     if (await repairAccounts()) return;
     let legacy = null;
     try { const d = await legacyDoc().get({ source: 'server' }); if (d.exists) legacy = d.data().budgetData || null; } catch (e) {}
-    const o = legacy ? normalize(parseSafe(legacy)) : normalize(fresh());
+    const st = !legacy && !(ud.exists && ud.data().createdAt) ? await starterGet() : null;        // tout nouveau profil seulement
+    const o = legacy ? normalize(parseSafe(legacy)) : normalize(starterData(st));
     const id = db.collection('accounts').doc().id, now = Date.now(), me = currentUser.uid, batch = db.batch();
     batch.set(accDoc(id), { name: 'Compte principal', bank: '', color: '#4338CA', owner: me, members: [me], memberEmails: { [me]: currentUser.email }, meta: metaOf(o), createdAt: now, updatedAt: now, updatedBy: me });
-    batch.set(userDoc(), { email: currentUser.email, emailLower: myEmail(), accounts: FV.arrayUnion(id), migratedFromV1: !!legacy, createdAt: now }, { merge: true });
+    batch.set(userDoc(), { email: currentUser.email, emailLower: myEmail(), accounts: FV.arrayUnion(id), migratedFromV1: !!legacy, createdAt: now, ...(st && st.off.length ? { off: st.off } : {}) }, { merge: true });
     await batch.commit();
     const ks = Object.keys(o.months);                               // les mois après la création du compte (règles de sécurité)
     for (let i = 0; i < ks.length; i += 400) {
@@ -1885,6 +1888,7 @@ function render() {
     renderChrome();
     subsRefresh();
     if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
+    if (UI.view === 'epargne' && !featOn('epargne')) UI.view = 'accueil';
   VIEWS.concat(EXTRA_VIEWS).forEach(([v]) => $('v-' + v).hidden = v !== UI.view);
     ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
   });
@@ -1893,7 +1897,7 @@ function renderChrome() {
   verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
-  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
+  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
   const mv = MONTH_VIEWS.includes(UI.view), k = ck(), mn = MN[cur.getMonth()];
   $$('[data-a=prev],[data-a=next]').forEach(b => b.hidden = !mv);
   $$('[data-a=prev]')[0].innerHTML = svg('left', 18, 2.2); $$('[data-a=next]')[0].innerHTML = svg('right', 18, 2.2);
@@ -2398,6 +2402,7 @@ function vParametres() {
       <button class="btn" data-a="logout">${svg('out', 18)} Se déconnecter</button>
       <button class="btn danger" data-a="delacc">Supprimer mon profil</button>
     </section>
+    ${featCardHTML()}
     ${pushCardHTML()}
     ${installHTML()}
     ${diagHTML()}
@@ -2490,7 +2495,7 @@ function paintPanel() {
     <label class="amt"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>${P.cur && P.cur !== 'EUR' ? esc(P.cur) : '€'}</span></label>
     ${quickHTML()}
     ${fxSelectHTML()}
-    ${ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : ''}
+    ${ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer && (featOn('partage') || d.split) ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : ''}
     ${ex && !d.xfer ? compPanelHTML() : ''}
     <label class="fl">Libellé<input class="in" id="pn-n" list="pn-dl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses' : 'ex. Salaire'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     ${ex ? `<div class="fl">Catégorie<div class="chips">${(d.xfer ? ['Virement', ...S.categories.filter(c => c !== 'Virement')] : S.categories).map(c => `<button class="chip cat${c === d.cat ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
@@ -2506,7 +2511,7 @@ function paintPanel() {
     </div>
     ${fixed ? `<div class="fixinfo"><b>Élément récurrent (${freqLabel(S.templates[P.type].find(t => t.tmplId === d.tmplId)?.every).toLowerCase()})</b>
         <label class="chk" style="min-height:0;color:inherit"><input type="checkbox" data-p="future" ${P.future ? 'checked' : ''}>Appliquer aussi aux mois suivants</label>
-        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">👥 Partager cette charge fixe avec une personne${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
+        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) && (featOn('partage') || shfixOf(active, d.tmplId).length) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">👥 Partager cette charge fixe avec une personne${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
       : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>${P.repeat && ex ? `<label class="fl">Fréquence<select class="in" id="pn-every" data-pevery="1">${freqOptions(P.every)}</select></label>` : ''}`}
   </div>
   <div class="pfoot">
@@ -3297,7 +3302,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '12 déc. · v49';
+const APP_VERSION = '13 déc. · v50';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -3629,8 +3634,9 @@ function loanTplSync(l, k = nowK()) {
 function loansHTML() {
   if (isSavAcc()) return '';
   const L = loans(), cs = L.map(l => [l, loanCalc(l)]), active = cs.filter(([, c]) => c.left > 0);
+  if (!featOn('credits') && !active.length) return '';
   return `<section class="card" aria-label="Mes crédits" style="display:flex;flex-direction:column;gap:2px">
-    <div class="ch"><h2>Mes crédits ${tip('crédits', 'Mes crédits', 'Les prêts remboursés depuis « ' + esc(accName()) + ' ». La mensualité (avec assurance) peut être ajoutée automatiquement aux charges fixes, jusqu\'à la dernière échéance. Calcul pour un prêt classique à taux fixe : vérifie avec ton tableau d\'amortissement.', 'rt')}</h2><button class="btn sm" data-a="loan-new">${svg('plus', 16)} Crédit</button></div>
+    <div class="ch"><h2>Mes crédits ${tip('crédits', 'Mes crédits', 'Les prêts remboursés depuis « ' + esc(accName()) + ' ». La mensualité (avec assurance) peut être ajoutée automatiquement aux charges fixes, jusqu\'à la dernière échéance. Calcul pour un prêt classique à taux fixe : vérifie avec ton tableau d\'amortissement.', 'rt')}</h2>${featOn('credits') ? `<button class="btn sm" data-a="loan-new">${svg('plus', 16)} Crédit</button>` : ''}</div>
     ${active.length ? `<div class="tiles ltot" style="margin:4px 0 10px"><div class="kp" style="box-shadow:none;background:var(--soft)"><span>Reste à rembourser</span><b class="num">${eur(sum(active, ([, c]) => c.left))}</b></div><div class="kp" style="box-shadow:none;background:var(--soft)"><span>Mensualités</span><b class="num">${eur(sum(active, ([, c]) => c.total))}</b><small>par mois, assurance comprise</small></div></div>` : ''}
     ${cs.map(([l, c]) => { const [kl, ic] = LOAN_KINDS[l.kind] || LOAN_KINDS.autre, done = c.left <= 0, notYet = nowK() < l.start;
       return `<div class="row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px"><button class="rowb" data-a="loan-open" data-id="${l.id}">${l.site ? ico({ cat: 'Banque', site: l.site }, 'expenses') : `<span class="ico" style="--c:#6366F1">${svg(ic)}</span>`}<span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${esc(kl)}${l.bank ? ' · ' + esc(l.bank) : ''} · ${String(num(l.rate)).replace('.', ',')} % · ${done ? 'remboursé ✓' : notYet ? 'commence ' + mlab(l.start).toLowerCase() : 'fin ' + mlab(c.end).toLowerCase()}</span></span>
@@ -3872,12 +3878,12 @@ function debtsHTML(compact) {
   const GA = Object.keys(G).filter(g => !gOld(g)), GO = Object.keys(G).filter(gOld);
   const tsOld = e => e.d.arch?.at || e.d.doneAt || 0;
   const H = OLD.map(e => [tsOld(e), histRowHTML(e)]).concat(GO.map(g => [Math.max(...G[g].map(tsOld)), groupHistRowHTML(g, G[g])])).sort((a, b) => b[0] - a[0]);
-  if (compact && !IN.length && !OUT.length && !GA.length) return '';
+  if ((compact || !featOn('partage')) && !IN.length && !OUT.length && !GA.length) return '';
   const part = (L, role, gs = []) => { const LL = L.concat(...gs.map(g => G[g])), left = sum(LL, e => e.d.arch || invDeclined(e.d) ? 0 : debtInfo(e.d).left), tot = sum(LL, e => num(e.d.amount));
     return `<div class="dpart"><div class="dhead ${role}"><b>${role === 'in' ? 'À recevoir' : 'À rembourser'}</b><span class="num">${eur(left)}</span><span class="note">${tot > 0 ? Math.round((tot - left) / tot * 100) : 0} % remboursé</span></div>
       ${gs.map(g => groupRowHTML(g, G[g])).join('')}${L.map(e => debtRowHTML(e, role)).join('')}</div>`; };
   return `<section class="card" aria-label="Remboursements" style="display:flex;flex-direction:column;gap:6px">
-    <div class="ch"><h2>Remboursements ${compact ? '' : tip('remboursements', 'Remboursements', '<b>À recevoir</b> : de l\'argent que « ' + esc(accName()) + ' » a avancé et qu\'on lui rembourse.<br><b>À rembourser</b> : ce que ce compte doit rendre.<br>Avec une personne connectée, l\'avance est partagée : vous voyez tous les deux le reste à jour.', 'rt')}</h2>${compact ? '' : `<span class="chips"><button class="btn sm" data-a="split-new">👥 Partager</button><button class="btn sm" data-a="debt-new">${svg('plus', 16)} Avance</button></span>`}</div>
+    <div class="ch"><h2>Remboursements ${compact ? '' : tip('remboursements', 'Remboursements', '<b>À recevoir</b> : de l\'argent que « ' + esc(accName()) + ' » a avancé et qu\'on lui rembourse.<br><b>À rembourser</b> : ce que ce compte doit rendre.<br>Avec une personne connectée, l\'avance est partagée : vous voyez tous les deux le reste à jour.', 'rt')}</h2>${compact || !featOn('partage') ? '' : `<span class="chips"><button class="btn sm" data-a="split-new">👥 Partager</button><button class="btn sm" data-a="debt-new">${svg('plus', 16)} Avance</button></span>`}</div>
     ${compact ? '' : balHTML()}${IN.length || GA.length ? part(IN, 'in', GA) : ''}${OUT.length ? part(OUT, 'out') : ''}
     ${!IN.length && !OUT.length && !GA.length ? `<p class="empty">${H.length ? 'Plus rien en cours 👍' : 'Quelqu\'un a avancé de l\'argent (mariage, restaurant, covoiturage…) ? Ajoute-le. Tu as payé pour plusieurs ? « Partager » répartit la dépense et envoie une demande à chacun.'}</p>` : ''}
     ${!compact && H.length ? `<button class="lnk" data-a="debt-hist" style="align-self:flex-start;margin-top:4px">${UI.debtHist ? '▾' : '▸'} Historique (${H.length})</button>
@@ -5010,6 +5016,7 @@ function bkShow(s) {
 }
 // Petit rappel dans Mouvements
 function bkNoteHTML() {
+  if (!featOn('releve')) return '';
   const r = month(ck()).rec;
   return `<button class="btn bkbtn" data-a="bank-check">🏦 Relevés & pointage${r?.at ? `<small>${r.done || (r.gap === 0 && !r.todo) ? '✓ pointé le ' + fmtD(r.at) + (r.gap ? ' · écart ' + eur(c2e(r.gap)) + ' validé' : '') : (r.todo || '?') + ' point(s) à vérifier · ' + fmtD(r.at)}</small>` : '<small>Excel, CSV, OFX ou QIF de ta banque</small>'}</button>`;
 }
@@ -5111,7 +5118,7 @@ function stmDownload(id) {
 // Rappel en début de mois : relevé du mois dernier pas encore pointé
 function stmAlerts() {
   const pk = kAdd(nowK(), -1), m = S.months[pk];
-  if (today() > 12 || !m || !(m.expenses.length || m.incomes.length) || m.rec?.done) return [];
+  if (!featOn('releve') || today() > 12 || !m || !(m.expenses.length || m.incomes.length) || m.rec?.done) return [];
   return [{ id: 'stm_' + pk, lvl: 'warn', text: `🏦 Dépose ton relevé de ${mlab(pk).split(' ')[0].toLowerCase()} pour pointer le mois`, go: 'releves' }];
 }
 
@@ -5391,6 +5398,7 @@ function cmInfo() {
 // Le bloc complet n'est montré qu'aux personnes concernées (une connexion, un compte partagé, un choix déjà fait) ; sinon un simple lien le déplie
 const cmRelevant = () => P.cmOpen || (P.cm && P.cm !== 'none') || P.cmDefOn || linkedPeople().length > 0 || isShared() || Object.keys(S.cmDef || {}).length > 0;
 function compPanelHTML() {
+  if (!featOn('partage') && (!P.cm || P.cm === 'none')) return '<div id="cmbox"></div>';
   if (!cmRelevant()) return '<div id="cmbox"><button class="lnk" data-p="cmopen">↔ Dépense partagée avec quelqu’un ?</button></div>';
   const d = P.d, M = P.cm || 'none', C = compCands(), W = cmWhoOpts();
   if (M === 'new' && !d.cmWho) d.cmWho = W[0][0];
@@ -5468,7 +5476,7 @@ function compMigrate(p) {
 /* ---------- 1 & 2. Choix habituel par catégorie (retenu au dernier enregistrement, pré-sélectionné ensuite) ---------- */
 // S.cmDef[cat] = { mode, comp?, who?, name? } : rangé dans le compte (suit sur tous tes appareils)
 function cmApplyDef() {
-  if (!P || !P.isNew || P.cmT || P.type !== 'expenses' || isSavAcc()) return false;
+  if (!P || !P.isNew || P.cmT || P.type !== 'expenses' || isSavAcc() || !featOn('partage')) return false;
   const df = (S.cmDef || {})[P.d.cat]; P.cmDefOn = false;
   if (!df) { if (P.cm !== 'none') { P.cm = 'none'; P.comp = null; return true; } return false; }
   P.cm = df.mode; P.cmDefOn = true;
@@ -6175,6 +6183,7 @@ function vVoyages() {
 }
 function tripCardHTML(always) {
   if (isSavAcc() || SIMPLE()) return '';
+  if (always && !featOn('voyages') && !tripActive()) return '';
   if (!always) {       // accueil : seulement pendant un voyage en cours
     const t = tripActive(); if (!t) return '';
     const b = tripBalances(t), part = b.share[t.self] || 0;
@@ -6182,7 +6191,7 @@ function tripCardHTML(always) {
   }
   // Budgets : la branche « Voyages » (chaque voyage s'ouvre pour suivre ce qui y est rattaché)
   const L = trips().slice().sort((a, b) => a.from < b.from ? 1 : -1);
-  return `<section class="card" id="voyages-branche" style="display:flex;flex-direction:column;gap:6px"><div class="ch" style="margin:0"><h2>✈️ Voyages</h2><button class="btn sm" data-a="trip-new">${svg('plus', 16)} Nouveau</button></div>
+  return `<section class="card" id="voyages-branche" style="display:flex;flex-direction:column;gap:6px"><div class="ch" style="margin:0"><h2>✈️ Voyages</h2>${featOn('voyages') ? `<button class="btn sm" data-a="trip-new">${svg('plus', 16)} Nouveau</button>` : ''}</div>
     ${L.map(x => { const b = tripBalances(x), n = tripMine(x).length + (x.ext || []).length; return `<button class="row rowb grow-row" data-a="trip-open" data-id="${esc(x.id)}"><span class="ico" style="--c:#0EA5E9">✈️</span><span class="rt"><span class="rn">${esc(x.name)}</span><span class="rs">${dmyShort(x.from)} – ${dmyShort(x.to)} · ${n} opération${n > 1 ? 's' : ''}</span></span><b class="num">${eur(b.spent)}</b></button>`; }).join('') || '<p class="note" style="margin:4px 0">Crée un voyage, puis rattache-y les opérations qui comptent pour suivre son coût (et qui doit quoi entre amis).</p>'}</section>`;
 }
 
@@ -6636,7 +6645,7 @@ function healthChecks() {
   else C('bal', 'ok', 'Solde vérifié', 'Recopié depuis ta banque en ' + mlab(setK).toLowerCase() + '.');
   // 6. Relevé du mois précédent
   const pk = shiftK(nk, -1), pm = S.months[pk];
-  if (pm && !isDraft(pm) && pm.expenses.length >= 3 && !isSavAcc()) {
+  if (featOn('releve') && pm && !isDraft(pm) && pm.expenses.length >= 3 && !isSavAcc()) {
     const r = pm.rec || {};
     if (!r.at) C('stm', 'info', 'Relevé de ' + mlab(pk).toLowerCase() + ' pas pointé', 'Dépose le relevé de ta banque pour vérifier que rien ne manque.', { label: 'Pointer', attrs: 'data-view="releves"' });
     else if (!r.done && (r.todo || r.gap)) C('stm', 'warn', 'Relevé de ' + mlab(pk).toLowerCase() + ' : à finir', (r.todo ? r.todo + ' point(s) à vérifier' : '') + (r.todo && r.gap ? ' · ' : '') + (r.gap ? 'écart de ' + eur(c2e(Math.abs(r.gap))) : '') + '.', { label: 'Terminer', attrs: 'data-view="releves"' });
@@ -6748,6 +6757,21 @@ function catBuild(items) {
     .sort((a, b) => b.k.length - a.k.length);
 }
 const catMatch = (index, label) => mapMatches(index, label)[0] || null;
+
+/* ============================== « MES FONCTIONS » ET MODÈLE DE DÉPART (partagé appli / administrateur) ============================== */
+const FEATS = [['voyages', 'Voyages', 'Dépenses d’un voyage, seul ou à plusieurs'], ['credits', 'Crédits', 'Suivi des prêts et des mensualités'], ['epargne', 'Épargne', 'Onglet Épargne : simulateur, objectifs, placements'],
+  ['releve', 'Relevé bancaire', 'Déposer le relevé de ta banque pour vérifier'], ['partage', 'Partage à plusieurs', 'Dépenses communes, avances, « Partager »']];
+// Modèle de départ d'un nouveau profil : { cats, budgets:[{cat, amount}], off:[fonctions éteintes], on }
+function starterClean(x) {
+  const txt = v => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, 40) : '';
+  const cats = [...new Set((Array.isArray(x?.cats) ? x.cats : []).map(txt).filter(Boolean))].slice(0, 30), seen = new Set(), budgets = [];
+  (Array.isArray(x?.budgets) ? x.budgets : []).slice(0, 20).forEach(b => {
+    const cat = txt(b && b.cat), a = Number(b && b.amount);
+    if (cat && !seen.has(cat) && isFinite(a) && a > 0 && a <= 100000) { seen.add(cat); budgets.push({ cat, amount: Math.round(a * 100) / 100 }); }
+  });
+  const off = FEATS.map(f => f[0]).filter(k => Array.isArray(x?.off) && x.off.includes(k));
+  return { cats, budgets, off, on: x?.on === true };
+}
 
 /* ============================== TABLE PARTAGÉE TENUE PAR L'ADMINISTRATEUR ==============================
    Firestore : config/mapping = { items: [...], v, at, by }. Lecture : tout utilisateur connecté. Écriture : seulement un administrateur
@@ -6944,6 +6968,47 @@ async function helpSend(L) {
   else if (res.some(r => r.code === 'permission-denied')) toast(okL.length ? okL.length + ' envoyé(s), le reste refusé' : 'Pas encore disponible : réessaie plus tard');
   else toast(okL.length + ' envoyé(s) sur ' + L.length + ' : réessaie pour le reste');
   if (loaded && UI.view === 'parametres') render();
+}
+
+/* ============================== « MES FONCTIONS » : MASQUER SANS RIEN SUPPRIMER ==============================
+   U.off = fonctions éteintes (préférence de la personne, suit sur ses appareils). Éteindre ne supprime JAMAIS de donnée :
+   on cache les entrées qui servent à créer et les cartes vides. Ce qui est en cours (crédit à rembourser, argent dû, voyage)
+   reste affiché tant que ce n'est pas terminé. Liste des fonctions : FEATS dans mapcore.js (partagée avec l'administrateur). */
+const featOn = k => !((U.off || []).includes(k));
+function featBusy(k) {                                     // '' ou la raison pour laquelle la fonction reste visible
+  try {
+    if (k === 'voyages') return tripActive() ? 'un voyage est en cours' : '';
+    if (k === 'credits') { const n = loans().filter(l => loanCalc(l).left > 0).length; return n ? n + ' crédit' + (n > 1 ? 's' : '') + ' en cours' : ''; }
+    if (k === 'partage') { const n = allDebts().filter(e => !e.d.arch && !invDeclined(e.d) && !debtInfo(e.d).done).length; return n ? n + ' remboursement' + (n > 1 ? 's' : '') + ' en cours' : ''; }
+  } catch (e) {}
+  return '';
+}
+function featSet(k, on) {
+  if (!FEATS.some(f => f[0] === k)) return;
+  const off = new Set(U.off || []); if (on) off.delete(k); else off.add(k);
+  U.off = [...off]; saveUser();
+  if (!on && k === 'epargne' && UI.view === 'epargne') UI.view = 'accueil';
+  render();
+  toast(on ? 'Fonction affichée' : 'Fonction masquée : tes données sont conservées');
+}
+function featCardHTML() {
+  return `<section class="card" id="feats" style="flex:1 1 300px;display:flex;flex-direction:column;gap:2px"><h2>Mes fonctions</h2>
+    <p class="note">Éteins ce que tu n’utilises pas : l’écran s’allège. <b>Rien n’est supprimé</b>, tu rallumes quand tu veux.</p>
+    ${FEATS.map(([k, l, d]) => { const on = featOn(k), busy = on ? '' : featBusy(k); return `<label style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);cursor:pointer"><span class="rt"><span class="rn">${esc(l)}</span><span class="rs" style="white-space:normal">${esc(d)}${busy ? ' · <b>reste affiché : ' + esc(busy) + '</b>' : ''}</span></span><input type="checkbox" role="switch" data-feat="${k}" aria-label="${esc(l)}"${on ? ' checked' : ''} style="width:22px;height:22px;flex:none"></label>`; }).join('')}
+  </section>`;
+}
+document.addEventListener('change', e => { const k = e.target && e.target.dataset && e.target.dataset.feat; if (k) featSet(k, e.target.checked); });
+
+/* ---------- Modèle de départ (config/starter, tenu par l'administrateur) : seulement pour un tout nouveau profil ---------- */
+async function starterGet() {
+  try { const d = await db.collection('config').doc('starter').get(); if (!d.exists) return null; const s = starterClean(dataOf(d)); return s.on ? s : null; }
+  catch (e) { console.warn('Modèle de départ', e.code); return null; }                 // hors ligne ou règles pas publiées : démarrage habituel
+}
+function starterData(s) {
+  const o = fresh(); if (!s) return o;
+  if (s.cats.length) o.categories = s.cats.includes('Autre') ? [...s.cats] : [...s.cats, 'Autre'];
+  o.templates.budgets = s.budgets.filter(b => o.categories.includes(b.cat)).map(b => ({ tmplId: uid(), cat: b.cat, amount: b.amount }));
+  return o;
 }
 
 

@@ -223,6 +223,7 @@ function vVoyages() {
 }
 function tripCardHTML(always) {
   if (isSavAcc() || SIMPLE()) return '';
+  if (always && !featOn('voyages') && !tripActive()) return '';
   if (!always) {       // accueil : seulement pendant un voyage en cours
     const t = tripActive(); if (!t) return '';
     const b = tripBalances(t), part = b.share[t.self] || 0;
@@ -230,7 +231,7 @@ function tripCardHTML(always) {
   }
   // Budgets : la branche « Voyages » (chaque voyage s'ouvre pour suivre ce qui y est rattaché)
   const L = trips().slice().sort((a, b) => a.from < b.from ? 1 : -1);
-  return `<section class="card" id="voyages-branche" style="display:flex;flex-direction:column;gap:6px"><div class="ch" style="margin:0"><h2>✈️ Voyages</h2><button class="btn sm" data-a="trip-new">${svg('plus', 16)} Nouveau</button></div>
+  return `<section class="card" id="voyages-branche" style="display:flex;flex-direction:column;gap:6px"><div class="ch" style="margin:0"><h2>✈️ Voyages</h2>${featOn('voyages') ? `<button class="btn sm" data-a="trip-new">${svg('plus', 16)} Nouveau</button>` : ''}</div>
     ${L.map(x => { const b = tripBalances(x), n = tripMine(x).length + (x.ext || []).length; return `<button class="row rowb grow-row" data-a="trip-open" data-id="${esc(x.id)}"><span class="ico" style="--c:#0EA5E9">✈️</span><span class="rt"><span class="rn">${esc(x.name)}</span><span class="rs">${dmyShort(x.from)} – ${dmyShort(x.to)} · ${n} opération${n > 1 ? 's' : ''}</span></span><b class="num">${eur(b.spent)}</b></button>`; }).join('') || '<p class="note" style="margin:4px 0">Crée un voyage, puis rattache-y les opérations qui comptent pour suivre son coût (et qui doit quoi entre amis).</p>'}</section>`;
 }
 

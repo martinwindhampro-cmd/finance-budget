@@ -274,6 +274,14 @@ service cloud.firestore {
         && request.resource.data.items is list && request.resource.data.items.size() <= 1000
         && request.resource.data.v is int && request.resource.data.at is number
         && request.resource.data.by == me();
+      // Modèle de départ des nouveaux profils (catégories, budgets, fonctions éteintes) : lu une seule fois, à la création d'un profil
+      allow create, update: if isAdmin() && doc == 'starter'
+        && request.resource.data.keys().hasOnly(['cats', 'budgets', 'off', 'on', 'v', 'at', 'by'])
+        && request.resource.data.cats is list && request.resource.data.cats.size() <= 30
+        && request.resource.data.budgets is list && request.resource.data.budgets.size() <= 20
+        && request.resource.data.off is list && request.resource.data.off.size() <= 10
+        && request.resource.data.on is bool && request.resource.data.v is int && request.resource.data.at is number
+        && request.resource.data.by == me();
       allow delete: if false;
     }
     // Libellés proposés par les utilisateurs (avec leur accord, un par un) : on peut ajouter ou compter +1, jamais lire ni modifier le reste.

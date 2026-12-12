@@ -165,7 +165,7 @@ function healthChecks() {
   else C('bal', 'ok', 'Solde vérifié', 'Recopié depuis ta banque en ' + mlab(setK).toLowerCase() + '.');
   // 6. Relevé du mois précédent
   const pk = shiftK(nk, -1), pm = S.months[pk];
-  if (pm && !isDraft(pm) && pm.expenses.length >= 3 && !isSavAcc()) {
+  if (featOn('releve') && pm && !isDraft(pm) && pm.expenses.length >= 3 && !isSavAcc()) {
     const r = pm.rec || {};
     if (!r.at) C('stm', 'info', 'Relevé de ' + mlab(pk).toLowerCase() + ' pas pointé', 'Dépose le relevé de ta banque pour vérifier que rien ne manque.', { label: 'Pointer', attrs: 'data-view="releves"' });
     else if (!r.done && (r.todo || r.gap)) C('stm', 'warn', 'Relevé de ' + mlab(pk).toLowerCase() + ' : à finir', (r.todo ? r.todo + ' point(s) à vérifier' : '') + (r.todo && r.gap ? ' · ' : '') + (r.gap ? 'écart de ' + eur(c2e(Math.abs(r.gap))) : '') + '.', { label: 'Terminer', attrs: 'data-view="releves"' });
