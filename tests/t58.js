@@ -96,7 +96,7 @@ run(async () => {
   await click(A, '#help-dlg [data-h="1"]'); await wait(700);
   const sg = S.store.get('suggestions/boulangerie_dupont');
   ok('Envoyé : libellé + catégorie + compteur + date, rien d’autre', !!sg && JSON.stringify(Object.keys(sg).sort()) === JSON.stringify(['at', 'cat', 'label', 'n']) && sg.label === 'Boulangerie Dupont' && sg.cat === 'Alimentation' && sg.n === 1, JSON.stringify(sg));
-  ok('Aucun identifiant, montant ni nom de compte dans l’envoi', ![...S.store.entries()].filter(([k]) => k.startsWith('suggestions/')).some(([, v]) => /uA|robin|4,2|4\.2|120|Compte/.test(JSON.stringify(v))));
+  ok('Aucun identifiant, montant ni nom de compte dans l’envoi', ![...S.store.entries()].filter(([k]) => k.startsWith('suggestions/')).some(([, v]) => /uA|robin|4,2|4\.2|120|Compte/.test(JSON.stringify({ ...v, at: 0 }))));   // « at » est une date technique : ses chiffres ne sont pas un montant
   ok('Le libellé décoché n’a PAS été envoyé', !S.store.has('suggestions/garage_martin'));
   ok('Déjà envoyé : n’est plus reproposé', !J(A, 'helpCandidates()').some(x => x.label === 'Boulangerie Dupont') && J(A, 'helpCandidates()').some(x => x.label === 'Garage Martin'));
   const B = await login(S, 'marie', 'uC'); await wait(900);
