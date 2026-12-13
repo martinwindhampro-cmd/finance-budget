@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-qqG1OdW6mrfRPRp0KrkZwwSzss/J75kgIEPjdK5ukds=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-kn28gtUhrAOxym1P1tPDR2MNmRIOFeBv2gVzxR41db8=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,7 +40,9 @@ h1{font-size:22px;font-weight:800}h2{font-size:16px;font-weight:800}h3{font-size
 .card{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(21,26,45,.05),0 4px 16px rgba(21,26,45,.04);margin-bottom:14px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 16px;min-height:42px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:36px;padding:0 12px;font-size:13px}.btn.danger{color:var(--bad)}.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
-.btn:disabled{opacity:.5;cursor:default}
+.btn:disabled{opacity:.5;cursor:default}a.btn{text-decoration:none;color:inherit}
+#sl{overflow-x:auto}
+@media (max-width:600px){#ab tr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}#ab tr:first-child{display:none}#ab td{border:0;padding:0}#ab .acts{justify-content:flex-start}}
 .in{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;min-height:42px;width:100%}
 textarea.in{padding:10px 12px;min-height:130px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 label.fl{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;color:var(--ink2)}
@@ -172,7 +174,7 @@ const auth = firebase.auth();
 auth.languageCode = 'fr';
 const db = firebase.firestore();
 
-const ADMIN_VERSION = '13 déc. · v50', HIST_KEEP = 20, PAGE = 100;
+const ADMIN_VERSION = '13 déc. · v51', HIST_KEEP = 20, PAGE = 100;
 const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,9 +182,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, SUGG = null, ST = null, AN = null, me = null, unsub = null, unsub2 = null, unsub3 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['sug', 'Suggestions'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -211,8 +213,8 @@ function refusedHTML(u, why) {
   <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
 }
 auth.onAuthStateChanged(async user => {
-  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; }
-  me = user; AN = null; CT = { items: [], v: 0 }; SUGG = null; ST = null; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; }
+  me = user; AN = null; CT = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -233,6 +235,9 @@ auth.onAuthStateChanged(async user => {
     CT = { items: (Array.isArray(x.items) ? x.items : []).map(catClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() })), v: +x.v || 0 };
     if (tab === 'abo') render();
   }, () => {});
+  unsub4 = db.collection('reports').orderBy('at', 'desc').limit(100).onSnapshot(q => { REP_ERR = ''; REPS = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); badges(); if (tab === 'rep') repBody(); },
+    e => { REP_ERR = e.code || e.message; repBody(); });
+  sugWatch();
   unsub2 = db.collection('config').doc('announcement').onSnapshot(d => { AN = d.exists ? d.data() : null; if (tab === 'ann') render(); }, () => {});
 });
 document.addEventListener('submit', e => {
@@ -287,11 +292,23 @@ function upsert(items, list) {
 }
 
 /* ---------- Affichage ---------- */
+// Nombre de choses en attente sur un onglet (suggestions, problèmes signalés)
+const waiting = k => k === 'sug' ? (SUGG || []).length : k === 'rep' ? (REPS || []).length : 0;
+function tabsPaint() {
+  $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${l}${waiting(k) ? ' (' + waiting(k) + ')' : ''}</button>`).join('');
+}
+function todoHTML() {
+  if (!SUGG && !REPS) return '<p class="note">Chargement…</p>';
+  const L = [['sug', waiting('sug'), 'libellé proposé', 'libellés proposés'], ['rep', waiting('rep'), 'problème signalé', 'problèmes signalés']].filter(x => x[1]);
+  if (!L.length) return '<p class="msg ok">Rien en attente.</p>';
+  return L.map(([k, n, a, b]) => `<div class="bar" style="justify-content:space-between;align-items:center"><b>${plural(n, a, b)}</b><button class="btn sm p" data-a="tab" data-v="${k}">Voir</button></div>`).join('');
+}
+function badges() { tabsPaint(); if ($('todo')) $('todo').innerHTML = todoHTML(); }
 function render() {
-  $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${l}</button>`).join('');
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, sug: paneSug, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); }
-  if (tab === 'sug') { if (SUGG) sugBody(); else loadSug(); } if (tab === 'hist' && !HIST) loadHist();
+  tabsPaint();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
+  if (tab === 'sug') sugBody(); if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
   const I = T.items, on = I.filter(x => x.on), bytes = JSON.stringify(I).length, pct = Math.round(bytes / MAP_BYTES * 100);
@@ -299,7 +316,7 @@ function paneDash() {
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
   const over = [];                                                                       // un mot plus long qui contient un mot plus court et change la catégorie
   if (on.length <= 1500) on.forEach(a => on.forEach(b => { if (a !== b && a.cat && b.cat && a.cat !== b.cat && mapNorm(a.w).includes(mapNorm(b.w)) && mapNorm(a.w) !== mapNorm(b.w)) over.push([a, b]); }));
-  return `<div class="card"><h2>Vue d’ensemble</h2><div class="tiles">
+  return `<div class="card"><h2>À traiter</h2><div id="todo" style="display:flex;flex-direction:column;gap:8px">${todoHTML()}</div></div><div class="card"><h2>Vue d’ensemble</h2><div class="tiles">
       <div class="tile"><b>${on.length}</b><span>entrées actives${I.length > on.length ? ' (' + (I.length - on.length) + ' désactivées)' : ''}</span></div>
       <div class="tile"><b>${I.filter(x => x.site).length}</b><span>avec un logo</span></div>
       <div class="tile"><b>${I.filter(x => x.cat).length}</b><span>avec une catégorie</span></div>
@@ -468,7 +485,30 @@ async function aboCommit(fn) {
 function paneAbo() {
   return `<div class="card"><h2>Catalogue d’abonnements connus</h2>
     <p class="note">Quand un achat de l’utilisateur correspond à l’un de ces abonnements (même principe que les correspondances : le mot est cherché dans le libellé), l’appli lui propose tout de suite « Ajouter aux charges fixes » avec le bon nom, le logo et la catégorie, sans attendre trois mois d’historique. Si le montant s’écarte de plus de 25 % du prix habituel, rien n’est proposé (c’est sûrement un autre achat). Le catalogue est aussi proposé dans Paramètres › Charges fixes › « Abonnements courants ».</p>
-    <div class="bar"><input class="in" id="aq" placeholder="Rechercher…" aria-label="Rechercher" style="flex:1 1 180px"><button class="btn p" data-a="abo-add">+ Ajouter</button></div><div id="ab"></div></div>`;
+    <div class="bar"><input class="in" id="aq" placeholder="Rechercher…" aria-label="Rechercher" style="flex:1 1 180px"><button class="btn p" data-a="abo-add">+ Ajouter</button>${seedMissing().length ? `<button class="btn" data-a="abo-seed">Ajouter la liste de départ (${seedMissing().length})</button>` : ''}</div><div id="ab"></div></div>`;
+}
+/* Abonnements courants, pour ne pas tout saisir à la main. Aucun prix : ils changent, c'est à l'administrateur de les remplir.
+   [nom, mot cherché, mot entier, site, catégorie] : les mots sont choisis pour ne pas attraper des achats ordinaires (tests/t64.js). */
+const SEED = [['Netflix', 'netflix', true, 'netflix.com'], ['Spotify', 'spotify', true, 'spotify.com'], ['Deezer', 'deezer', true, 'deezer.com'], ['Disney+', 'disney plus', true, 'disneyplus.com'], ['Disney+', 'disneyplus', true, 'disneyplus.com'],
+  ['Amazon Prime', 'amazon prime', true, 'amazon.fr'], ['Canal+', 'canal+', false, 'canalplus.com'], ['Canal+', 'canalplus', true, 'canalplus.com'], ['Paramount+', 'paramount+', false, 'paramountplus.com'], ['Crunchyroll', 'crunchyroll', true, 'crunchyroll.com'],
+  ['YouTube Premium', 'youtube', true, 'youtube.com'], ['Audible', 'audible', true, 'audible.fr'], ['Apple (iCloud, musique…)', 'apple.com/bill', true, 'apple.com'], ['Google One', 'google one', true, 'one.google.com'],
+  ['Microsoft 365', 'microsoft 365', true, 'microsoft.com'], ['Adobe', 'adobe', true, 'adobe.com'], ['ChatGPT', 'chatgpt', true, 'openai.com'], ['Claude', 'claude.ai', true, 'claude.ai'],
+  ['Free Mobile', 'free mobile', true, 'free.fr'], ['Freebox', 'freebox', true, 'free.fr'], ['SFR', 'sfr', true, 'sfr.fr'], ['Sosh', 'sosh', true, 'sosh.fr'], ['Bouygues Telecom', 'bouygues telecom', true, 'bouyguestelecom.fr'],
+  ['Basic-Fit', 'basic fit', true, 'basic-fit.com'], ['Fitness Park', 'fitness park', true, 'fitnesspark.fr'], ['Navigo', 'navigo', true, 'iledefrance-mobilites.fr', 'Transport']];
+const seedMissing = () => { const have = new Set(CT.items.map(i => mapNorm(i.w).trim())); return SEED.filter(s => !have.has(s[1])); };
+function seedDialog() {
+  const L = seedMissing(); if (!L.length) return;
+  const d = dialog(`<h2>Liste de départ</h2>
+    <p class="note">Décoche ce que tu ne veux pas. <b>Aucun prix n’est rempli</b> : ils changent, ajoute-les avec « Modifier » si tu les connais.</p>
+    <div style="display:flex;flex-direction:column;max-height:48vh;overflow:auto">${L.map(s => `<label style="display:flex;gap:10px;align-items:center;padding:7px 0"><input type="checkbox" data-seed="${esc(s[1])}" checked style="flex:none"><span><b>${esc(s[0])}</b> <span class="note">mot cherché : ${esc(s[1])}</span></span></label>`).join('')}</div>
+    <div class="dact"><button class="btn" data-k="0">Annuler</button><button class="btn p" data-k="1">Ajouter</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return;
+    const keys = new Set([...d.querySelectorAll('[data-seed]')].filter(c => c.checked).map(c => c.dataset.seed)); d.close();
+    if (b.dataset.k === '0' || !keys.size) return;
+    const add = L.filter(s => keys.has(s[1])).map(([name, w, whole, site, cat]) => catClean({ id: uid(), w, whole, name, price: 0, every: 1, cat: cat || 'Abonnement', site, on: true }));
+    if (await aboCommit(items => { const have = new Set(items.map(i => mapNorm(i.w).trim())); return items.concat(add.filter(x => !have.has(mapNorm(x.w).trim()))); })) toast(plural(add.length, 'abonnement ajouté', 'abonnements ajoutés') + ' · en ligne pour tous');
+  };
 }
 function aboBody() {
   const q = mapNorm(($('aq') || {}).value || '').trim(), L = CT.items.filter(i => !q || mapNorm(i.name + ' ' + i.w + ' ' + i.cat).includes(q)).sort((a, b) => mapNorm(a.name) < mapNorm(b.name) ? -1 : 1);
@@ -512,21 +552,22 @@ function paneSug() {
     <p class="note">Des libellés que la table ne reconnaît pas, envoyés volontairement (sans montant, sans date, sans identité). Plus le nombre est grand, plus il est utile de créer la règle. Une suggestion traitée disparaît de cette liste.</p>
     <div class="bar"><button class="btn" data-a="sug-reload">Actualiser</button></div><div id="sl"><p class="note">Chargement…</p></div></div>`;
 }
-async function loadSug() {
-  try {
-    const q = await db.collection('suggestions').orderBy('n', 'desc').limit(200).get();
-    SUGG = q.docs.map(d => Object.assign(d.data(), { id: d.id }));
-  } catch (e) { if ($('sl')) $('sl').innerHTML = `<p class="msg bad">Illisible (${esc(e.code || e.message)}) : les règles Firestore sont-elles republiées ?</p>`; return; }
-  sugBody();
+function sugWatch() {                       // en direct : le compteur « À traiter » reste juste pendant que la page est ouverte
+  if (unsub5) unsub5();
+  SUGG_ERR = '';
+  unsub5 = db.collection('suggestions').orderBy('n', 'desc').limit(200).onSnapshot(q => { SUGG = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); badges(); sugBody(); },
+    e => { SUGG_ERR = e.code || e.message; sugBody(); });
 }
 function sugBody() {
-  if (!$('sl') || !SUGG) return;
+  if (!$('sl')) return;
+  if (SUGG_ERR) { $('sl').innerHTML = `<p class="msg bad">Illisible (${esc(SUGG_ERR)}) : les règles Firestore sont-elles republiées ?</p>`; return; }
+  if (!SUGG) return;
   $('sl').innerHTML = SUGG.length ? `<table><tr><th>Libellé</th><th>Propositions</th><th>Catégorie suggérée</th><th></th></tr>${SUGG.map(s => `<tr><td><b>${esc(s.label)}</b></td><td>${+s.n || 1}</td><td>${esc(s.cat || '—')}</td>
     <td><span class="acts"><button class="btn sm p" data-a="sug-rule" data-id="${esc(s.id)}">Créer la règle</button><button class="btn sm" data-a="sug-abo" data-id="${esc(s.id)}">C’est un abonnement</button><button class="btn sm" data-a="sug-del" data-id="${esc(s.id)}">Ignorer</button></span></td></tr>`).join('')}</table>` : '<p class="note">Aucune suggestion pour l’instant.</p>';
 }
 async function sugDelDoc(id) {
   try { await db.collection('suggestions').doc(id).delete(); } catch (e) { toast('Suppression impossible (' + (e.code || e.message) + ')'); return; }
-  SUGG = (SUGG || []).filter(s => s.id !== id); if (tab === 'sug') sugBody();
+  SUGG = (SUGG || []).filter(s => s.id !== id); badges(); if (tab === 'sug') sugBody();
 }
 async function sugDel(id) { const s = (SUGG || []).find(x => x.id === id); if (s && await ask('Ignorer « ' + s.label + ' » ? Il disparaît de la liste.', 'Ignorer', true)) await sugDelDoc(id); }
 function sugRule(id) {
@@ -548,6 +589,26 @@ function sugRule(id) {
   $('s_w').focus();
 }
 function sugAbo(id) { const s = (SUGG || []).find(x => x.id === id); if (!s) return; aboDialog(null, { name: s.label, w: s.label.toLowerCase(), cat: s.cat || 'Abonnement', __sug: id }); }
+
+/* ---------- Problèmes signalés (reports/{uid}_{0..4}) : traiter = effacer ---------- */
+function paneRep() {
+  return `<div class="card"><h2>Problèmes signalés</h2>
+    <p class="note">Messages envoyés depuis « Signaler un problème ». Une fois traité, le signalement est effacé (cela libère une place à la personne).</p><div id="rl"><p class="note">Chargement…</p></div></div>`;
+}
+function repBody() {
+  if (!$('rl')) return;
+  if (REP_ERR) { $('rl').innerHTML = `<p class="msg bad">Illisible (${esc(REP_ERR)}) : les règles Firestore sont-elles republiées ?</p>`; return; }
+  if (!REPS) return;
+  $('rl').innerHTML = REPS.length ? REPS.map(r => `<div style="border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:6px">
+    <span class="note">${esc(dt(+r.at || 0))} · ${esc(r.email)} · ${esc(r.v)}</span>
+    <p style="margin:0;white-space:pre-wrap;word-break:break-word">${esc(r.text)}</p>
+    ${r.diag ? `<details><summary class="note" style="cursor:pointer">Diagnostic</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;margin:6px 0 0">${esc(r.diag)}</pre></details>` : ''}
+    <div class="bar"><a class="btn sm" href="mailto:${encodeURIComponent(r.email).replace('%40', '@')}?subject=${encodeURIComponent('Suivi dépenses : ton signalement')}">Répondre</a><button class="btn sm p" data-a="rep-done" data-id="${esc(r.id)}">Traité</button></div></div>`).join('') : '<p class="msg ok">Aucun problème en attente.</p>';
+}
+async function repDone(id) {
+  if (!await ask('Marquer comme traité ? Le signalement est effacé.', 'Traité')) return;
+  try { await db.collection('reports').doc(id).delete(); } catch (e) { toast('Suppression impossible (' + (e.code || e.message) + ')'); }
+}
 
 /* ---------- Modèle de départ des nouveaux utilisateurs (config/starter) ---------- */
 function paneDep() {
@@ -602,6 +663,8 @@ document.addEventListener('click', async ev => {
   switch (a) {
     case 'logout': return auth.signOut();
     case 'dep-save': return depSave();
+    case 'abo-seed': return seedDialog();
+    case 'rep-done': return repDone(id);
     case 'abo-add': return aboDialog(null);
     case 'abo-edit': return aboDialog(CT.items.find(i => i.id === id));
     case 'abo-toggle': return aboCommit(items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));
@@ -609,7 +672,7 @@ document.addEventListener('click', async ev => {
     case 'sug-rule': return sugRule(id);
     case 'sug-abo': return sugAbo(id);
     case 'sug-del': return sugDel(id);
-    case 'sug-reload': SUGG = null; return render();
+    case 'sug-reload': return sugWatch();
     case 'copyuid': try { await navigator.clipboard.writeText(me.uid); toast('Copié'); } catch (e) { toast('Sélectionne et copie à la main'); } return;
     case 'tab': tab = b.dataset.v; return render();
     case 'ann-pub': return annWrite(true);

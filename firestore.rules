@@ -299,6 +299,18 @@ service cloud.firestore {
         && request.resource.data.cat is string && request.resource.data.cat.size() <= 40
         && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 100000 && request.resource.data.at is number;
     }
+    // « Signaler un problème » : la personne crée (jamais relu ni réécrit), 5 places au plus ; l'administrateur lit et efface une fois traité
+    match /reports/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && id.matches(me() + '_[0-4]')
+        && request.resource.data.keys().hasOnly(['text', 'diag', 'email', 'v', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 600
+        && request.resource.data.diag is string && request.resource.data.diag.size() <= 4000
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.v is string && request.resource.data.v.size() <= 30
+        && request.resource.data.at is number;
+      allow delete: if isAdmin() || (signedIn() && id.matches(me() + '_[0-4]'));
+    }
     // Versions précédentes de la table : l'administrateur seulement (on ajoute, on lit, on fait le ménage ; on ne réécrit pas)
     match /mappingHistory/{id} {
       allow read, create, delete: if isAdmin();

@@ -100,6 +100,7 @@ document.addEventListener('click', ev => {
     case 'reload': return reloadApp();
     case 'ann-ok': return annOk();
     case 'diag': return copyDiag();
+    case 'report': return reportOpen();
     case 'sync': { const st = syncState(); if (st === 'err') { sy.tries = 0; toast('Nouvel essai…'); return syncRetry().then(() => toast(sy.err ? '⚠ Toujours en échec (' + sy.err + ')' : '✓ Synchronisé')); }
       return toast(st === 'wait' ? (navigator.onLine === false ? '⏳ Hors ligne : envoyé dès que le réseau revient' : '⏳ Envoi en cours…') : '✓ Tout est synchronisé'); }
     case 'bk-now': return backupNow('manuelle').then(ok => { toast(ok ? '💾 Sauvegarde créée' : bkState.ok === false ? '⚠ Sauvegarde impossible : ' + bkState.err : 'Rien à sauvegarder'); if ($('bk-status')) $('bk-status').outerHTML = bkStatusHTML(); if (ok && $('bk-list')?.innerHTML) listBackups(); });

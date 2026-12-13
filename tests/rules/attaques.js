@@ -359,6 +359,19 @@ test('⛔ modèle de départ : champ en trop, au nom d’un autre, trop de caté
 });
 test('⛔ modèle de départ : type faux ou suppression', async () => { await withAdmin(); await no(as('boss').doc('config/starter').set(START({ on: 'oui' }))); await put('config', 'starter', START()); await no(as('boss').doc('config/starter').delete()); });
 
+const REP = (who, extra = {}) => Object.assign({ text: 'Le bouton ne répond pas', diag: '', email: who, v: '13 déc. · v51', at: 1 }, extra);
+test('✔ je signale un problème, l’administrateur le lit et l’efface', async () => { await withAdmin(); await yes(as('bruno').doc('reports/uB_0').set(REP('bruno@test.fr'))); await yes(as('boss').collection('reports').get()); await yes(as('boss').doc('reports/uB_0').delete()); });
+test('⛔ lire les signalements (les miens ou ceux des autres) sans être administrateur', async () => { await withAdmin(); await put('reports', 'uB_0', REP('bruno@test.fr')); await no(as('bruno').doc('reports/uB_0').get()); await no(as('alice').collection('reports').get()); });
+test('⛔ signaler au nom d’un autre, avec l’adresse d’un autre, ou hors des 5 places', async () => {
+  await no(as('bruno').doc('reports/uA_0').set(REP('bruno@test.fr'))); await no(as('bruno').doc('reports/uB_0').set(REP('alice@test.fr')));
+  await no(as('bruno').doc('reports/uB_5').set(REP('bruno@test.fr'))); await no(as('bruno').doc('reports/libre').set(REP('bruno@test.fr')));
+});
+test('⛔ signalement : champ en trop, texte ou diagnostic trop longs, réécriture', async () => {
+  await no(as('bruno').doc('reports/uB_0').set(REP('bruno@test.fr', { x: 1 }))); await no(as('bruno').doc('reports/uB_0').set(REP('bruno@test.fr', { text: 'x'.repeat(601) })));
+  await no(as('bruno').doc('reports/uB_0').set(REP('bruno@test.fr', { diag: 'x'.repeat(4001) }))); await put('reports', 'uB_1', REP('bruno@test.fr')); await no(as('bruno').doc('reports/uB_1').set(REP('bruno@test.fr', { text: 'changé après coup' })));
+});
+test('⛔ effacer le signalement d’un autre', async () => { await put('reports', 'uB_0', REP('bruno@test.fr')); await no(as('alice').doc('reports/uB_0').delete()); });
+
 (async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-securite', firestore: { rules: fs.readFileSync(RULES, 'utf8') } });
   let bad = 0;

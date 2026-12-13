@@ -56,6 +56,7 @@ const close=w=>w.eval("$('dlg').open&&$('dlg').close()");
   click(A,'[data-a=debt-new]'); ok('Marie proposée dans « Qui a avancé »',opts(A,'f_lend').some(o=>o.includes('marie@test.fr')));
   A.document.getElementById('f_name').value='Restaurant'; A.document.getElementById('f_amount').value='69'; sel(A,'f_lend','marie@test.fr');
   A.document.getElementById('f_lend').dispatchEvent(new A.Event('change',{bubbles:true})); await wait(200);
+  for(let i=0;i<30&&!(A.document.getElementById('f_lend-acc')?.options.length>=2);i++) await wait(100);   // la liste arrive en différé (machine chargée)
   const pk=A.document.getElementById('f_lend-acc'); ok('Choix du compte de Marie à la création ('+(pk?[...pk.options].map(o=>o.text).join(', '):'aucun')+')',!!pk&&pk.options.length>=2);
   const jo=[...pk.options].find(o=>/Joint/.test(o.text)); pk.value=jo.value;
   sel(A,'f_borr','Compte principal'); sub(A); await wait(800); close(A);

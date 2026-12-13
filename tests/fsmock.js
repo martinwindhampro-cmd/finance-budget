@@ -29,7 +29,7 @@ module.exports = function install(win, shared, user) {
     if (p.startsWith('users/')) return p.split('/')[1] === u.uid;
     if (p.startsWith('config/')) return true;
     if (p.startsWith('admins/')) return p.split('/')[1] === u.uid;
-    if (p.startsWith('mappingHistory/') || p.startsWith('suggestions/')) return isAdmin(u);
+    if (p.startsWith('mappingHistory/') || p.startsWith('suggestions/') || p.startsWith('reports/')) return isAdmin(u);
     if (p.startsWith('invites/')) return d && (d.from === u.uid || d.to === u.email.toLowerCase());
     if (p.startsWith('directory/')) { const e = p.split('/')[1], m = u.email.toLowerCase(), l = S.store.get('links/' + [e, m].sort().join('__')); return e === m || (!!l && l.status === 'accepted'); }
     if (p.startsWith('links/')) return !d || (d.emails || []).includes(u.email.toLowerCase());
@@ -42,6 +42,12 @@ module.exports = function install(win, shared, user) {
   function canWrite(p, before, after) {
     const u = me(); if (!u) return false;
     if (p.startsWith('admins/')) return false;
+    if (p.startsWith('reports/')) {
+      const mineSlot = new RegExp('^' + u.uid + '_[0-4]$').test(p.split('/')[1]);
+      if (after === undefined) return isAdmin(u) || mineSlot;
+      return !before && mineSlot && Object.keys(after).every(k => ['text', 'diag', 'email', 'v', 'at'].includes(k)) && typeof after.text === 'string' && after.text.length >= 5 && after.text.length <= 600
+        && typeof after.diag === 'string' && after.diag.length <= 4000 && after.email === u.email && typeof after.v === 'string' && typeof after.at === 'number';
+    }
     if (p.startsWith('suggestions/')) {
       if (after === undefined) return isAdmin(u);
       const okShape = Object.keys(after).every(k => ['label', 'cat', 'n', 'at'].includes(k)) && typeof after.label === 'string' && after.label.length >= 2 && after.label.length <= 60 && typeof after.cat === 'string' && after.cat.length <= 40 && typeof after.at === 'number';

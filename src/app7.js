@@ -518,7 +518,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '13 déc. · v50';
+const APP_VERSION = '13 déc. · v51';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 40;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -566,8 +566,8 @@ function copyDiag() {
 }
 function diagHTML() {
   return `<section class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2>Un souci ?</h2>
-    <p class="note">Une saisie qui n'arrive pas, un écran bizarre : copie le diagnostic et envoie-le à la personne qui s'occupe de l'application. Il contient la version, l'état de la synchro et les dernières erreurs, jamais tes montants ni tes noms.</p>
-    <button class="btn" data-a="diag">Copier le diagnostic</button></section>`;
+    <p class="note">Une saisie qui n'arrive pas, un écran bizarre : signale-le à la personne qui s'occupe de l'application, ou copie le diagnostic. Il contient la version, l'état de la synchro et les dernières erreurs, jamais tes montants ni tes noms.</p>
+    <div class="chips"><button class="btn p" data-a="report">Signaler un problème</button><button class="btn" data-a="diag">Copier le diagnostic</button></div></section>`;
 }
 function reloadApp() { Promise.race([flush(), new Promise(r => setTimeout(r, 2500))]).then(() => location.reload()); }
 setTimeout(checkVersion, 5000); setInterval(checkVersion, 30 * 60000);

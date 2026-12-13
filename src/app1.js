@@ -982,6 +982,7 @@ const deleteAccount = () => pwdDialog({ title: 'Supprimer mon profil', danger: t
     stopAll();
     await deleteCol(userDoc(u).collection('backups')).catch(() => {});
     await legacyDoc(u).delete().catch(() => {});
+    await reportsWipe(u);
     // connexions, invitations, demandes : plus de trace de mon adresse chez les autres
     const wipe = (q, keep = () => false) => q.get().then(s => Promise.all(s.docs.filter(d => !keep(d.data())).map(d => d.ref.delete().catch(() => {})))).catch(() => {});
     await wipe(db.collection('shfix').where('members', 'array-contains', u));

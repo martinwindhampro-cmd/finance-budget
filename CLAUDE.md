@@ -1,7 +1,11 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`13 déc. · v50`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`13 déc. · v51`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v51 — lot 3 « côté administrateur »** (`app25.js` nouveau, `app7.js` carte « Un souci ? », `admin.js` ; `firestore.rules` **à republier** ; tests `t63`, `t64`, 5 contrôles de règles) :
+> • **Signaler un problème** : `reports/{uid}_{0..4}` `{text, diag, email, v, at}` — la personne **crée** seulement (5 places, jamais relu ni réécrit), l'administrateur lit et efface (« Traité »). Le diagnostic joint est `diagText()` (ni montants ni noms) : ne rien y ajouter de personnel. La suppression de profil efface ses signalements (`reportsWipe`).
+> • **Admin « À traiter »** : compteurs suggestions + problèmes sur le tableau de bord et les onglets (`badges()`).
+> • **Catalogue, liste de départ** : `SEED` dans `admin.js` (**aucun prix**). Tout mot ajouté doit passer le contrôle « achats ordinaires non reconnus » de `t64`.
 > **v50 — lot 2 « Mes fonctions » + modèle de départ** (`app24.js` nouveau, `mapcore.js` `FEATS/starterClean`, `app1.js` `U.off` + `migrateOrCreate`, `admin.js` onglet « Nouveaux utilisateurs » ; `firestore.rules` **à republier** ; tests `t61`, `t62`, 4 contrôles de règles) :
 > • **Masquer, jamais supprimer** : `U.off` ⊂ `voyages, credits, epargne, releve, partage` (profil de la personne, synchronisé). `featOn(k)` cache les entrées qui créent et les cartes vides ; ce qui est en cours reste (`featBusy` : voyage actif, crédit non soldé, remboursement ouvert), dépense déjà partagée et charge fixe déjà partagée comprises. Toute nouvelle entrée vers une de ces fonctions doit tester `featOn`.
 > • **Modèle de départ** : `config/starter {cats, budgets:[{cat, amount}], off, on, v, at, by}` (lecture : connecté ; écriture : administrateur). Lu **une seule fois**, dans `migrateOrCreate`, pour un tout nouveau profil (pas de `createdAt`, pas de données v1) ; `on:false` ou illisible = démarrage habituel. Les profils existants ne changent jamais.
