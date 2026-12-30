@@ -30,22 +30,24 @@ const ev=(w,js)=>w.eval(js), D=w=>w.document.getElementById('dlg');
   // calcul indépendant par quinzaines : 1000 jusqu'au versement (compte à partir de la quinzaine suivante), retrait retiré dès sa quinzaine
   const nk=new Date(Date.now()+DECAL), mi=nk.getMonth(), dimN=new Date(nk.getFullYear(),mi+1,0).getDate(), td=nk.getDate(), full=Math.max(0,mi-6);   // mois complets après juin (juillet = 6)
   const bases=4*1000 + 1000+1500 + 4*1500 + 1500+1300 + 2*1300*full, cur=2*1300*td/dimN;
-  const expYtd=Math.round((bases+cur)*0.015/24*100)/100;
+  // taux de l'État à sa date : 1,7 % en janvier 2026, 1,5 % de février à juillet, 1,7 % depuis août
+  const T0=[1.7,1.5,1.5,1.5,1.5,1.5,1.5,1.7,1.7,1.7,1.7,1.7], B0=[2000,2000,2500,3000,3000,2800,2600,2600,2600,2600,2600,2600];
+  const expYtd=Math.round((B0.slice(0,mi).reduce((s,b,i)=>s+b*T0[i],0)+cur*T0[mi])/100/24*100)/100;
   const I=ev(A,'savInterest()'); console.log('ytd',I.ytd.toFixed(4),'attendu',expYtd,'année',I.year.toFixed(2));
   ok('Intérêts gagnés depuis janvier = '+expYtd+' € (calcul par quinzaines)',Math.abs(I.ytd-expYtd)<0.006);
-  ok('Affichage : 1,5 % · par quinzaine · versés au 31 décembre · net d\'impôt',/1,5 % par an · par quinzaine/.test(V())&&/versés au 31 décembre/.test(V())&&/net d'impôt/.test(V()));
+  ok('Affichage : 1,7 % (taux de l’État) · par quinzaine · versés au 31 décembre · net d\'impôt',/1,7 % par an · par quinzaine/.test(V())&&/versés au 31 décembre/.test(V())&&/net d'impôt/.test(V()));
   ok('Plafond : 1 300 € sur 22 950 €',/Plafond : 1\s?300\s€ sur 22\s?950\s€/.test(V()));
-  console.log('— Compte rémunéré : au jour le jour, chaque mois, flat tax 30 %');
+  console.log('— Compte rémunéré : au jour le jour, chaque mois, flat tax 31,4 %');
   A.document.querySelector('[data-a=sav-int]').click(); await wait(50);
   const t=A.document.getElementById('f_type'); t.value='Livret bancaire / compte rémunéré'; t.dispatchEvent(new A.Event('change',{bubbles:true}));
-  ok('Le type pré-remplit : au jour le jour, chaque mois, 30 %, sans plafond',/jour le jour/.test(A.document.getElementById('f_calc').value)&&/Chaque mois/.test(A.document.getElementById('f_pay').value)&&/30/.test(A.document.getElementById('f_tax').value)&&A.document.getElementById('f_cap').value==='');
+  ok('Le type pré-remplit : au jour le jour, chaque mois, 31,4 %, sans plafond',/jour le jour/.test(A.document.getElementById('f_calc').value)&&/Chaque mois/.test(A.document.getElementById('f_pay').value)&&/31,4/.test(A.document.getElementById('f_tax').value)&&A.document.getElementById('f_cap').value==='');
   A.document.getElementById('f_rate').value='3'; D(A).querySelector('form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(200); ev(A,'render()');
   const I2=ev(A,'savInterest()'), sep=ev(A,"savMonthInt('2026-09',3,'d')");
   ok('Septembre au jour le jour : 1 300 × 3 % × 30/365 = '+(1300*0.03*30/365).toFixed(2),Math.abs(sep-1300*0.03*30/365)<0.001);
-  ok('Proposition : « Intérêts septembre 2026 » (net 30 %) → Ajouter au compte',new RegExp('Intérêts '+A.eval("mlab(kAdd(nowK(),-1)).toLowerCase()")+' : environ').test(V()));
+  ok('Proposition : « Intérêts septembre 2026 » (net 31,4 %) → Ajouter au compte',new RegExp('Intérêts '+A.eval("mlab(kAdd(nowK(),-1)).toLowerCase()")+' : environ').test(V()));
   A.document.querySelector('[data-a=sav-int-add]').click(); await wait(200); ev(A,'render()');
   const pk=A.eval("kAdd(nowK(),-1)"), pv=A.eval(`savMonthInt('${pk}',3,'d')`);
-  ok('Ajoutés le 1er du mois, une seule fois',ev(A,`month(nowK()).incomes.filter(i=>i.int==='${pk}').length`)===1&&Math.abs(ev(A,`month(nowK()).incomes.find(i=>i.int==='${pk}').amount`)-Math.round(pv*0.7*100)/100)<0.001&&!/Ajouter au compte/.test(V()));
+  ok('Ajoutés le 1er du mois, une seule fois',ev(A,`month(nowK()).incomes.filter(i=>i.int==='${pk}').length`)===1&&Math.abs(ev(A,`month(nowK()).incomes.find(i=>i.int==='${pk}').amount`)-Math.round(pv*0.686*100)/100)<0.001&&!/Ajouter au compte/.test(V()));
   console.log('— Compte joint : les caractéristiques sont partagées');
   await ev(A,`inviteMember('marie@test.fr','${liv}','Livret A')`); await wait(150);
   const B=client('marie'); await wait(20); B.__login({uid:'uB',email:'marie@test.fr',emailVerified:true}); await wait(300); await B.eval("acceptInvite(INV.in[0])"); await wait(300);

@@ -333,6 +333,13 @@ test('⛔ catalogue : champ en trop, au nom d’un autre, ou plus de 1000 entré
   await withAdmin(); await no(as('boss').doc('config/catalog').set(CATDOC({ x: 1 }))); await no(as('boss').doc('config/catalog').set(CATDOC({ by: 'uA' })));
   await no(as('boss').doc('config/catalog').set(CATDOC({ items: Array.from({ length: 1001 }, (_, i) => ({ id: 'i' + i, w: 'ab' })) })));
 });
+const TAUDOC = (extra = {}) => Object.assign({ items: [{ id: 'livret-a', bank: '', name: 'Livret A', plans: [{ name: '', r: [{ d: '2026-08-01', t: [{ u: 0, p: 1.7 }] }] }] }], v: 1, at: 1, by: 'uR' }, extra);
+test('✔ l’administrateur corrige les taux, tout le monde les lit', async () => { await withAdmin(); await yes(as('boss').doc('config/taux').set(TAUDOC())); await yes(as('bruno').doc('config/taux').get()); });
+test('⛔ un utilisateur ordinaire modifie ou supprime les taux', async () => { await withAdmin(); await no(as('bruno').doc('config/taux').set(TAUDOC({ by: 'uB' }))); await put('config', 'taux', TAUDOC()); await no(as('bruno').doc('config/taux').update({ items: [], by: 'uB' })); await no(as('boss').doc('config/taux').delete()); });
+test('⛔ taux : champ en trop, au nom d’un autre, ou plus de 300 entrées', async () => {
+  await withAdmin(); await no(as('boss').doc('config/taux').set(TAUDOC({ x: 1 }))); await no(as('boss').doc('config/taux').set(TAUDOC({ by: 'uA' })));
+  await no(as('boss').doc('config/taux').set(TAUDOC({ items: Array.from({ length: 301 }, (_, i) => ({ id: 'T' + i })) })));
+});
 const TITDOC = (extra = {}) => Object.assign({ items: [{ c: 'WPEA', name: 'iShares MSCI World PEA', kind: 'e', zone: 'Monde', pea: 1, isin: '', top: true, off: false }], v: 1, at: 1, by: 'uR' }, extra);
 test('✔ l’administrateur corrige les titres, tout le monde les lit', async () => { await withAdmin(); await yes(as('boss').doc('config/titres').set(TITDOC())); await yes(as('bruno').doc('config/titres').get()); });
 test('⛔ un utilisateur ordinaire modifie ou supprime les titres', async () => { await withAdmin(); await no(as('bruno').doc('config/titres').set(TITDOC({ by: 'uB' }))); await put('config', 'titres', TITDOC()); await no(as('bruno').doc('config/titres').update({ items: [], by: 'uB' })); await no(as('boss').doc('config/titres').delete()); });

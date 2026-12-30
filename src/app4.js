@@ -83,7 +83,7 @@ document.addEventListener('click', ev => {
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
     case 'showpaid': UI.showPaid = true; return render();
     // Épargne
-    case 'sav-per': case 'ti-per': case 'sav-in': case 'sav-out': case 'sav-more': case 'sav-cond': case 'sav-back': case 'pea-open': case 'pea-cash': case 'ti-list': case 'ti-flt': case 'ti-morel': case 'ti-open': case 'ti-fav':
+    case 'liv-open': case 'liv-plan': case 'sav-per': case 'ti-per': case 'sav-in': case 'sav-out': case 'sav-more': case 'sav-cond': case 'sav-back': case 'pea-open': case 'pea-cash': case 'ti-list': case 'ti-flt': case 'ti-morel': case 'ti-open': case 'ti-fav':
     case 'etf-new': case 'etf-open': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(a, id, b.dataset.v, b);
     case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
@@ -91,7 +91,7 @@ document.addEventListener('click', ev => {
     case 'sav-bal': return balancesDialog();
     case 'svmode': sv().mode = b.dataset.v; saveUser(); return render();
     case 'svmore': UI.svMore = !UI.svMore; return render();
-    case 'sv-use': { const tot = sum(accs(), x => aBal(x)), A = accs(); const w = tot > 0 ? sum(A, x => aBal(x) * num(x.rate)) / tot : 0;
+    case 'sv-use': { const tot = sum(accs(), x => aBal(x)), A = accs(); const w = tot > 0 ? sum(A, x => aBal(x) * taAvg(x)) / tot : 0;
       sv().capital = Math.round(tot * 100) / 100; if (w > 0) sv().rate = Math.round(w * 10) / 10; saveUser(); render(); return toast('Départ : ' + eur(tot)); }
     case 'sv-apply': { const v = Math.round(svSim(sv(), num(sv().rate)).d1 * 100) / 100; return mutate(() => { month(nowK()).savingGoal = v; }, 'Épargne prévue de ' + mlab(nowK()) + ' : ' + eur(v)); }
     case 'sv-take': sv().monthly = num(month(nowK()).savingGoal); sv().mode = 'fix'; saveUser(); render(); return toast('Versement repris : ' + eur(sv().monthly));

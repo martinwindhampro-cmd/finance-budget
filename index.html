@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-raJ0G0Z3A0G6xtgn01zxboLAd+hzrQseM9KiPeL7Xcg=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-E6HIfGqF36jBcWzgp5WQuZGu3jQ5h+6HT0g0NndevPo=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -489,6 +489,10 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ctr{text-align:center}.zleg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:calc(13*var(--u));font-weight:600}.zleg span{display:flex;align-items:center;gap:6px}.zleg i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}.pempty p{margin:0;color:var(--ink2);font-size:calc(14*var(--u));max-width:420px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(14*var(--u))}.kv:last-child{border-bottom:0}.kv>span:first-child{color:var(--ink2)}.kv .gain{font-size:calc(14*var(--u))}.kv b{text-align:right}
+/* intérêts des livrets */
+.tday{display:block;color:var(--mint);font-weight:700;font-size:calc(14*var(--u));margin-top:4px}
+.mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;height:112px;max-width:520px;width:100%}.mbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:center;font-size:calc(12*var(--u));color:var(--bkt)}.mbars i{background:var(--mint);border-radius:5px 5px 2px 2px;margin-bottom:5px;min-height:2px}
+.tier{display:flex;flex-direction:column;gap:6px;padding:8px 0}.tier>span{display:flex;justify-content:space-between;font-weight:700}.tier .bar{display:block;height:12px}.tauto{background:var(--soft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}.tauto .kv{padding:6px 0}#sp-ta:empty{display:none}#sp-ta{display:flex;flex-direction:column;gap:12px}
 .mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:8px 0}.mrow:last-child{border-bottom:0}.mrow .rs{white-space:normal}
 .pline{display:flex;flex-direction:column;gap:6px;padding:8px}.pline .pt{display:flex;justify-content:space-between;gap:10px}.pline .ptags,.pline .pcap,.pline .pnote{padding-left:0}
 .gring{position:relative;width:52px;height:52px;flex:none}.gring svg{width:100%;height:100%;fill:none;stroke:var(--line);stroke-width:6}.gring .on{stroke:#0F9F8C;stroke-linecap:round}.gring i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}
@@ -1149,8 +1153,9 @@ const both = (b = [], l = [], r = [], fn) => mergeList(b, l, r).map(x => { const
 const mergeLine = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b, l, r, ['qty']); o.qty = Math.max(0, Math.round((num(r.qty) + num(l.qty) - num(b.qty)) * 1e4) / 1e4); return o; };
 const mergeSet = (b = [], l = [], r = []) => [...r.filter(x => !b.includes(x) || l.includes(x)), ...l.filter(x => !b.includes(x) && !r.includes(x))];      // codes suivis
 function mergeAcc(b, l, r) {
-  const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days']); o.hist = mergeMap(b.hist, l.hist, r.hist);
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days', 'st']); o.hist = mergeMap(b.hist, l.hist, r.hist);
   if (l.px || r.px) o.px = mergeMap(b.px, l.px, r.px); if (l.days || r.days) o.days = mergeList(b.days, l.days, r.days).sort((x, y) => x.id < y.id ? -1 : 1);
+  if (l.st || r.st) o.st = mergeList(b.st, l.st, r.st).sort((x, y) => x.id < y.id ? -1 : 1);
   if (l.pf && r.pf) { const c0 = b.pf ? num(b.pf.cash) : histBal(b); o.pf = { cash: Math.round((num(r.pf.cash) + num(l.pf.cash) - c0) * 100) / 100, lines: both(b.pf?.lines, l.pf.lines, r.pf.lines, mergeLine) }; } else if (l.pf) o.pf = l.pf;
   if (o.pf) o.hist[nowK()] = pfVal(o);
   return o;
@@ -2369,7 +2374,7 @@ function vBudgets() {
 const AT = { 'Livret A': ['#14B8A6','bank'], 'LDDS': ['#10B981','sprout'], 'LEP': ['#84CC16','coin'], 'PEL': ['#6366F1','home'], 'PEA': ['#8B5CF6','trend'],
   'Assurance-vie': ['#0EA5E9','shield'], 'CTO': ['#A855F7','trend'], 'Crypto': ['#F59E0B','coin'], 'Autre': ['#94A3B8','tag'] };
 const accs = () => U.savAcc = U.savAcc || [];
-const aBal = (a, k = nowK()) => { if (a.pf && k >= nowK()) return pfVal(a); const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
+const aBal = (a, k = nowK()) => { if (a.pf && k >= nowK()) return pfVal(a); if (k >= nowK()) { const v = taBal(a); if (v != null) return v; } const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
 const aLast = a => { const ks = Object.keys(a.hist || {}).sort(); return ks.length ? ks[ks.length - 1] : null; };
 const svD = () => ({ capital: 0, monthly: 200, mode: 'fix', salary: 0, salGrowth: 2, pct: 10, raise: 0, bonus: 0, rate: 4, infl: 2, years: 20, goal: 50000 });
 const sv = () => U.savings = Object.assign(svD(), U.savings || {});
@@ -3463,7 +3468,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '30 déc. · v57';
+const APP_VERSION = '30 déc. · v58';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -5296,7 +5301,9 @@ const SAVT = {
   'Autre': { cap: 0, calc: 'd', pay: 'year', tax: 'pfu' } };
 const SCALC = { q: 'Par quinzaine (livrets réglementés)', d: 'Au jour le jour', m: 'Sur le solde de fin de mois' };
 const SPAY = { year: 'Une fois par an, au 31 décembre', month: 'Chaque mois' };
-const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'Imposable : prélèvement de 30 %' };
+const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'Imposable : prélèvement de 31,4 %' };
+// Livret A, LDDS, LEP : taux de l'État, avec sa date (app30.js) ; sinon le taux saisi
+const savRate = (c, k) => taLaw(c.type, k + '-01') || c.rate, savNet = c => c.tax !== 'pfu' ? 1 : c.type === 'PEL' ? .7 : 1 - TA_TAX.pfu;
 const savCfg = () => S.sav || null;
 function savDialog() {
   const c = savCfg() || {}, t0 = c.type || 'Livret A', d0 = Object.assign({}, SAVT[t0], c);
@@ -5339,21 +5346,21 @@ function savInterest() {
   const c = savCfg(); if (!c || !(c.rate > 0)) return null;
   const Y = nowK().slice(0, 4), first0 = Object.keys(S.months).filter(k => !isDraft(S.months[k])).sort()[0] || nowK();
   const K = []; for (let k = first0 > Y + '-01' ? first0 : Y + '-01'; k <= nowK(); k = kAdd(k, 1)) K.push(k);      // tous les mois, même jamais ouverts
-  const net = v => c.tax === 'pfu' ? v * 0.7 : v;
+  const net = v => v * savNet(c), rate = savRate(c, nowK());
   // mois écoulés : complets ; mois en cours : au prorata (jusqu'à aujourd'hui)
   let ytd = 0; const per = {};
-  K.forEach(k => { let v = savMonthInt(k, c.rate, c.calc); if (k === nowK()) v *= today() / dim(k); per[k] = v; ytd += v; });
+  K.forEach(k => { let v = savMonthInt(k, savRate(c, k), c.calc); if (k === nowK()) v *= today() / dim(k); per[k] = v; ytd += v; });
   const bal = calc(month(nowK()), nowK()).current, first = K[0];
   const rest = (() => { const now = new Date(), end = new Date(now.getFullYear(), 11, 31); return Math.max(0, (end - now) / 864e5) / 365; })();
-  const year = ytd + Math.max(0, bal) * c.rate / 100 * rest;
-  return { c, Y, ytd: net(ytd), year: net(year), brut: year, bal, first, per, net, partial: first && first > Y + '-01' };
+  const year = ytd + Math.max(0, bal) * rate / 100 * rest;
+  return { c, Y, ytd: net(ytd), year: net(year), brut: year, bal, rate, day: net(Math.max(0, bal) * rate / 36500), first, per, net, partial: first && first > Y + '-01' };
 }
 // Intérêts déjà enregistrés (lignes « Intérêts ») et prochain versement à noter
 function savDue(I) {
   const c = I.c, tracked = k => Object.keys(S.months).some(x => x <= k && !isDraft(S.months[x])), has = p => Object.values(S.months).some(m => m.incomes.some(i => i.int === p));
-  if (c.pay === 'month') { const pk = kAdd(nowK(), -1); if (tracked(pk) && !has(pk)) { const v = I.net(savMonthInt(pk, c.rate, c.calc)); return v >= 0.01 ? { p: pk, k: nowK(), day: '1', amt: v, label: 'Intérêts ' + mlab(pk).toLowerCase() } : null; } return null; }
+  if (c.pay === 'month') { const pk = kAdd(nowK(), -1); if (tracked(pk) && !has(pk)) { const v = I.net(savMonthInt(pk, savRate(c, pk), c.calc)); return v >= 0.01 ? { p: pk, k: nowK(), day: '1', amt: v, label: 'Intérêts ' + mlab(pk).toLowerCase() } : null; } return null; }
   const py = String(+I.Y - 1), dec = py + '-12';
-  if (nowK() <= I.Y + '-02' && tracked(dec) && !has(py)) { const v = I.net(Object.keys(S.months).filter(k => k.startsWith(py)).reduce((s, k) => s + savMonthInt(k, c.rate, c.calc), 0)); return v >= 0.01 ? { p: py, k: dec, day: '31', amt: v, label: 'Intérêts ' + py } : null; }
+  if (nowK() <= I.Y + '-02' && tracked(dec) && !has(py)) { const v = I.net(Object.keys(S.months).filter(k => k.startsWith(py)).reduce((s, k) => s + savMonthInt(k, savRate(c, k), c.calc), 0)); return v >= 0.01 ? { p: py, k: dec, day: '31', amt: v, label: 'Intérêts ' + py } : null; }
   return null;
 }
 function savIntHTML() {
@@ -5364,7 +5371,7 @@ function savIntHTML() {
   const I = savInterest(), due = I && savDue(I), capP = c.cap ? Math.min(100, Math.max(0, I.bal) / c.cap * 100) : 0;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="ch"><h2>💰 Intérêts ${I.Y}</h2><button class="lnk" data-a="sav-int">Modifier</button></div>
-    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${String(c.rate).replace('.', ',')} %</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de 30 %'}</p>
+    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${pcTxt(I.rate)}</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de ' + pcTxt(r2((1 - savNet(c)) * 100))} · <b class="num" style="color:var(--ok)">${taPlus(I.day)} aujourd’hui</b></p>
     <div class="savint">
       <span><small>Gagnés depuis le ${I.partial ? '1er ' + mlab(I.first).toLowerCase() : '1er janvier'}</small><b class="num">${eur(I.ytd)}</b></span>
       <span><small>Estimés sur ${I.Y}${c.tax === 'pfu' ? ' (net)' : ''}</small><b class="num">${eur(I.year)}</b></span>
@@ -6532,16 +6539,16 @@ const SAV_PRESETS = {
   'PEL': { cap: 61200, tax: 'pfu', access: 'bloque', hint: 'Prévu pour rester bloqué (4 ans minimum). Plafond légal : 61 200 €.' },
   'Assurance-vie': { tax: 'av', access: 'libre', hint: 'Tu peux retirer quand tu veux ; l’impôt sur les gains baisse après 8 ans.' },
   'PEA': { cap: 150000, tax: 'pea', access: 'libre', hint: 'Retirer avant 5 ans ferme le plan (sauf cas prévus). Plafond des versements : 150 000 €.' },
-  'CTO': { tax: 'pfu', access: 'libre', hint: 'Compte-titres : disponible, gains imposés (30 % en général).' },
+  'CTO': { tax: 'pfu', access: 'libre', hint: 'Compte-titres : disponible, gains imposés (31,4 % en général).' },
   'Crypto': { tax: 'pfu', access: 'libre', hint: 'La valeur varie beaucoup : mets ton solde à jour de temps en temps.' },
-  'Autre': { access: 'libre', hint: 'Livret de ta banque, compte à terme, parts sociales…' }
+  'Autre': { access: 'libre', hint: 'Livret ou compte épargne de ta banque, compte à terme, parts sociales…' }
 };
 const SAV_ACCESS = { libre: ['Disponible', 'ok'], preavis: ['Sur préavis', 'warn'], bloque: ['Bloqué', 'bad'] };
-const SAV_TAX = { '': '', exo: 'Sans impôt', pfu: 'Flat tax 30 %', ir: 'Barème de l’impôt', av: 'Régime assurance-vie', pea: 'Régime PEA' };
+const SAV_TAX = { '': '', exo: 'Sans impôt', pfu: 'Flat tax 31,4 %', ir: 'Barème de l’impôt', av: 'Régime assurance-vie', pea: 'Régime PEA' };
 const SAV_BANKS = ['Boursorama', 'Crédit Agricole', 'BNP Paribas', 'Société Générale', 'Caisse d’Épargne', 'La Banque Postale', 'LCL', 'Crédit Mutuel', 'CIC', 'Banque Populaire', 'Fortuneo', 'Hello bank!', 'ING', 'Revolut', 'Trade Republic', 'N26'];
 const MONTH_OK = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '');
 const savAccess = a => SAV_ACCESS[a.access] ? a.access : 'libre';
-const placeYear = a => aBal(a) * num(a.rate) / 100;           // intérêts d'un an, avant impôt, au solde actuel
+const placeYear = a => taYear(a);           // intérêts d'un an, avant impôt, au solde actuel
 const savBank = a => String(a.bank || '').trim();
 
 // Étiquettes des conditions d'un placement (disponibilité, échéance, impôt, ouverture)
@@ -6549,7 +6556,7 @@ function savTags(a, short) {
   const ac = savAccess(a), [lab, cls] = SAV_ACCESS[ac], T = [];
   const when = MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '';
   T.push([ac === 'libre' ? lab : ac === 'preavis' ? lab + (num(a.notice) ? ' · ' + Math.round(num(a.notice)) + ' j' : '') + when : lab + when, cls]);
-  if (!short && SAV_TAX[a.tax]) T.push([SAV_TAX[a.tax], '']);
+  if (!short && SAV_TAX[a.tax]) T.push([a.type === 'PEL' && a.tax === 'pfu' ? 'Flat tax 30 %' : SAV_TAX[a.tax], '']);
   if (!short && MONTH_OK(a.opened)) T.push(['Ouvert en ' + mlab(a.opened).toLowerCase(), '']);
   if (MONTH_OK(a.until) && ac === 'libre') T.push(['Échéance ' + mlab(a.until).toLowerCase(), 'warn']);
   return T.map(([t, c]) => `<span class="ptag ${c}">${esc(t)}</span>`).join('');
@@ -6587,11 +6594,12 @@ function savProductDialog(id) {
   const v = k => a && a[k] != null ? a[k] : (a ? '' : (pre()[k] ?? ''));
   const sel = (idf, opts, cur) => `<select class="in" id="${idf}">${opts.map(([val, l]) => `<option value="${esc(val)}"${val === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   d.innerHTML = `<form class="dw"><div class="dh"><h2>${a ? esc(a.name) : 'Nouveau placement d’épargne'}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
-    <div class="fl"><span>Type de placement</span><div class="chips" role="group" aria-label="Type de placement">${Object.keys(AT).map(t => `<button type="button" class="chip${t === type ? ' on' : ''}" data-spt="${esc(t)}" aria-pressed="${t === type}">${esc(t)}</button>`).join('')}</div><small id="sp-hint">${esc(pre().hint || '')} <i>Repères indicatifs, vérifie auprès de ta banque.</i></small></div>
+    <div class="fl"><span>Type de placement</span><div class="chips" role="group" aria-label="Type de placement">${Object.keys(AT).map(t => `<button type="button" class="chip${t === type ? ' on' : ''}" data-spt="${esc(t)}" aria-pressed="${t === type}">${t === 'Autre' ? 'Livret de banque, autre' : esc(t)}</button>`).join('')}</div><small id="sp-hint">${esc(pre().hint || '')} <i>Repères indicatifs, vérifie auprès de ta banque.</i></small></div>
     <label class="fl">Nom<input class="in" id="f_name" maxlength="60" value="${esc(a ? a.name : '')}" placeholder="ex. Livret A Boursorama"></label>
-    <label class="fl">Banque<input class="in" id="f_bank" list="sp-banks" maxlength="40" autocomplete="off" value="${esc(a ? a.bank || '' : '')}" placeholder="ex. Boursorama"><datalist id="sp-banks">${SAV_BANKS.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
+    <label class="fl">Banque<input class="in" id="f_bank" list="sp-banks" maxlength="40" autocomplete="off" value="${esc(a ? a.bank || '' : '')}" placeholder="ex. Boursorama"><datalist id="sp-banks">${taBanks().map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
+    <div id="sp-ta"></div>
     <div class="row2"><label class="fl">${a && a.pf ? 'Espèces' : 'Solde actuel'}<input class="in" id="f_bal" inputmode="decimal" value="${esc(fmtIn(a ? (a.pf ? pfOf(a).cash : aBal(a)) : ''))}" placeholder="0,00"></label>
-    <label class="fl">Taux annuel (%)<input class="in" id="f_rate" inputmode="decimal" value="${esc(fmtIn(a ? a.rate : ''))}" placeholder="ex. 1,7"></label></div>
+    <label class="fl" id="sp-rate">Taux annuel (%)<input class="in" id="f_rate" inputmode="decimal" value="${esc(fmtIn(a ? a.rate : ''))}" placeholder="ex. 1,7"></label></div>
     <details class="sp-cond"${a ? ' open' : ''}><summary>Conditions de ce placement</summary>
       <label class="fl">Disponibilité${sel('f_access', [['libre', 'Disponible à tout moment'], ['preavis', 'Sur préavis'], ['bloque', 'Bloqué (jusqu’à une date)']], savAccessOf(a, pre()))}</label>
       <div class="row2"><label class="fl" id="sp-notice-l">Préavis (jours)<input class="in" id="f_notice" inputmode="numeric" value="${esc(fmtIn(a ? a.notice : ''))}" placeholder="ex. 30"></label>
@@ -6599,27 +6607,32 @@ function savProductDialog(id) {
       <div class="row2"><label class="fl">Plafond (€)<input class="in" id="f_cap" inputmode="decimal" value="${esc(fmtIn(v('cap') === '' ? '' : v('cap')))}" placeholder="aucun"></label>
       <label class="fl">Impôt sur les gains${sel('f_tax', Object.entries(SAV_TAX).map(([k, l]) => [k, l || 'Je ne sais pas'] ), a ? a.tax || '' : pre().tax || '')}</label></div>
       <label class="fl">Ouvert en<input class="in" id="f_opened" type="month" value="${esc(MONTH_OK(v('opened')) ? v('opened') : '')}"></label>
+      <div class="row2"><label class="fl">Taux promo (%)<input class="in" id="f_pr" inputmode="decimal" value="${esc(fmtIn(a?.prm ? a.prm.r : ''))}" placeholder="aucun"></label><label class="fl">Jusqu’au<input class="in" id="f_pu" type="date" value="${esc(a?.prm ? a.prm.u : '')}"></label></div>
+      <label class="fl">Promo limitée aux premiers (€)<input class="in" id="f_pm" inputmode="decimal" value="${esc(fmtIn(a?.prm && a.prm.m ? a.prm.m : ''))}" placeholder="tout le solde"></label>
       <label class="fl">Note<input class="in" id="f_note" maxlength="200" value="${esc(a ? a.note || '' : '')}" placeholder="ex. taux promo jusqu’en juin, versement le 5…"></label>
     </details>
     <div class="dact">${a ? '<button type="button" class="btn danger" data-del>Supprimer</button>' : ''}<button class="btn p">Enregistrer</button></div></form>`;
   const f = d.querySelector('form'), $$f = s => f.querySelector(s), notice = () => { $$f('#sp-notice-l').hidden = $$f('#f_access').value !== 'preavis'; };
-  d.querySelector('[data-x]').onclick = () => d.close(); notice(); $$f('#f_access').onchange = notice;
+  const ta = taForm(f, a, () => type); d.querySelector('[data-x]').onclick = () => d.close(); notice(); $$f('#f_access').onchange = notice;
   if (a) d.querySelector('[data-del]').onclick = () => { d.close(); ask('Supprimer ce placement et son historique ?', { ok: 'Supprimer', danger: 1 }).then(yes => yes && userMut(() => { U.savAcc = accs().filter(x => x.id !== id); }, 'Placement supprimé')); };
   f.addEventListener('click', e => {     // choisir un type remplit les repères (sans écraser ce que tu as déjà saisi)
     const b = e.target.closest('[data-spt]'); if (!b) return; const old = type; type = b.dataset.spt; const P = pre();
     f.querySelectorAll('[data-spt]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
     $$f('#sp-hint').innerHTML = esc(P.hint || '') + ' <i>Repères indicatifs, vérifie auprès de ta banque.</i>';
     const nm = $$f('#f_name'); if (!nm.value.trim() || nm.value === old) nm.value = type;
-    $$f('#f_access').value = P.access || 'libre'; $$f('#f_tax').value = P.tax || ''; $$f('#f_cap').value = P.cap ? fmtIn(P.cap) : ''; notice();
+    $$f('#f_access').value = P.access || 'libre'; $$f('#f_tax').value = P.tax || ''; $$f('#f_cap').value = P.cap ? fmtIn(P.cap) : ''; notice(); ta.type();
   });
   f.onsubmit = e => {
     e.preventDefault(); const g = s => $$f(s).value.trim();
     const bal = g('#f_bal') === '' ? 0 : parseAmt(g('#f_bal')), rate = g('#f_rate') === '' ? 0 : parseAmt(g('#f_rate'));
     if (rate < 0 || rate > 100) { toast('Le taux doit être entre 0 et 100 %'); return; }
+    const pr = g('#f_pr') === '' ? 0 : parseAmt(g('#f_pr')), pu = g('#f_pu'), pm = g('#f_pm') === '' ? 0 : parseAmt(g('#f_pm'));
+    if (pr < 0 || pr > 30) { toast('Le taux promo doit être entre 0 et 30 %'); return; } if (pr > 0 && !/^\d{4}-\d\d-\d\d$/.test(pu)) { toast('Indique la date de fin du taux promo'); return; }
     const acc = g('#f_access'), until = g('#f_until'), opened = g('#f_opened'), cap = g('#f_cap') === '' ? 0 : parseAmt(g('#f_cap')), notice_ = g('#f_notice') === '' ? 0 : Math.round(parseAmt(g('#f_notice')));
     userMut(() => {
       const x = a ? accs().find(y => y.id === id) : (accs().push({ id: uid(), hist: {} }), accs()[accs().length - 1]);
-      x.name = g('#f_name') || type; x.type = type; x.rate = rate; setBal(x, bal);
+      x.name = g('#f_name') || type; x.type = type; ta.save(x, rate); if (!a || a.pf || bal !== aBal(a)) setBal(x, bal);
+      if (pr > 0) x.prm = { r: pr, u: pu, m: pm > 0 ? pm : 0, d: x.prm?.d || todayISO() }; else delete x.prm;
       const set = (k, val) => { if (val) x[k] = val; else delete x[k]; };
       set('bank', g('#f_bank')); set('access', acc !== 'libre' ? acc : ''); set('notice', acc === 'preavis' && notice_ > 0 ? notice_ : 0);
       set('until', MONTH_OK(until) ? until : ''); set('opened', MONTH_OK(opened) ? opened : ''); set('cap', cap > 0 ? cap : 0); set('tax', g('#f_tax')); set('note', g('#f_note'));
@@ -6983,6 +6996,53 @@ function pxParse(txt, fx) {
 const hiParse = s => String(s || '').split('|').map(x => { const m = /^(\d{5}):([\d.,\s]+)$/.exec(x.trim()), p = m && tiNum(m[2]); return p > 0 ? [new Date(Date.UTC(1899, 11, 30) + +m[1] * 864e5).toISOString().slice(0, 10), p] : null; }).filter(Boolean);
 const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX_SHEET + '/gviz/tq?tqx=out:csv&headers=1' + (extra || '&sheet=' + PX_TAB) + (tq ? '&tq=' + encodeURIComponent(tq) : '');
 
+/* ============================== TAUX D'ÉPARGNE (partagé appli / administrateur) ==============================
+   Liste de base : taux.json à la racine (fabriqué par src/data/taux-gen.py). Corrections de l'administrateur : config/taux = { items, v, at, by }.
+   Un livret = { id, bank ('' = toutes), name, kind 'regle'|'bancaire', plans:[{ name, r:[{ d: date d'effet, t:[{ u: jusqu'à (0 = au-delà), p: taux brut % }] }] }],
+     cap, calc 'q' quinzaine | 'd' jour, pay 'y'|'m'|'w'|'d', tax 'exo'|'pfu'|'pel', cond, src, chk (relevé le), ok (1 = recoupé), promo, off }.
+   Un nouveau taux s'AJOUTE avec sa date : l'ancien reste, le passé ne change pas.                                          */
+const TA_MAX = 300, TA_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
+const taNum = (v, max) => { v = +v; return isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1e4) / 1e4 : null; };
+function taTiers(L) {
+  const T = (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? { u: x[0], p: x[1] } : x || {}).map(x => ({ u: taNum(x.u, 1e9), p: taNum(x.p, 30) })).filter(x => x.u != null && x.p != null).slice(0, 12);
+  T.sort((a, b) => (a.u || 1e12) - (b.u || 1e12)); return T.length && T[T.length - 1].u === 0 && T.filter(x => !x.u).length === 1 ? T : null;
+}
+function taClean(x) {
+  if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(x.id)) return null;
+  const txt = (v, n) => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, n) : '', one = (v, o, d) => Object.prototype.hasOwnProperty.call(o, v) ? v : d;
+  const plans = (Array.isArray(x.plans) ? x.plans : []).slice(0, 12).map(p => ({ name: txt(p && p.name, 40), r: (Array.isArray(p && p.r) ? p.r : []).map(y => Array.isArray(y) ? { d: y[0], t: taTiers(y[1]) } : { d: y && y.d, t: taTiers(y && y.t) }).filter(y => TA_DAY.test(y.d || '') && y.t).sort((a, b) => a.d < b.d ? -1 : 1).slice(-40) })).filter(p => p.r.length);
+  const name = txt(x.name, 60); if (!plans.length || !name) return null; const P = x.promo, pr = P && taNum(P.rate, 30);
+  return { id: x.id, bank: txt(x.bank, 40), name, kind: x.kind === 'regle' ? 'regle' : 'bancaire', plans, cap: taNum(x.cap, 1e9) || 0, calc: one(x.calc, TA_CALC, 'q'), pay: one(x.pay, TA_PAY, 'y'), tax: one(x.tax, TA_TAXL, 'pfu'), cond: txt(x.cond, 200),
+    src: /^https:\/\/[^\s<>"']{4,300}$/.test(x.src || '') ? x.src : '', chk: TA_DAY.test(x.chk || '') ? x.chk : '', ok: x.ok === 1 || x.ok === true ? 1 : 0, off: x.off === true,
+    promo: pr ? { rate: pr, months: taNum(P.months, 60) || 0, max: taNum(P.max, 1e9) || 0, until: TA_DAY.test(P.until || '') ? P.until : '', cond: txt(P.cond, 160) } : null };
+}
+// Liste finale : Map id → livret. Une correction de l'administrateur remplace la fiche, mais reçoit les taux du site relevés après elle et plus récents que son dernier taux.
+function taMerge(base, items, all) {
+  const M = new Map((Array.isArray(base) ? base : []).map(taClean).filter(Boolean).map(t => [t.id, t]));
+  (Array.isArray(items) ? items : []).slice(0, TA_MAX).map(taClean).filter(Boolean).forEach(t => {
+    const b = M.get(t.id); if (b && b.chk > t.chk) { t.plans.forEach(p => { const q = b.plans.find(z => z.name === p.name); if (q) p.r = [...p.r, ...q.r.filter(y => y.d > p.r[p.r.length - 1].d)].sort((x, y) => x.d < y.d ? -1 : 1); }); }
+    if (t.off && !all) M.delete(t.id); else M.set(t.id, t);
+  });
+  return M;
+}
+const taAt = (t, plan, day) => { const p = t.plans.find(z => z.name === plan) || t.plans[0]; let c = p.r[0]; p.r.forEach(y => { if (y.d <= day) c = y; }); return c; };
+const pcTxt = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %', taEur = v => v.toLocaleString('fr-FR') + ' €';
+const taTxt = T => T.map((x, i) => pcTxt(x.p) + (x.u ? ' jusqu’à ' + taEur(x.u) : i ? ' au-delà' : '')).join(', puis ');
+// Intérêts bruts d'un an pour un solde, tranche par tranche
+const taGross = (T, b) => { let lo = 0, s = 0; for (const x of T) { const hi = x.u || Infinity; if (b > lo) s += (Math.min(b, hi) - lo) * x.p / 100; lo = hi; if (b <= lo) break; } return s; };
+// Saisie de l'administrateur : « formule | 2026-12-18 | 2,75 jusqu'à 500 ; 0,75 », une ligne par taux
+const taLines = t => t.plans.flatMap(p => p.r.map(y => [p.name, y.d, y.t.map(x => String(x.p).replace('.', ',') + (x.u ? ' jusqu’à ' + x.u : '')).join(' ; ')].join(' | '))).join('\n');
+function taParse(s) {
+  const P = []; for (const l of String(s || '').split('\n').map(x => x.trim()).filter(Boolean)) {
+    const c = l.split('|').map(x => x.trim()); if (c.length === 2) c.unshift(''); if (c.length !== 3 || !TA_DAY.test(c[1])) return { err: 'Ligne à corriger : « ' + l + ' »' };
+    const n = v => parseFloat(v.replace(/[\s\u00a0\u202f€%]/g, '').replace(',', '.')), raw = c[2].split(';').map(x => { const m = x.split(/jusqu.?[àa]/i); return { p: n(m[0]), u: m.length > 1 ? n(m[1]) : 0 }; }), t = taTiers(raw);
+    if (!t || t.length !== raw.length) return { err: 'Taux à corriger : « ' + c[2] + ' ». La dernière tranche n’a pas de « jusqu’à ».' };
+    let p = P.find(x => x.name === c[0]); if (!p) P.push(p = { name: c[0], r: [] }); if (p.r.some(y => y.d === c[1])) return { err: 'Deux taux à la même date : ' + c[1] }; p.r.push({ d: c[1], t });
+  }
+  return P.length ? { plans: P } : { err: 'Écris au moins un taux.' };
+}
+
 /* ============================== TABLE PARTAGÉE TENUE PAR L'ADMINISTRATEUR ==============================
    Firestore : config/mapping = { items: [...], v, at, by }. Lecture : tout utilisateur connecté. Écriture : seulement un administrateur
    (un document admins/{uid} créé à la main dans la console Firebase). L'appli s'en sert pour deviner la catégorie et le logo d'un libellé,
@@ -7015,7 +7075,7 @@ function mapStart() {                                       // à la connexion ;
     ANN = x && x.on === true && typeof x.text === 'string' && x.text.trim() ? { text: x.text.trim().slice(0, 300), kind: x.kind === 'warn' ? 'warn' : 'info', v: +x.v || 0, until: +x.until || 0 } : null;
     annBar();
   }, () => {}));
-  catalogStart(); tiStart();
+  catalogStart(); tiStart(); taStart();
   db.collection('admins').doc(currentUser.uid).get().then(d => { const was = IS_ADMIN; IS_ADMIN = d.exists; if (loaded && IS_ADMIN !== was && UI.view === 'parametres') render(); }).catch(() => { IS_ADMIN = false; });
 }
 function adminCardHTML() {
@@ -7492,7 +7552,7 @@ const setDay = (L, v) => { const d = todayISO(); L = (Array.isArray(L) ? L : [])
 const lastV = L => { const x = Array.isArray(L) && L[L.length - 1]; return x && x.id === todayISO() ? num(x.v) : null; };
 function savRecord() {      // note les valeurs du jour dans U ; dit si quelque chose a changé
   let ch = false;
-  accs().forEach(a => { if (!a.pf) return; const v = pfVal(a);
+  accs().forEach(a => { if (!a.pf) { if (taNote(a)) ch = true; return; } const v = pfVal(a);
     if (a.pf.lines.length || a.days) if (lastV(a.days) !== v) { a.days = setDay(a.days, v); ch = true; }
     if (num((a.hist || {})[nowK()]) !== v || !(nowK() in (a.hist || {}))) { a.hist = a.hist || {}; a.hist[nowK()] = v; ch = true; }
     a.pf.lines.forEach(l => { const x = pxLive(l.code), o = a.px && a.px[l.code]; if (x && (!o || o.t < x.t)) { a.px = Object.assign({}, a.px, { [l.code]: { p: x.p, t: x.t } }); ch = true; } }); });
@@ -7716,8 +7776,9 @@ const savHist = a => a.pf ? (a.days || []).map(x => ({ id: x.id, v: num(x.v) }))
 function savCard(a) {
   const pf = isPf(a), i = pf ? pfInfo(a) : null, prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0, bal = aBal(a), cap = num(a.cap);
   const lock = savAccess(a) !== 'libre' ? SAV_ACCESS[savAccess(a)][0] + (MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '') : '';
-  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' % par an' : 'Taux à renseigner');
-  return `<button class="scd" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'sav-acc'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(savHist(a), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(foot)}</small></span></button>`;
+  const full = lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : '');
+  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : taAvg(a) ? pcTxt(taAvg(a)) + ' par an' : 'Taux à renseigner'), day = pf ? '' : taDay(a);
+  return `<button class="scd" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'liv-open'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(savHist(a), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(day ? (full ? full + ' · ' + day : day + ' · ' + pcTxt(taAvg(a))) : foot)}</small></span></button>`;
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
@@ -7725,21 +7786,22 @@ function tiRow(t, star) {
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
-  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres));
+  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti), liv = !pea && !t && !UI.titres && accs().find(a => a.id === UI.liv && !isPf(a)); taLoad().then(ch => { if (ch && UI.view === 'epargne' && !$('ti-l')) render(); }); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres || liv));
   if (line) { V.innerHTML = vTitre(line.code ? tiOf(line.code) : null, pea, line); return; }
   if (t) { const h = holders(t.c)[0]; V.innerHTML = vTitre(t, h?.a, h?.l); return; }
   if (UI.titres) { vTitres(V); return; }
   if (pea) { V.innerHTML = vPea(pea); return; }
+  if (liv) { V.innerHTML = vLivret(liv); return; }
   const A = accs(), SB = savBankIds(), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current)), tot = r2(sum(A, a => aBal(a)) + bankInc);
   const c = curveHTML(savPoints(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: tot > 0 ? '' : 'Ajoute ton premier placement pour suivre ton épargne' });
   const fav = favs().map(tiOf).filter(Boolean), top = tiAll().filter(x => x.top), R = fav.length ? fav.slice(0, 6) : top.slice(0, 5), n = tiAll().length; hiNeed(R.map(x => x.c));
   const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
     return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
       <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}</div>${tot > 0 ? c.html : ''}
+  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}${taHead(A)}</div>${tot > 0 ? c.html : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('trend', 'Titres', 'ti-list')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
   <div class="scar" role="group" aria-label="Mes placements">${A.slice().sort((x, y) => aBal(y) - aBal(x)).map(savCard).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
-  <div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
+  ${taNextHTML(A)}<div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
   <div class="slc">${SB.length ? `<section class="card sl" aria-label="Comptes bancaires d’épargne">${secH('Comptes d’épargne', `<b class="num">${eur(bankInc)}</b>`)}${sbRows}</section>` : ''}
   ${goalsHTML()}</div></div>
   ${UI.simOpen ? simHTML(tot) : ''}`;
@@ -7844,7 +7906,9 @@ function savAction(a, id, v, b) {
     case 'sav-more': return savMenu();
     case 'sav-cond': return savCondDialog();
     case 'pea-open': UI.pea = id; UI.etf = UI.ti = null; UI.titres = false; return top();
-    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = null; return top();
+    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = UI.liv = null; return top();
+    case 'liv-open': UI.liv = id; UI.pea = UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'liv-plan': return taPlan(id, v);
     case 'pea-cash': return peaCash();
     case 'ti-list': UI.titres = true; UI.tq = ''; UI.tn = 30; return top();
     case 'ti-flt': UI.tf = v; UI.tn = 30; return render();
@@ -7858,6 +7922,134 @@ function savAction(a, id, v, b) {
     case 'etf-edit': return etfEdit();
     case 'etf-px': return etfPrice();
   }
+}
+
+/* ============================== ÉPARGNE : INTÉRÊTS JOUR APRÈS JOUR ==============================
+   Taux : taux.json + corrections de l'administrateur (config/taux). Code commun : mapcore.js (taClean, taMerge, taAt, taGross…).
+   Un placement garde : a.tx = { id: livret de la liste, pl:[{ id: jour, p: formule }] } (sans tx : a.rate saisi à la main, a.rh = ses anciens taux),
+     a.prm = { r, u, m, d } taux promo personnel, a.st = [{ id: jour, v }] soldes SAISIS, a.auto = dernier solde écrit par l'appli.
+   Le solde du jour = dernier solde saisi + intérêts VERSÉS depuis (jamais les intérêts seulement acquis). Livret A, LDDS, LEP : toujours le taux de l'État. */
+const TA_TAX = { exo: 0, pel: .3, pfu: .314 }, TA_LAW = { 'Livret A': 'livret-a', 'LDDS': 'ldds', 'LEP': 'lep' }, TA_NO = ['PEA', 'CTO', 'Crypto', 'Assurance-vie'], TA_OLD = '2000-01-01';
+const TA0 = (() => { const f = (id, name, cap, r) => ({ id, bank: '', name, kind: 'regle', cap, calc: 'q', pay: 'y', tax: 'exo', chk: '2026-12-30', ok: 1, plans: [{ name: '', r: r.map(([d, p]) => [d, [[0, p]]]) }] }), A = [['2025-02-01', 2.4], ['2025-08-01', 1.7], ['2026-02-01', 1.5], ['2026-08-01', 1.7]];
+  return [f('livret-a', 'Livret A', 22950, A), f('ldds', 'LDDS', 12000, A), f('lep', 'LEP', 10000, [['2025-02-01', 3.5], ['2025-08-01', 2.7], ['2026-02-01', 2.5]])]; })();     // avant le premier chargement
+let TABASE = (x => Array.isArray(x) && x.length ? x : null)(lsGet('taBase')), TAADM = lsGet('taAdm'), TA = new Map(), taVer = 0, taNo = 0, taOk = false, taBusy = null, taMemo = new WeakMap();
+function taSet() { TA = taMerge(TABASE || TA0, TAADM && TAADM.items); taVer++; }
+taSet();
+function taStart() {
+  subs.push(db.collection('config').doc('taux').onSnapshot(d => {
+    if (!d.exists) return; const x = dataOf(d); if (!Array.isArray(x.items)) return;
+    TAADM = { items: x.items, v: x.v }; lsSet('taAdm', TAADM); taSet(); if (loaded && UI.view === 'epargne') render();
+  }, () => {}));
+}
+function taLoad() {
+  if (taOk || Date.now() - taNo < 60e3) return Promise.resolve(false); if (taBusy) return taBusy;
+  return taBusy = Promise.resolve().then(() => fetch('taux.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    if (!j || !Array.isArray(j.items) || !taMerge(j.items).has('livret-a')) throw 0; const ch = js(TABASE) !== js(j.items); TABASE = j.items; taOk = true; if (ch) { lsSet('taBase', TABASE); taSet(); } return ch;
+  }).catch(() => { taNo = Date.now(); return false; }).finally(() => { taBusy = null; });
+}
+const taItem = a => TA.get(TA_LAW[a.type] || a.tx?.id) || null;
+const taLaw = (type, day) => { const t = TA.get(TA_LAW[type]); return t ? taAt(t, '', day).t[0].p : 0; };
+const lastAt = (L, day) => { let c = L[0]; L.forEach(x => { if (x.id <= day) c = x; }); return c; };
+const taPlanOf = (a, day = todayISO()) => a.tx?.pl?.length ? lastAt(a.tx.pl, day).p : '';
+function taTiersOf(a, day = todayISO()) {      // tranches en vigueur ce jour-là
+  const t = taItem(a); let T = t ? taAt(t, taPlanOf(a, day), day).t : [{ u: 0, p: num(a.rh?.length ? lastAt(a.rh, day).r : a.rate) }];
+  const p = a.prm; if (p && num(p.r) > 0 && day <= p.u && day >= (p.d || '')) T = num(p.m) > 0 ? [{ u: num(p.m), p: num(p.r) }, ...T.filter(x => !x.u || x.u > p.m)] : [{ u: 0, p: num(p.r) }];
+  return T;
+}
+const taOn = a => !isPf(a) && !TA_NO.includes(a.type) && taTiersOf(a).some(x => x.p > 0);
+const taConf = a => { const t = taItem(a); return t ? { calc: t.calc, pay: t.pay, tax: t.tax } : { calc: 'q', pay: 'y', tax: a.tax === 'exo' ? 'exo' : a.type === 'PEL' ? 'pel' : a.tax === 'ir' ? 'ir' : 'pfu' }; };
+const taKeep = (c, y) => c.tax === 'pfu' ? 1 - (y >= 2026 ? TA_TAX.pfu : .3) : 1 - (TA_TAX[c.tax] || 0);        // part gardée après impôt
+const taYear = a => isPf(a) ? 0 : taGross(taTiersOf(a), aBal(a)), taAvg = a => { if (isPf(a)) return num(a.rate); const b = aBal(a), T = taTiersOf(a); return b > 0 ? taGross(T, b) / b * 100 : T[0].p; };
+
+// Rejoue le placement jour par jour depuis le premier solde connu, jusqu'au prochain versement
+function taRun(a) {
+  if (isPf(a) || !a.st || !a.st.length) return null; const now = todayISO(), L = a.st, z = L[L.length - 1], key = [now, taVer, L.length, z.id, z.v, a.type, a.rate, a.tax, js(a.tx || 0), js(a.prm || 0), js(a.rh || 0)].join('|'), m = taMemo.get(a); if (m && m.key === key) return m.R;
+  const C = taConf(a), on = taOn(a), D = s => { const [y, mo, d] = s.split('-').map(Number); return Date.UTC(y, mo - 1, d); }, R = { on, C, since: L[0].id, bal: num(z.v), acc: 0, day: 0, ytd: 0, months: {}, next: null };
+  let bal = num(L[0].v), qb = bal, i = 1, pend = 0, q = 0, qn = 0, T = null, seen = false;
+  if (on || L.length > 1) for (let t = D(L[0].id), n = 0; n < 8000; t += 864e5, n++) {
+    const o = new Date(t), id = o.toISOString().slice(0, 10), y = o.getUTCFullYear(), dd = o.getUTCDate(), end = new Date(Date.UTC(y, o.getUTCMonth() + 1, 0)).getUTCDate(), nd = dd < 16 ? 15 : end - 15, k = taKeep(C, y), was = pend + q;
+    if (dd === 1 || dd === 16 || !n) { T = taTiersOf(a, id); qb = bal; }
+    if (C.calc === 'd') T = taTiersOf(a, id);
+    while (i < L.length && L[i].id <= id) { const v = num(L[i].v); if (v < bal) qb = Math.max(0, qb + v - bal); bal = v; i++; }      // retrait : retiré dès le début de la quinzaine ; versement : à partir de la suivante
+    let g = 0; if (on) { if (C.calc === 'd') pend += g = taGross(T, bal) / 365 * k; else { g = taGross(T, qb) / 24 / nd * k; qn++; q = g * qn; } }
+    if (!seen) { const gain = pend + q - was; if (y === +now.slice(0, 4)) { R.ytd += gain; R.months[id.slice(0, 7)] = (R.months[id.slice(0, 7)] || 0) + gain; } }
+    if (id >= now && !seen) { seen = true; R.bal = r2(bal); R.day = g; R.acc = Math.max(0, pend + q); R.wait = C.calc === 'q' && bal > qb + .005 ? r2(bal - qb) : 0; if (!on) break; }
+    if (dd === 15 || dd === end) { pend += q; q = 0; qn = 0; }
+    const pay = C.pay === 'd' || (C.pay === 'w' ? o.getUTCDay() === 0 : dd === end && (C.pay === 'm' || o.getUTCMonth() === 11)), p = pay ? (C.pay === 'd' ? Math.floor(pend * 100 + 1e-7) / 100 : r2(pend)) : 0;
+    if (pay && !n && C.pay !== 'd') { pend = 0; continue; }      // solde noté le jour même du versement : il le contient déjà
+    if (p > 0) { bal = r2(bal + p); pend = Math.max(0, pend - p); }
+    if (seen && (pay && p > 0 || C.pay === 'd')) { R.next = { id, v: p }; break; }
+  }
+  taMemo.set(a, { key, R }); return R;
+}
+// Solde du jour ; null = l'appli ne suit pas encore ce placement (ou un ancien appareil a changé le solde) : le solde saisi fait foi
+const taBal = a => a.st && a.auto != null && histBal(a) === num(a.auto) ? taRun(a)?.bal ?? null : null;
+// Note un solde saisi, puis écrit le solde du jour. Dit si quelque chose a changé.
+function taNote(a) {
+  if (isPf(a)) return false;
+  const k = nowK(), t = todayISO(), h = histBal(a); let ch = false;
+  if (!a.st) { a.st = Object.keys(a.hist || {}).filter(x => x < k).sort().map(x => ({ id: x + '-' + String(dim(x)).padStart(2, '0'), v: num(a.hist[x]) })); if (!a.st.length || num(a.st[a.st.length - 1].v) !== h) a.st.push({ id: t, v: h }); ch = true; }
+  else if (h !== num(a.auto)) { a.st = [...a.st.filter(x => x.id !== t), { id: t, v: h }].sort((x, y) => x.id < y.id ? -1 : 1).slice(-SAV_DAYS); ch = true; }
+  const v = taRun(a).bal; if (num(a.auto) !== v || a.auto == null) { a.auto = v; ch = true; }
+  a.hist = a.hist || {}; if (a.hist[k] !== v) { a.hist[k] = v; ch = true; }
+  return ch;
+}
+const taPlus = v => v >= .005 ? '+' + eur(v) : v > 0 ? 'moins de 0,01 €' : eur(0);
+const taDay = a => { const R = taRun(a); return R && R.on && aBal(a) > 0 ? taPlus(R.day) + ' aujourd’hui' : ''; };
+const taRuns = A => A.filter(a => !isPf(a)).map(a => ({ a, R: taRun(a) })).filter(x => x.R && x.R.on && x.R.bal > 0);
+const taHead = A => { const X = taRuns(A); return X.length ? `<span class="tday num">${taPlus(sum(X, x => x.R.day))} d’intérêts aujourd’hui</span>` : ''; };
+const taWhen = id => id === todayISO() ? 'ce soir' : dayTxt(id);
+function taNextHTML(A) {
+  const X = taRuns(A).filter(x => x.R.next).sort((x, y) => x.R.next.id < y.R.next.id ? -1 : 1); if (!X.length) return '';
+  return `<section class="card sl" aria-label="Intérêts à venir">${secH('Intérêts à venir', `<small class="num">${eur(sum(X, x => x.R.acc))} acquis, pas encore versés</small>`)}${X.map(({ a, R }) => `<div class="trow"><button class="tbtn" data-a="liv-open" data-id="${esc(a.id)}"><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${R.C.pay === 'd' ? 'Versés chaque jour' : 'Versés ' + (R.next.id === todayISO() ? 'ce soir' : 'le ' + dayTxt(R.next.id))}</span></span><span class="pv"><b class="num gain pos">${taPlus(R.next.v || R.day)}</b></span></button></div>`).join('')}</section>`;
+}
+const taKv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`;
+const taTierHTML = (T, b) => { let lo = 0; return T.map(x => { const hi = x.u || Infinity, v = Math.max(0, Math.min(b, hi) - lo), l = lo; lo = hi; return `<div class="tier"><span><b>${x.u ? 'Jusqu’à ' + taEur(x.u) : l ? 'Au-delà' : 'Tout le solde'}</b><b>${pcTxt(x.p)}</b></span><span class="bar"><i style="width:${b > 0 ? v / b * 100 : 0}%;--c:#0B6E5B"></i></span><small class="note num">${eur(v)} à ce taux</small></div>`; }).join(''); };
+/* ---------- Fiche d'un livret ---------- */
+function vLivret(a) {
+  const R = taRun(a), t = taItem(a), b = aBal(a), on = R && R.on, C = taConf(a), T = taTiersOf(a), cap = num(a.cap) || (t ? t.cap : 0), Y = todayISO().slice(0, 4), plan = taPlanOf(a), day = C.pay === 'd';
+  const mx = on ? Math.max(.0001, ...Object.values(R.months)) : 1, bars = on && !day && Object.keys(R.months).length > 1 ? `<div class="mbars" role="img" aria-label="Intérêts acquis mois par mois">${Array.from({ length: 12 }, (_, i) => { const k = Y + '-' + String(i + 1).padStart(2, '0'), v = Math.max(0, R.months[k] || 0); return `<div><i style="height:${(v / mx * 78).toFixed(0)}%${v ? '' : ';opacity:.25'}"></i>${'JFMAMJJASOND'[i]}</div>`; }).join('')}</div>` : '';
+  const since = on && R.since > Y + '-01-01' ? 'Compté depuis le ' + dayTxt(R.since) + ', premier solde connu. ' : '', prm = a.prm && todayISO() <= a.prm.u;
+  return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="sav-acc" data-id="${esc(a.id)}" aria-label="Modifier ce placement">${svg('gear', 20)}</button>`)}
+    <div class="hv"><span class="t">${esc([savBank(a), plan].filter(Boolean).join(' ') || a.type)}</span>${heroVal(eur(b))}${on ? `<span class="tday num">${taPlus(R.day)} aujourd’hui${C.tax === 'exo' ? '' : C.tax === 'ir' ? ', avant impôt' : ', après impôt'}</span>` : ''}</div>
+    ${on ? `<div class="bkk"><div><span>Gagné en ${Y}, estimé</span><b class="num">${eur(R.ytd)}</b></div>${day ? '' : `<div><span>Acquis, pas encore versé</span><b class="num">${eur(R.acc)}</b></div>`}</div>${bars}` : ''}
+    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`, 1)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('gear', 'Modifier', 'sav-acc', `data-id="${esc(a.id)}"`)}</div></section>
+  ${t && t.plans.length > 1 && a.type !== 'PEL' ? `<section class="card sl">${secH('Ma formule')}<div class="chips">${t.plans.map(p => `<button class="chip${p.name === plan ? ' on' : ''}" aria-pressed="${p.name === plan}" data-a="liv-plan" data-id="${esc(a.id)}" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div><p class="note">Un changement compte à partir d’aujourd’hui.</p></section>` : ''}
+  ${on ? `${T.length > 1 ? `<section class="card sl" aria-label="Taux par tranche">${secH('Mon taux', `<b>${pcTxt(taAvg(a))} en moyenne</b>`)}${taTierHTML(T, b)}</section>` : ''}
+  <section class="card">${T.length > 1 ? '' : taKv(prm ? 'Taux promo' : 'Taux actuel', pcTxt(T[0].p) + (C.tax === 'exo' ? ' sans impôt' : ' brut'))}${prm ? taKv('Fin du taux promo', dayTxt(a.prm.u)) : ''}${taKv('Calcul', C.calc === 'd' ? 'Chaque jour' : 'Par quinzaine')}${taKv('Versement', day ? 'Chaque jour' : R.next ? eur(R.next.v) + ' le ' + dayTxt(R.next.id) : TA_PAY[C.pay])}${C.tax === 'pfu' || C.tax === 'pel' ? taKv('Impôt déduit', pcTxt(TA_TAX[C.tax] * 100)) : ''}${taKv('Sur un an, au solde actuel', '+' + eur(taYear(a) * taKeep(C, +Y)))}${cap > 0 ? taKv('Plafond', b >= cap ? 'Atteint (' + eur0(cap) + ')' : 'Reste ' + eur0(cap - b)) : ''}</section>`
+    : `<section class="card pempty"><h2>${TA_NO.includes(a.type) ? 'Pas d’intérêts quotidiens' : 'Taux à renseigner'}</h2><p>${TA_NO.includes(a.type) ? 'La valeur de ce placement varie : mets son solde à jour de temps en temps.' : 'Choisis ta banque et ton livret, ou saisis ton taux : l’appli calcule ensuite tes intérêts chaque jour.'}</p><button class="btn p" data-a="sav-acc" data-id="${esc(a.id)}">Modifier ce placement</button></section>`}
+  ${on && C.calc === 'q' ? `<section class="card sl"><h2>Verser et retirer au bon moment</h2><p class="note">${R.wait ? `<b class="num">${eur(R.wait)}</b> versés récemment compteront à partir de la prochaine quinzaine. ` : ''}Un versement compte à partir du 1er ou du 16 qui suit. Un retrait est déduit dès le début de sa quinzaine.</p></section>` : ''}
+  ${t && t.cond ? `<p class="note ctr">${esc(t.cond)}</p>` : ''}
+  ${on ? `<p class="note ctr">${esc(since)}Estimation : le montant exact est celui de ta banque.${t ? ' Taux relevé le ' + dayTxt(t.chk) + (t.ok ? '' : ', <b>à vérifier auprès de ta banque</b>') : ' Taux saisi à la main.'}</p>` : ''}`;
+}
+function taPlan(id, p) {
+  userMut(() => { const a = accs().find(x => x.id === id), t = a && taItem(a); if (!t || !a.tx || !t.plans.some(z => z.name === p)) return; const d = todayISO(); a.tx = { ...a.tx, pl: [...(a.tx.pl || []).filter(x => x.id !== d), { id: d, p }] }; a.rate = r2(taAvg(a)); }, 'Formule : ' + p);
+}
+/* ---------- Fenêtre d'un placement : banque → livret → formule, le reste se remplit ---------- */
+const taKey = s => mapNorm(s).trim().replace(/^boursorama( banque)?$/, 'boursobank').replace(/^hello bank.*$/, 'hello bank');
+const taBanks = () => { const S_ = new Map(); [...SAV_BANKS, ...[...TA.values()].map(t => t.bank)].filter(Boolean).forEach(b => { if (!S_.has(taKey(b)) || taKey(b) === 'boursobank') S_.set(taKey(b), b); }); return [...S_.values()].sort((a, b) => a.localeCompare(b, 'fr')); };
+function taForm(f, a, type) {
+  const q = s => f.querySelector(s), box = q('#sp-ta'); let tx = a?.tx?.id || null, plan = a ? taPlanOf(a) : '';
+  const item = () => TA.get(TA_LAW[type()] || tx) || null, free = () => !['PEA', 'CTO', 'Crypto', 'Assurance-vie'].includes(type());
+  const list = () => { const b = taKey(q('#f_bank').value), L = b ? [...TA.values()].filter(t => t.bank && taKey(t.bank) === b) : []; return type() === 'PEL' ? [TA.get('pel')].filter(Boolean) : type() === 'Autre' ? [...L, TA.get('cel')].filter(Boolean) : L; };
+  const fill = t => { q('#f_cap').value = t.cap ? fmtIn(t.cap) : ''; q('#f_tax').value = t.tax === 'exo' ? 'exo' : 'pfu'; };
+  const paint = () => {
+    const t = free() ? item() : null, L = free() ? list() : []; q('#sp-rate').hidden = !!t; if (t && !t.plans.some(p => p.name === plan)) plan = (t.plans.find(p => p.name.endsWith((q('#f_opened').value || todayISO()).slice(0, 4))) || t.plans.find(p => p.name.endsWith(todayISO().slice(0, 4))) || t.plans[0]).name;
+    const chip = (k, v, l, on) => `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-${k}="${esc(v)}">${esc(l)}</button>`;
+    box.innerHTML = (L.length ? `<div class="fl"><span>${type() === 'PEL' ? 'Taux officiel' : 'Livret'}</span><div class="chips">${L.map(x => chip('tx', x.id, type() === 'PEL' ? 'Selon l’année d’ouverture' : x.name, t === x)).join('')}${TA_LAW[type()] ? '' : chip('tx', '', 'Taux à la main', !t)}</div></div>` : '')
+      + (t && t.plans.length > 1 ? `<div class="fl"><span>${t.id === 'pel' ? 'Ouverture' : 'Formule'}</span><div class="chips">${t.plans.map(p => chip('pl', p.name, p.name, p.name === plan)).join('')}</div></div>` : '')
+      + (t ? `<div class="tauto"><b>Rempli automatiquement</b><div>${taKv('Taux', esc(taTxt(taAt(t, plan, todayISO()).t)))}${taKv('Calcul', TA_CALC[t.calc])}${taKv('Versement', TA_PAY[t.pay])}${taKv('Plafond', t.cap ? taEur(t.cap) : 'Aucun')}${taKv('Relevé le', dayTxt(t.chk) + (t.ok ? '' : ' · à vérifier'))}</div>${t.promo && (!t.promo.until || t.promo.until >= todayISO()) ? `<small>Offre en cours : ${pcTxt(t.promo.rate)}${t.promo.months ? ' pendant ' + t.promo.months + ' mois' : ''}${t.promo.max ? ', jusqu’à ' + taEur(t.promo.max) : ''}. ${esc(t.promo.cond)}. Si tu en profites, note-la dans les conditions.</small>` : ''}</div>` : '');
+  };
+  box.addEventListener('click', e => { const x = e.target.closest('[data-tx]'), p = e.target.closest('[data-pl]'); if (!x && !p) return; e.stopPropagation();
+    if (p) plan = p.dataset.pl; else { const id = x.dataset.tx; if (id && type() !== 'Autre' && type() !== 'PEL') f.querySelector('[data-spt="Autre"]').click(); tx = id || null; plan = ''; const t = TA.get(tx), nm = q('#f_name'); if (t) { fill(t); if (!nm.value.trim() || nm.value === type()) nm.value = t.name; } }
+    paint(); });
+  q('#f_bank').addEventListener('input', () => { const t = TA.get(tx); if (t && t.bank && taKey(t.bank) !== taKey(q('#f_bank').value)) tx = null; paint(); });
+  paint();
+  return { type: () => { const t = TA.get(tx); if (t && (type() !== 'Autre' || t.id === 'pel')) tx = null; paint(); },
+    save: (x, rate) => { const t = free() ? item() : null, d = todayISO();
+      if (t) { delete x.rh; if (TA_LAW[x.type]) delete x.tx; else { const old = x.tx?.id === t.id && x.tx.pl?.length ? x.tx.pl : null; x.tx = { id: t.id, pl: !old ? [{ id: TA_OLD, p: plan }] : lastAt(old, d).p === plan ? old : t.id === 'pel' ? [{ id: TA_OLD, p: plan }] : [...old.filter(y => y.id !== d), { id: d, p: plan }] }; } x.rate = taAt(t, plan, d).t[0].p; return; }
+      if (a && !x.tx && num(x.rate) > 0 && num(x.rate) !== rate) x.rh = [...(x.rh || [{ id: TA_OLD, r: num(x.rate) }]).filter(y => y.id !== d), { id: d, r: rate }]; else if (x.tx) delete x.rh;      // l'ancien taux reste pour le passé
+      delete x.tx; x.rate = rate; } };
 }
 
 
@@ -8129,7 +8321,7 @@ document.addEventListener('click', ev => {
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
     case 'showpaid': UI.showPaid = true; return render();
     // Épargne
-    case 'sav-per': case 'ti-per': case 'sav-in': case 'sav-out': case 'sav-more': case 'sav-cond': case 'sav-back': case 'pea-open': case 'pea-cash': case 'ti-list': case 'ti-flt': case 'ti-morel': case 'ti-open': case 'ti-fav':
+    case 'liv-open': case 'liv-plan': case 'sav-per': case 'ti-per': case 'sav-in': case 'sav-out': case 'sav-more': case 'sav-cond': case 'sav-back': case 'pea-open': case 'pea-cash': case 'ti-list': case 'ti-flt': case 'ti-morel': case 'ti-open': case 'ti-fav':
     case 'etf-new': case 'etf-open': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(a, id, b.dataset.v, b);
     case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
@@ -8137,7 +8329,7 @@ document.addEventListener('click', ev => {
     case 'sav-bal': return balancesDialog();
     case 'svmode': sv().mode = b.dataset.v; saveUser(); return render();
     case 'svmore': UI.svMore = !UI.svMore; return render();
-    case 'sv-use': { const tot = sum(accs(), x => aBal(x)), A = accs(); const w = tot > 0 ? sum(A, x => aBal(x) * num(x.rate)) / tot : 0;
+    case 'sv-use': { const tot = sum(accs(), x => aBal(x)), A = accs(); const w = tot > 0 ? sum(A, x => aBal(x) * taAvg(x)) / tot : 0;
       sv().capital = Math.round(tot * 100) / 100; if (w > 0) sv().rate = Math.round(w * 10) / 10; saveUser(); render(); return toast('Départ : ' + eur(tot)); }
     case 'sv-apply': { const v = Math.round(svSim(sv(), num(sv().rate)).d1 * 100) / 100; return mutate(() => { month(nowK()).savingGoal = v; }, 'Épargne prévue de ' + mlab(nowK()) + ' : ' + eur(v)); }
     case 'sv-take': sv().monthly = num(month(nowK()).savingGoal); sv().mode = 'fix'; saveUser(); render(); return toast('Versement repris : ' + eur(sv().monthly));

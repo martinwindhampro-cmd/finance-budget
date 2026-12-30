@@ -127,3 +127,50 @@ function pxParse(txt, fx) {
 // Historique d'une cellule : « 46024:606,75|46031:622,32 » → [['2026-01-02', 606.75], …]
 const hiParse = s => String(s || '').split('|').map(x => { const m = /^(\d{5}):([\d.,\s]+)$/.exec(x.trim()), p = m && tiNum(m[2]); return p > 0 ? [new Date(Date.UTC(1899, 11, 30) + +m[1] * 864e5).toISOString().slice(0, 10), p] : null; }).filter(Boolean);
 const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX_SHEET + '/gviz/tq?tqx=out:csv&headers=1' + (extra || '&sheet=' + PX_TAB) + (tq ? '&tq=' + encodeURIComponent(tq) : '');
+
+/* ============================== TAUX D'ÉPARGNE (partagé appli / administrateur) ==============================
+   Liste de base : taux.json à la racine (fabriqué par src/data/taux-gen.py). Corrections de l'administrateur : config/taux = { items, v, at, by }.
+   Un livret = { id, bank ('' = toutes), name, kind 'regle'|'bancaire', plans:[{ name, r:[{ d: date d'effet, t:[{ u: jusqu'à (0 = au-delà), p: taux brut % }] }] }],
+     cap, calc 'q' quinzaine | 'd' jour, pay 'y'|'m'|'w'|'d', tax 'exo'|'pfu'|'pel', cond, src, chk (relevé le), ok (1 = recoupé), promo, off }.
+   Un nouveau taux s'AJOUTE avec sa date : l'ancien reste, le passé ne change pas.                                          */
+const TA_MAX = 300, TA_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
+const taNum = (v, max) => { v = +v; return isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1e4) / 1e4 : null; };
+function taTiers(L) {
+  const T = (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? { u: x[0], p: x[1] } : x || {}).map(x => ({ u: taNum(x.u, 1e9), p: taNum(x.p, 30) })).filter(x => x.u != null && x.p != null).slice(0, 12);
+  T.sort((a, b) => (a.u || 1e12) - (b.u || 1e12)); return T.length && T[T.length - 1].u === 0 && T.filter(x => !x.u).length === 1 ? T : null;
+}
+function taClean(x) {
+  if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(x.id)) return null;
+  const txt = (v, n) => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, n) : '', one = (v, o, d) => Object.prototype.hasOwnProperty.call(o, v) ? v : d;
+  const plans = (Array.isArray(x.plans) ? x.plans : []).slice(0, 12).map(p => ({ name: txt(p && p.name, 40), r: (Array.isArray(p && p.r) ? p.r : []).map(y => Array.isArray(y) ? { d: y[0], t: taTiers(y[1]) } : { d: y && y.d, t: taTiers(y && y.t) }).filter(y => TA_DAY.test(y.d || '') && y.t).sort((a, b) => a.d < b.d ? -1 : 1).slice(-40) })).filter(p => p.r.length);
+  const name = txt(x.name, 60); if (!plans.length || !name) return null; const P = x.promo, pr = P && taNum(P.rate, 30);
+  return { id: x.id, bank: txt(x.bank, 40), name, kind: x.kind === 'regle' ? 'regle' : 'bancaire', plans, cap: taNum(x.cap, 1e9) || 0, calc: one(x.calc, TA_CALC, 'q'), pay: one(x.pay, TA_PAY, 'y'), tax: one(x.tax, TA_TAXL, 'pfu'), cond: txt(x.cond, 200),
+    src: /^https:\/\/[^\s<>"']{4,300}$/.test(x.src || '') ? x.src : '', chk: TA_DAY.test(x.chk || '') ? x.chk : '', ok: x.ok === 1 || x.ok === true ? 1 : 0, off: x.off === true,
+    promo: pr ? { rate: pr, months: taNum(P.months, 60) || 0, max: taNum(P.max, 1e9) || 0, until: TA_DAY.test(P.until || '') ? P.until : '', cond: txt(P.cond, 160) } : null };
+}
+// Liste finale : Map id → livret. Une correction de l'administrateur remplace la fiche, mais reçoit les taux du site relevés après elle et plus récents que son dernier taux.
+function taMerge(base, items, all) {
+  const M = new Map((Array.isArray(base) ? base : []).map(taClean).filter(Boolean).map(t => [t.id, t]));
+  (Array.isArray(items) ? items : []).slice(0, TA_MAX).map(taClean).filter(Boolean).forEach(t => {
+    const b = M.get(t.id); if (b && b.chk > t.chk) { t.plans.forEach(p => { const q = b.plans.find(z => z.name === p.name); if (q) p.r = [...p.r, ...q.r.filter(y => y.d > p.r[p.r.length - 1].d)].sort((x, y) => x.d < y.d ? -1 : 1); }); }
+    if (t.off && !all) M.delete(t.id); else M.set(t.id, t);
+  });
+  return M;
+}
+const taAt = (t, plan, day) => { const p = t.plans.find(z => z.name === plan) || t.plans[0]; let c = p.r[0]; p.r.forEach(y => { if (y.d <= day) c = y; }); return c; };
+const pcTxt = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %', taEur = v => v.toLocaleString('fr-FR') + ' €';
+const taTxt = T => T.map((x, i) => pcTxt(x.p) + (x.u ? ' jusqu’à ' + taEur(x.u) : i ? ' au-delà' : '')).join(', puis ');
+// Intérêts bruts d'un an pour un solde, tranche par tranche
+const taGross = (T, b) => { let lo = 0, s = 0; for (const x of T) { const hi = x.u || Infinity; if (b > lo) s += (Math.min(b, hi) - lo) * x.p / 100; lo = hi; if (b <= lo) break; } return s; };
+// Saisie de l'administrateur : « formule | 2026-12-18 | 2,75 jusqu'à 500 ; 0,75 », une ligne par taux
+const taLines = t => t.plans.flatMap(p => p.r.map(y => [p.name, y.d, y.t.map(x => String(x.p).replace('.', ',') + (x.u ? ' jusqu’à ' + x.u : '')).join(' ; ')].join(' | '))).join('\n');
+function taParse(s) {
+  const P = []; for (const l of String(s || '').split('\n').map(x => x.trim()).filter(Boolean)) {
+    const c = l.split('|').map(x => x.trim()); if (c.length === 2) c.unshift(''); if (c.length !== 3 || !TA_DAY.test(c[1])) return { err: 'Ligne à corriger : « ' + l + ' »' };
+    const n = v => parseFloat(v.replace(/[\s\u00a0\u202f€%]/g, '').replace(',', '.')), raw = c[2].split(';').map(x => { const m = x.split(/jusqu.?[àa]/i); return { p: n(m[0]), u: m.length > 1 ? n(m[1]) : 0 }; }), t = taTiers(raw);
+    if (!t || t.length !== raw.length) return { err: 'Taux à corriger : « ' + c[2] + ' ». La dernière tranche n’a pas de « jusqu’à ».' };
+    let p = P.find(x => x.name === c[0]); if (!p) P.push(p = { name: c[0], r: [] }); if (p.r.some(y => y.d === c[1])) return { err: 'Deux taux à la même date : ' + c[1] }; p.r.push({ d: c[1], t });
+  }
+  return P.length ? { plans: P } : { err: 'Écris au moins un taux.' };
+}

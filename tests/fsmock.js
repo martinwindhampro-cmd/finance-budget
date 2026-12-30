@@ -55,6 +55,8 @@ module.exports = function install(win, shared, user) {
       if (!u.emailVerified) return false;
       return before ? okShape && after.n === before.n + 1 : okShape && after.n === 1 && /^[a-z0-9_]{2,60}$/.test(p.split('/')[1]);
     }
+    if (p === 'config/taux') return !!after && isAdmin(u) && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
+      && Array.isArray(after.items) && after.items.length <= 300 && Number.isInteger(after.v) && after.by === u.uid;
     if (p === 'config/titres') return !!after && isAdmin(u) && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))
       && Array.isArray(after.items) && after.items.length <= 600 && Number.isInteger(after.v) && after.by === u.uid;
     if (p === 'config/catalog') return !!after && isAdmin(u) && Object.keys(after).every(k => ['items', 'v', 'at', 'by'].includes(k))

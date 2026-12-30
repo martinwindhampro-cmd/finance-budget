@@ -24,9 +24,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, TT = { items: [], v: 0 }, TBASE = null, TPX = null, TLOAD = false, TERR = '', unsub6 = null, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let TAU = { items: [], v: 0 }, TAUB = null, TAUE = '', unsub7 = null, T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, TT = { items: [], v: 0 }, TBASE = null, TPX = null, TLOAD = false, TERR = '', unsub6 = null, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['tit', 'Titres'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['tit', 'Titres'], ['tau', 'Taux'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -55,8 +55,8 @@ function refusedHTML(u, why) {
   <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
 }
 auth.onAuthStateChanged(async user => {
-  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; } if (unsub6) { unsub6(); unsub6 = null; }
-  me = user; AN = null; CT = { items: [], v: 0 }; TT = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; } if (unsub6) { unsub6(); unsub6 = null; } if (unsub7) { unsub7(); unsub7 = null; }
+  me = user; AN = null; CT = { items: [], v: 0 }; TT = { items: [], v: 0 }; TAU = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -76,6 +76,10 @@ auth.onAuthStateChanged(async user => {
     if ((+x.v || 0) < CT.v && !d.metadata.fromCache) return;
     CT = { items: (Array.isArray(x.items) ? x.items : []).map(catClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() })), v: +x.v || 0 };
     if (tab === 'abo') render();
+  }, () => {});
+  unsub7 = db.collection('config').doc('taux').onSnapshot(d => {
+    const x = d.exists ? d.data() : {}; if ((+x.v || 0) < TAU.v && !d.metadata.fromCache) return;
+    TAU = { items: (Array.isArray(x.items) ? x.items : []).map(taClean).filter(Boolean), v: +x.v || 0 }; if (tab === 'tau') tauBody();
   }, () => {});
   unsub6 = db.collection('config').doc('titres').onSnapshot(d => {
     const x = d.exists ? d.data() : {}; if ((+x.v || 0) < TT.v && !d.metadata.fromCache) return;
@@ -152,8 +156,8 @@ function todoHTML() {
 function badges() { tabsPaint(); if ($('todo')) $('todo').innerHTML = todoHTML(); }
 function render() {
   tabsPaint();
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, tit: paneTit, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'tit') titPaint(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, tit: paneTit, tau: paneTau, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'tit') titPaint(); if (tab === 'tau') tauBody(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
   if (tab === 'sug') sugBody(); if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
@@ -392,6 +396,62 @@ function aboDialog(x, pre) {
   $('g_name').focus();
 }
 
+/* ---------- Taux d'épargne : la liste de base est taux.json ; ici, ce que l'administrateur corrige, masque ou ajoute (config/taux) ---------- */
+async function tauCommit(fn) {
+  if (busy || !me) return false; busy = true;
+  try {
+    const ref = db.collection('config').doc('taux'); let res = null;
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref), cur = s.exists ? s.data() : { items: [], v: 0 };
+      if ((+cur.v || 0) !== TAU.v) throw Object.assign(new Error('stale'), { code: 'stale' });
+      const items = fn((cur.items || []).map(taClean).filter(Boolean)); if (items.length > TA_MAX) throw Object.assign(new Error('max'), { code: 'max' });
+      res = { items, v: (+cur.v || 0) + 1, at: Date.now(), by: me.uid }; tx.set(ref, res);
+    });
+    TAU = { items: res.items, v: res.v }; if (tab === 'tau') tauBody(); return true;
+  } catch (e) {
+    toast(e.code === 'stale' ? 'La liste a changé entre-temps : recharge la page puis recommence.' : e.code === 'max' ? 'Trop de livrets modifiés (' + TA_MAX + ' maximum).' : e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne te reconnaissent pas comme administrateur (ou n’ont pas été republiées).' : 'Échec : ' + (e.code || e.message));
+    return false;
+  } finally { busy = false; }
+}
+const TAUF = { q: '', f: '' }, isoNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }, frDay = s => s ? s.split('-').reverse().join('/') : '';
+const tauAll = () => [...taMerge(TAUB, TAU.items, true).values()], tauPut = t => tauCommit(L => L.some(x => x.id === t.id) ? L.map(x => x.id === t.id ? t : x) : L.concat([t]));
+function tauLoad() { if (TAUB) return; Promise.resolve().then(() => fetch('taux.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { if (!Array.isArray(j.items)) throw 0; TAUB = j.items; TAUE = ''; }).catch(() => { TAUE = 'La liste des taux n’a pas pu être lue.'; }).then(() => { if (tab === 'tau') tauBody(); }); }
+function paneTau() {
+  setTimeout(tauLoad, 0);
+  return `<div class="card"><h2>Taux d’épargne</h2><p class="note">Les livrets proposés dans l’onglet Épargne. Un nouveau taux s’ajoute avec sa date d’effet : l’ancien reste, les intérêts déjà acquis ne changent pas. Une correction est visible par tous.</p>
+    <p class="msg bad" id="ta_err" hidden></p><div class="tiles" id="ta_t"></div>
+    <div class="bar"><input class="in" id="taq" placeholder="Banque ou livret" aria-label="Rechercher un livret" value="${esc(TAUF.q)}"><select class="in" id="taf" aria-label="Filtrer" style="flex:0 1 190px">${[['', 'Tous'], ['chk', 'À vérifier'], ['regle', 'Réglementés'], ['adm', 'Modifiés par moi'], ['off', 'Masqués']].map(([k, l]) => `<option value="${k}"${TAUF.f === k ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn p" data-a="tau-add">+ Ajouter un livret</button></div><div id="ta_b"></div></div>`;
+}
+function tauBody() {
+  if (!$('ta_b')) return; const A = new Set(TAU.items.map(t => t.id)), all = tauAll(), on = all.filter(t => !t.off), f = TAUF.f, w = mapNorm(TAUF.q).trim().split(/\s+/).filter(Boolean), n = (v, t) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`;
+  $('ta_err').hidden = !TAUE; $('ta_err').textContent = TAUE;
+  $('ta_t').innerHTML = n(on.length, 'livrets proposés') + n(on.filter(t => !t.ok).length, 'à vérifier') + n(new Set(on.map(t => t.bank).filter(Boolean)).size, 'banques');
+  const L = all.filter(t => (!f || (f === 'chk' ? !t.ok && !t.off : f === 'regle' ? t.kind === 'regle' : f === 'adm' ? A.has(t.id) : t.off)) && w.every(x => mapNorm(t.bank + ' ' + t.name).includes(x)));
+  $('ta_b').innerHTML = L.length ? `<table><tr><th>Livret</th><th>Taux brut</th><th>Versement</th><th>État</th><th></th></tr>${L.map(t => `<tr${t.off ? ' style="opacity:.55"' : ''}><td><b>${esc(t.bank || 'Toutes les banques')}</b><br>${esc(t.name)}${t.cap ? `<br><span class="note">Plafond ${taEur(t.cap)}</span>` : ''}</td>
+    <td>${t.plans.map(p => { const r = taAt(t, p.name, isoNow()); return `${p.name ? '<b>' + esc(p.name) + '</b> : ' : ''}${esc(taTxt(r.t))}`; }).join('<br>')}</td><td>${TA_PAY[t.pay]}<br><span class="note">Calcul : ${TA_CALC[t.calc].toLowerCase()}</span></td>
+    <td><span class="pill${t.ok ? '' : ' off'}">${t.off ? 'Masqué' : t.ok ? 'Vérifié' : 'À vérifier'}</span><br><span class="note">${frDay(t.chk)}${A.has(t.id) ? ' · modifié' : ''}</span>${t.src ? `<br><a href="${esc(t.src)}" target="_blank" rel="noopener noreferrer">Source</a>` : ''}</td>
+    <td><span class="acts">${t.ok ? '' : `<button class="btn sm" data-a="tau-ok" data-id="${esc(t.id)}">Vérifié</button>`}<button class="btn sm" data-a="tau-off" data-id="${esc(t.id)}">${t.off ? 'Réafficher' : 'Masquer'}</button><button class="btn sm" data-a="tau-edit" data-id="${esc(t.id)}">Modifier</button></span></td></tr>`).join('')}</table>` : `<p class="note">${TAUB || TAUE ? 'Aucun livret trouvé.' : 'Chargement…'}</p>`;
+}
+function tauDialog(t) {
+  const e = t || { bank: '', name: '', kind: 'bancaire', plans: [], cap: 0, calc: 'q', pay: 'y', tax: 'pfu', cond: '', src: '', ok: 1, promo: null }, own = t && TAU.items.some(x => x.id === t.id), O = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const d = dialog(`<h2>${t ? 'Modifier' : 'Ajouter'} un livret</h2><div class="row2"><label class="fl">Banque<input class="in" id="a_bank" maxlength="40" value="${esc(e.bank)}" placeholder="vide = toutes"></label><label class="fl">Livret<input class="in" id="a_name" maxlength="60" value="${esc(e.name)}"></label></div>
+    <label class="fl">Taux, un par ligne<textarea class="in" id="a_r" spellcheck="false">${esc(t ? taLines(t) : ' | ' + isoNow() + ' | 1,5')}</textarea><small>formule | date d’effet | taux. Par tranche : Standard | 2026-12-18 | 2,75 jusqu’à 500 ; 0,75. Pour un nouveau taux, ajoute une ligne sans effacer l’ancienne.</small></label>
+    <div class="row2"><label class="fl">Calcul<select class="in" id="a_calc">${O(TA_CALC, e.calc)}</select></label><label class="fl">Versement<select class="in" id="a_pay">${O(TA_PAY, e.pay)}</select></label></div>
+    <div class="row2"><label class="fl">Impôt<select class="in" id="a_tax">${O(TA_TAXL, e.tax)}</select></label><label class="fl">Plafond (€)<input class="in" id="a_cap" inputmode="decimal" value="${e.cap || ''}" placeholder="aucun"></label></div>
+    <label class="fl">Conditions<input class="in" id="a_cond" maxlength="200" value="${esc(e.cond)}"></label><label class="fl">Page de la banque (source)<input class="in" id="a_src" maxlength="300" value="${esc(e.src)}" placeholder="https://"></label>
+    <p class="msg bad" id="a_err" hidden></p><div class="dact">${own ? '<button class="btn" data-k="2">Annuler mes modifications</button>' : ''}<button class="btn" data-k="0">Fermer</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === '0') return d.close();
+    if (b.dataset.k === '2') { d.close(); if (await tauCommit(L => L.filter(x => x.id !== t.id))) toast('Modifications retirées'); return; }
+    const err = m => { const x = $('a_err'); x.hidden = false; x.textContent = m; }, v = k => $('a_' + k).value.trim(), P = taParse($('a_r').value), cap = v('cap') === '' ? 0 : parseFloat(v('cap').replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.'));
+    if (!v('name')) return err('Écris le nom du livret.'); if (P.err) return err(P.err); if (!(cap >= 0)) return err('Plafond à corriger.'); if (v('src') && !/^https:\/\//.test(v('src'))) return err('L’adresse de la source commence par https://');
+    if (!t && tauAll().some(x => mapNorm(x.bank + ' ' + x.name) === mapNorm(v('bank') + ' ' + v('name')))) return err('Ce livret est déjà dans la liste.');
+    if (t && t.plans.some(p => !P.plans.some(z => z.name === p.name)) && !b.dataset.sure) { b.dataset.sure = 1; return err('Une formule a disparu : les personnes qui l’ont choisie passeront à la première. Enregistre encore une fois pour confirmer.'); }
+    const r = taClean({ ...e, id: t ? t.id : 'x-' + Date.now().toString(36), bank: v('bank'), name: v('name'), plans: P.plans, cap, calc: v('calc'), pay: v('pay'), tax: v('tax'), cond: v('cond'), src: v('src'), chk: isoNow(), ok: 1 });
+    if (!r) return err('Fiche à corriger.'); d.close(); if (await tauPut(r)) toast('Enregistré · en ligne pour tous');
+  };
+  $('a_bank').focus();
+}
 /* ---------- Titres (ETF, actions) : la grande liste est titres.json ; ici, seulement ce que l'administrateur corrige, masque ou ajoute (config/titres) ---------- */
 async function titCommit(fn) {
   if (busy || !me) return false; busy = true;
@@ -588,6 +648,9 @@ document.addEventListener('click', async ev => {
     case 'abo-edit': return aboDialog(CT.items.find(i => i.id === id));
     case 'abo-toggle': return aboCommit(items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));
     case 'abo-del': { const c = CT.items.find(i => i.id === id); if (c && await ask('Retirer « ' + c.name + ' » du catalogue ?', 'Retirer', true)) { if (await aboCommit(items => items.filter(i => i.id !== id))) toast('Retiré'); } return; }
+    case 'tau-add': return tauDialog(null);
+    case 'tau-edit': case 'tau-ok': case 'tau-off': { const t = tauAll().find(i => i.id === id); if (!t) return; if (a === 'tau-edit') return tauDialog(t);
+      if (await tauPut(a === 'tau-ok' ? { ...t, ok: 1, chk: isoNow() } : { ...t, off: !t.off })) toast(a === 'tau-ok' ? 'Marqué comme vérifié' : t.off ? 'De nouveau visible' : 'Masqué pour tous'); return; }
     case 'tit-add': return titDialog(null);
     case 'tit-reload': return titLoad(true);
     case 'tit-more': TQF.n += 40; return titBody();
@@ -618,6 +681,7 @@ document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'q') { F.q = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'aq') aboBody();
+  else if (t.id === 'taq') { TAUF.q = t.value; tauBody(); }
   else if (t.id === 'ttq') { TQF.q = t.value; TQF.n = 40; titBody(); }
   else if (t.id === 'tq') { TQ = t.value; testOut(); }
   else if (t.id === 'imp') { IMP = t.value; ioOut(); }
@@ -627,6 +691,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'fcat') { F.cat = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'fflag') { F.flag = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'taf') { TAUF.f = t.value; tauBody(); }
   else if (t.id === 'ttf') { TQF.f = t.value; TQF.n = 40; titBody(); }
   else if (t.id === 'an_k') annOut();
   else if (t.id === 'jf' && t.files[0]) {

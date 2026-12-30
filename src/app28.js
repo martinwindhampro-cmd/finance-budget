@@ -62,7 +62,7 @@ const setDay = (L, v) => { const d = todayISO(); L = (Array.isArray(L) ? L : [])
 const lastV = L => { const x = Array.isArray(L) && L[L.length - 1]; return x && x.id === todayISO() ? num(x.v) : null; };
 function savRecord() {      // note les valeurs du jour dans U ; dit si quelque chose a changé
   let ch = false;
-  accs().forEach(a => { if (!a.pf) return; const v = pfVal(a);
+  accs().forEach(a => { if (!a.pf) { if (taNote(a)) ch = true; return; } const v = pfVal(a);
     if (a.pf.lines.length || a.days) if (lastV(a.days) !== v) { a.days = setDay(a.days, v); ch = true; }
     if (num((a.hist || {})[nowK()]) !== v || !(nowK() in (a.hist || {}))) { a.hist = a.hist || {}; a.hist[nowK()] = v; ch = true; }
     a.pf.lines.forEach(l => { const x = pxLive(l.code), o = a.px && a.px[l.code]; if (x && (!o || o.t < x.t)) { a.px = Object.assign({}, a.px, { [l.code]: { p: x.p, t: x.t } }); ch = true; } }); });

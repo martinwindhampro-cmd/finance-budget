@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-rUhp6zlBJl5J1+qq7AA9F7nyuATv98g7+4hSuTA+KJM=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-jm/1VidNg08Tkp4zL391F5H3PkEt7Tr9d4Q2mtioC7M=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -50,6 +50,7 @@ label.fl small{font-weight:500;color:var(--mute)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar .in{flex:1 1 200px;width:auto}
+@media (max-width:700px){#ta_b table,#ta_b tbody,#ta_b tr,#ta_b td{display:block}#ta_b th{display:none}#ta_b tr{padding:12px 0;border-bottom:1px solid var(--line)}#ta_b td{border:0;padding:2px 0}#ta_b .acts{flex-wrap:wrap;margin-top:6px}}
 @media (max-width:700px){#tb table,#tb tbody,#tb tr,#tb td{display:block}#tb th{display:none}#tb tr{padding:10px 0;border-bottom:1px solid var(--line)}#tb td{border:0;padding:2px 0}#tb td:nth-child(2),#tb td:nth-child(3){display:inline-block;margin-right:14px}#tb td:nth-child(3)::before{content:'PEA : '}#tb .acts{flex-wrap:wrap;margin-top:6px}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .tile{background:var(--soft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
@@ -215,6 +216,53 @@ function pxParse(txt, fx) {
 const hiParse = s => String(s || '').split('|').map(x => { const m = /^(\d{5}):([\d.,\s]+)$/.exec(x.trim()), p = m && tiNum(m[2]); return p > 0 ? [new Date(Date.UTC(1899, 11, 30) + +m[1] * 864e5).toISOString().slice(0, 10), p] : null; }).filter(Boolean);
 const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX_SHEET + '/gviz/tq?tqx=out:csv&headers=1' + (extra || '&sheet=' + PX_TAB) + (tq ? '&tq=' + encodeURIComponent(tq) : '');
 
+/* ============================== TAUX D'ÉPARGNE (partagé appli / administrateur) ==============================
+   Liste de base : taux.json à la racine (fabriqué par src/data/taux-gen.py). Corrections de l'administrateur : config/taux = { items, v, at, by }.
+   Un livret = { id, bank ('' = toutes), name, kind 'regle'|'bancaire', plans:[{ name, r:[{ d: date d'effet, t:[{ u: jusqu'à (0 = au-delà), p: taux brut % }] }] }],
+     cap, calc 'q' quinzaine | 'd' jour, pay 'y'|'m'|'w'|'d', tax 'exo'|'pfu'|'pel', cond, src, chk (relevé le), ok (1 = recoupé), promo, off }.
+   Un nouveau taux s'AJOUTE avec sa date : l'ancien reste, le passé ne change pas.                                          */
+const TA_MAX = 300, TA_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
+const taNum = (v, max) => { v = +v; return isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1e4) / 1e4 : null; };
+function taTiers(L) {
+  const T = (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? { u: x[0], p: x[1] } : x || {}).map(x => ({ u: taNum(x.u, 1e9), p: taNum(x.p, 30) })).filter(x => x.u != null && x.p != null).slice(0, 12);
+  T.sort((a, b) => (a.u || 1e12) - (b.u || 1e12)); return T.length && T[T.length - 1].u === 0 && T.filter(x => !x.u).length === 1 ? T : null;
+}
+function taClean(x) {
+  if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(x.id)) return null;
+  const txt = (v, n) => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, n) : '', one = (v, o, d) => Object.prototype.hasOwnProperty.call(o, v) ? v : d;
+  const plans = (Array.isArray(x.plans) ? x.plans : []).slice(0, 12).map(p => ({ name: txt(p && p.name, 40), r: (Array.isArray(p && p.r) ? p.r : []).map(y => Array.isArray(y) ? { d: y[0], t: taTiers(y[1]) } : { d: y && y.d, t: taTiers(y && y.t) }).filter(y => TA_DAY.test(y.d || '') && y.t).sort((a, b) => a.d < b.d ? -1 : 1).slice(-40) })).filter(p => p.r.length);
+  const name = txt(x.name, 60); if (!plans.length || !name) return null; const P = x.promo, pr = P && taNum(P.rate, 30);
+  return { id: x.id, bank: txt(x.bank, 40), name, kind: x.kind === 'regle' ? 'regle' : 'bancaire', plans, cap: taNum(x.cap, 1e9) || 0, calc: one(x.calc, TA_CALC, 'q'), pay: one(x.pay, TA_PAY, 'y'), tax: one(x.tax, TA_TAXL, 'pfu'), cond: txt(x.cond, 200),
+    src: /^https:\/\/[^\s<>"']{4,300}$/.test(x.src || '') ? x.src : '', chk: TA_DAY.test(x.chk || '') ? x.chk : '', ok: x.ok === 1 || x.ok === true ? 1 : 0, off: x.off === true,
+    promo: pr ? { rate: pr, months: taNum(P.months, 60) || 0, max: taNum(P.max, 1e9) || 0, until: TA_DAY.test(P.until || '') ? P.until : '', cond: txt(P.cond, 160) } : null };
+}
+// Liste finale : Map id → livret. Une correction de l'administrateur remplace la fiche, mais reçoit les taux du site relevés après elle et plus récents que son dernier taux.
+function taMerge(base, items, all) {
+  const M = new Map((Array.isArray(base) ? base : []).map(taClean).filter(Boolean).map(t => [t.id, t]));
+  (Array.isArray(items) ? items : []).slice(0, TA_MAX).map(taClean).filter(Boolean).forEach(t => {
+    const b = M.get(t.id); if (b && b.chk > t.chk) { t.plans.forEach(p => { const q = b.plans.find(z => z.name === p.name); if (q) p.r = [...p.r, ...q.r.filter(y => y.d > p.r[p.r.length - 1].d)].sort((x, y) => x.d < y.d ? -1 : 1); }); }
+    if (t.off && !all) M.delete(t.id); else M.set(t.id, t);
+  });
+  return M;
+}
+const taAt = (t, plan, day) => { const p = t.plans.find(z => z.name === plan) || t.plans[0]; let c = p.r[0]; p.r.forEach(y => { if (y.d <= day) c = y; }); return c; };
+const pcTxt = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %', taEur = v => v.toLocaleString('fr-FR') + ' €';
+const taTxt = T => T.map((x, i) => pcTxt(x.p) + (x.u ? ' jusqu’à ' + taEur(x.u) : i ? ' au-delà' : '')).join(', puis ');
+// Intérêts bruts d'un an pour un solde, tranche par tranche
+const taGross = (T, b) => { let lo = 0, s = 0; for (const x of T) { const hi = x.u || Infinity; if (b > lo) s += (Math.min(b, hi) - lo) * x.p / 100; lo = hi; if (b <= lo) break; } return s; };
+// Saisie de l'administrateur : « formule | 2026-12-18 | 2,75 jusqu'à 500 ; 0,75 », une ligne par taux
+const taLines = t => t.plans.flatMap(p => p.r.map(y => [p.name, y.d, y.t.map(x => String(x.p).replace('.', ',') + (x.u ? ' jusqu’à ' + x.u : '')).join(' ; ')].join(' | '))).join('\n');
+function taParse(s) {
+  const P = []; for (const l of String(s || '').split('\n').map(x => x.trim()).filter(Boolean)) {
+    const c = l.split('|').map(x => x.trim()); if (c.length === 2) c.unshift(''); if (c.length !== 3 || !TA_DAY.test(c[1])) return { err: 'Ligne à corriger : « ' + l + ' »' };
+    const n = v => parseFloat(v.replace(/[\s\u00a0\u202f€%]/g, '').replace(',', '.')), raw = c[2].split(';').map(x => { const m = x.split(/jusqu.?[àa]/i); return { p: n(m[0]), u: m.length > 1 ? n(m[1]) : 0 }; }), t = taTiers(raw);
+    if (!t || t.length !== raw.length) return { err: 'Taux à corriger : « ' + c[2] + ' ». La dernière tranche n’a pas de « jusqu’à ».' };
+    let p = P.find(x => x.name === c[0]); if (!p) P.push(p = { name: c[0], r: [] }); if (p.r.some(y => y.d === c[1])) return { err: 'Deux taux à la même date : ' + c[1] }; p.r.push({ d: c[1], t });
+  }
+  return P.length ? { plans: P } : { err: 'Écris au moins un taux.' };
+}
+
 'use strict';
 /* ============================== ESPACE ADMINISTRATEUR : TABLE DE CORRESPONDANCES ==============================
    Cette page est séparée de l'appli : on y tient la table (libellé → catégorie et logo) que l'appli lit en direct.
@@ -233,7 +281,7 @@ const auth = firebase.auth();
 auth.languageCode = 'fr';
 const db = firebase.firestore();
 
-const ADMIN_VERSION = '30 déc. · v57', HIST_KEEP = 20, PAGE = 100;
+const ADMIN_VERSION = '30 déc. · v58', HIST_KEEP = 20, PAGE = 100;
 const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -241,9 +289,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, TT = { items: [], v: 0 }, TBASE = null, TPX = null, TLOAD = false, TERR = '', unsub6 = null, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let TAU = { items: [], v: 0 }, TAUB = null, TAUE = '', unsub7 = null, T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, TT = { items: [], v: 0 }, TBASE = null, TPX = null, TLOAD = false, TERR = '', unsub6 = null, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['tit', 'Titres'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['tit', 'Titres'], ['tau', 'Taux'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -272,8 +320,8 @@ function refusedHTML(u, why) {
   <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
 }
 auth.onAuthStateChanged(async user => {
-  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; } if (unsub6) { unsub6(); unsub6 = null; }
-  me = user; AN = null; CT = { items: [], v: 0 }; TT = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; } if (unsub6) { unsub6(); unsub6 = null; } if (unsub7) { unsub7(); unsub7 = null; }
+  me = user; AN = null; CT = { items: [], v: 0 }; TT = { items: [], v: 0 }; TAU = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -293,6 +341,10 @@ auth.onAuthStateChanged(async user => {
     if ((+x.v || 0) < CT.v && !d.metadata.fromCache) return;
     CT = { items: (Array.isArray(x.items) ? x.items : []).map(catClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() })), v: +x.v || 0 };
     if (tab === 'abo') render();
+  }, () => {});
+  unsub7 = db.collection('config').doc('taux').onSnapshot(d => {
+    const x = d.exists ? d.data() : {}; if ((+x.v || 0) < TAU.v && !d.metadata.fromCache) return;
+    TAU = { items: (Array.isArray(x.items) ? x.items : []).map(taClean).filter(Boolean), v: +x.v || 0 }; if (tab === 'tau') tauBody();
   }, () => {});
   unsub6 = db.collection('config').doc('titres').onSnapshot(d => {
     const x = d.exists ? d.data() : {}; if ((+x.v || 0) < TT.v && !d.metadata.fromCache) return;
@@ -369,8 +421,8 @@ function todoHTML() {
 function badges() { tabsPaint(); if ($('todo')) $('todo').innerHTML = todoHTML(); }
 function render() {
   tabsPaint();
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, tit: paneTit, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'tit') titPaint(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, tit: paneTit, tau: paneTau, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'tit') titPaint(); if (tab === 'tau') tauBody(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
   if (tab === 'sug') sugBody(); if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
@@ -609,6 +661,62 @@ function aboDialog(x, pre) {
   $('g_name').focus();
 }
 
+/* ---------- Taux d'épargne : la liste de base est taux.json ; ici, ce que l'administrateur corrige, masque ou ajoute (config/taux) ---------- */
+async function tauCommit(fn) {
+  if (busy || !me) return false; busy = true;
+  try {
+    const ref = db.collection('config').doc('taux'); let res = null;
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref), cur = s.exists ? s.data() : { items: [], v: 0 };
+      if ((+cur.v || 0) !== TAU.v) throw Object.assign(new Error('stale'), { code: 'stale' });
+      const items = fn((cur.items || []).map(taClean).filter(Boolean)); if (items.length > TA_MAX) throw Object.assign(new Error('max'), { code: 'max' });
+      res = { items, v: (+cur.v || 0) + 1, at: Date.now(), by: me.uid }; tx.set(ref, res);
+    });
+    TAU = { items: res.items, v: res.v }; if (tab === 'tau') tauBody(); return true;
+  } catch (e) {
+    toast(e.code === 'stale' ? 'La liste a changé entre-temps : recharge la page puis recommence.' : e.code === 'max' ? 'Trop de livrets modifiés (' + TA_MAX + ' maximum).' : e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne te reconnaissent pas comme administrateur (ou n’ont pas été republiées).' : 'Échec : ' + (e.code || e.message));
+    return false;
+  } finally { busy = false; }
+}
+const TAUF = { q: '', f: '' }, isoNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }, frDay = s => s ? s.split('-').reverse().join('/') : '';
+const tauAll = () => [...taMerge(TAUB, TAU.items, true).values()], tauPut = t => tauCommit(L => L.some(x => x.id === t.id) ? L.map(x => x.id === t.id ? t : x) : L.concat([t]));
+function tauLoad() { if (TAUB) return; Promise.resolve().then(() => fetch('taux.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { if (!Array.isArray(j.items)) throw 0; TAUB = j.items; TAUE = ''; }).catch(() => { TAUE = 'La liste des taux n’a pas pu être lue.'; }).then(() => { if (tab === 'tau') tauBody(); }); }
+function paneTau() {
+  setTimeout(tauLoad, 0);
+  return `<div class="card"><h2>Taux d’épargne</h2><p class="note">Les livrets proposés dans l’onglet Épargne. Un nouveau taux s’ajoute avec sa date d’effet : l’ancien reste, les intérêts déjà acquis ne changent pas. Une correction est visible par tous.</p>
+    <p class="msg bad" id="ta_err" hidden></p><div class="tiles" id="ta_t"></div>
+    <div class="bar"><input class="in" id="taq" placeholder="Banque ou livret" aria-label="Rechercher un livret" value="${esc(TAUF.q)}"><select class="in" id="taf" aria-label="Filtrer" style="flex:0 1 190px">${[['', 'Tous'], ['chk', 'À vérifier'], ['regle', 'Réglementés'], ['adm', 'Modifiés par moi'], ['off', 'Masqués']].map(([k, l]) => `<option value="${k}"${TAUF.f === k ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn p" data-a="tau-add">+ Ajouter un livret</button></div><div id="ta_b"></div></div>`;
+}
+function tauBody() {
+  if (!$('ta_b')) return; const A = new Set(TAU.items.map(t => t.id)), all = tauAll(), on = all.filter(t => !t.off), f = TAUF.f, w = mapNorm(TAUF.q).trim().split(/\s+/).filter(Boolean), n = (v, t) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`;
+  $('ta_err').hidden = !TAUE; $('ta_err').textContent = TAUE;
+  $('ta_t').innerHTML = n(on.length, 'livrets proposés') + n(on.filter(t => !t.ok).length, 'à vérifier') + n(new Set(on.map(t => t.bank).filter(Boolean)).size, 'banques');
+  const L = all.filter(t => (!f || (f === 'chk' ? !t.ok && !t.off : f === 'regle' ? t.kind === 'regle' : f === 'adm' ? A.has(t.id) : t.off)) && w.every(x => mapNorm(t.bank + ' ' + t.name).includes(x)));
+  $('ta_b').innerHTML = L.length ? `<table><tr><th>Livret</th><th>Taux brut</th><th>Versement</th><th>État</th><th></th></tr>${L.map(t => `<tr${t.off ? ' style="opacity:.55"' : ''}><td><b>${esc(t.bank || 'Toutes les banques')}</b><br>${esc(t.name)}${t.cap ? `<br><span class="note">Plafond ${taEur(t.cap)}</span>` : ''}</td>
+    <td>${t.plans.map(p => { const r = taAt(t, p.name, isoNow()); return `${p.name ? '<b>' + esc(p.name) + '</b> : ' : ''}${esc(taTxt(r.t))}`; }).join('<br>')}</td><td>${TA_PAY[t.pay]}<br><span class="note">Calcul : ${TA_CALC[t.calc].toLowerCase()}</span></td>
+    <td><span class="pill${t.ok ? '' : ' off'}">${t.off ? 'Masqué' : t.ok ? 'Vérifié' : 'À vérifier'}</span><br><span class="note">${frDay(t.chk)}${A.has(t.id) ? ' · modifié' : ''}</span>${t.src ? `<br><a href="${esc(t.src)}" target="_blank" rel="noopener noreferrer">Source</a>` : ''}</td>
+    <td><span class="acts">${t.ok ? '' : `<button class="btn sm" data-a="tau-ok" data-id="${esc(t.id)}">Vérifié</button>`}<button class="btn sm" data-a="tau-off" data-id="${esc(t.id)}">${t.off ? 'Réafficher' : 'Masquer'}</button><button class="btn sm" data-a="tau-edit" data-id="${esc(t.id)}">Modifier</button></span></td></tr>`).join('')}</table>` : `<p class="note">${TAUB || TAUE ? 'Aucun livret trouvé.' : 'Chargement…'}</p>`;
+}
+function tauDialog(t) {
+  const e = t || { bank: '', name: '', kind: 'bancaire', plans: [], cap: 0, calc: 'q', pay: 'y', tax: 'pfu', cond: '', src: '', ok: 1, promo: null }, own = t && TAU.items.some(x => x.id === t.id), O = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const d = dialog(`<h2>${t ? 'Modifier' : 'Ajouter'} un livret</h2><div class="row2"><label class="fl">Banque<input class="in" id="a_bank" maxlength="40" value="${esc(e.bank)}" placeholder="vide = toutes"></label><label class="fl">Livret<input class="in" id="a_name" maxlength="60" value="${esc(e.name)}"></label></div>
+    <label class="fl">Taux, un par ligne<textarea class="in" id="a_r" spellcheck="false">${esc(t ? taLines(t) : ' | ' + isoNow() + ' | 1,5')}</textarea><small>formule | date d’effet | taux. Par tranche : Standard | 2026-12-18 | 2,75 jusqu’à 500 ; 0,75. Pour un nouveau taux, ajoute une ligne sans effacer l’ancienne.</small></label>
+    <div class="row2"><label class="fl">Calcul<select class="in" id="a_calc">${O(TA_CALC, e.calc)}</select></label><label class="fl">Versement<select class="in" id="a_pay">${O(TA_PAY, e.pay)}</select></label></div>
+    <div class="row2"><label class="fl">Impôt<select class="in" id="a_tax">${O(TA_TAXL, e.tax)}</select></label><label class="fl">Plafond (€)<input class="in" id="a_cap" inputmode="decimal" value="${e.cap || ''}" placeholder="aucun"></label></div>
+    <label class="fl">Conditions<input class="in" id="a_cond" maxlength="200" value="${esc(e.cond)}"></label><label class="fl">Page de la banque (source)<input class="in" id="a_src" maxlength="300" value="${esc(e.src)}" placeholder="https://"></label>
+    <p class="msg bad" id="a_err" hidden></p><div class="dact">${own ? '<button class="btn" data-k="2">Annuler mes modifications</button>' : ''}<button class="btn" data-k="0">Fermer</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === '0') return d.close();
+    if (b.dataset.k === '2') { d.close(); if (await tauCommit(L => L.filter(x => x.id !== t.id))) toast('Modifications retirées'); return; }
+    const err = m => { const x = $('a_err'); x.hidden = false; x.textContent = m; }, v = k => $('a_' + k).value.trim(), P = taParse($('a_r').value), cap = v('cap') === '' ? 0 : parseFloat(v('cap').replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.'));
+    if (!v('name')) return err('Écris le nom du livret.'); if (P.err) return err(P.err); if (!(cap >= 0)) return err('Plafond à corriger.'); if (v('src') && !/^https:\/\//.test(v('src'))) return err('L’adresse de la source commence par https://');
+    if (!t && tauAll().some(x => mapNorm(x.bank + ' ' + x.name) === mapNorm(v('bank') + ' ' + v('name')))) return err('Ce livret est déjà dans la liste.');
+    if (t && t.plans.some(p => !P.plans.some(z => z.name === p.name)) && !b.dataset.sure) { b.dataset.sure = 1; return err('Une formule a disparu : les personnes qui l’ont choisie passeront à la première. Enregistre encore une fois pour confirmer.'); }
+    const r = taClean({ ...e, id: t ? t.id : 'x-' + Date.now().toString(36), bank: v('bank'), name: v('name'), plans: P.plans, cap, calc: v('calc'), pay: v('pay'), tax: v('tax'), cond: v('cond'), src: v('src'), chk: isoNow(), ok: 1 });
+    if (!r) return err('Fiche à corriger.'); d.close(); if (await tauPut(r)) toast('Enregistré · en ligne pour tous');
+  };
+  $('a_bank').focus();
+}
 /* ---------- Titres (ETF, actions) : la grande liste est titres.json ; ici, seulement ce que l'administrateur corrige, masque ou ajoute (config/titres) ---------- */
 async function titCommit(fn) {
   if (busy || !me) return false; busy = true;
@@ -805,6 +913,9 @@ document.addEventListener('click', async ev => {
     case 'abo-edit': return aboDialog(CT.items.find(i => i.id === id));
     case 'abo-toggle': return aboCommit(items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));
     case 'abo-del': { const c = CT.items.find(i => i.id === id); if (c && await ask('Retirer « ' + c.name + ' » du catalogue ?', 'Retirer', true)) { if (await aboCommit(items => items.filter(i => i.id !== id))) toast('Retiré'); } return; }
+    case 'tau-add': return tauDialog(null);
+    case 'tau-edit': case 'tau-ok': case 'tau-off': { const t = tauAll().find(i => i.id === id); if (!t) return; if (a === 'tau-edit') return tauDialog(t);
+      if (await tauPut(a === 'tau-ok' ? { ...t, ok: 1, chk: isoNow() } : { ...t, off: !t.off })) toast(a === 'tau-ok' ? 'Marqué comme vérifié' : t.off ? 'De nouveau visible' : 'Masqué pour tous'); return; }
     case 'tit-add': return titDialog(null);
     case 'tit-reload': return titLoad(true);
     case 'tit-more': TQF.n += 40; return titBody();
@@ -835,6 +946,7 @@ document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'q') { F.q = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'aq') aboBody();
+  else if (t.id === 'taq') { TAUF.q = t.value; tauBody(); }
   else if (t.id === 'ttq') { TQF.q = t.value; TQF.n = 40; titBody(); }
   else if (t.id === 'tq') { TQ = t.value; testOut(); }
   else if (t.id === 'imp') { IMP = t.value; ioOut(); }
@@ -844,6 +956,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'fcat') { F.cat = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'fflag') { F.flag = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'taf') { TAUF.f = t.value; tauBody(); }
   else if (t.id === 'ttf') { TQF.f = t.value; TQF.n = 40; titBody(); }
   else if (t.id === 'an_k') annOut();
   else if (t.id === 'jf' && t.files[0]) {
