@@ -191,7 +191,7 @@ function tplDel(type, tmplId, fromKey = ck()) {
     });
   });
 }
-const tplFields = type => type === 'expenses' ? ['name','amount','date','cat','isDivided','site','img'] : type === 'incomes' ? ['name','amount','date','site','img'] : ['cat','amount'];
+const tplFields = type => type === 'expenses' ? ['name','amount','date','cat','isDivided','site','img'] : type === 'incomes' ? ['name','amount','date','site','img','icat'] : ['cat','amount'];
 function tplFrom(type, x) {
   const t = { tmplId: uid() };
   tplFields(type).forEach(f => { if (x[f] !== undefined && x[f] !== '') t[f] = x[f]; });
@@ -480,8 +480,12 @@ function mergeMeta(b, l, r) {
   if (b.debts || l.debts || r.debts) o.debts = mergeList(b.debts, l.debts, r.debts);
   if (b.trips || l.trips || r.trips) o.trips = mergeTrips(b.trips, l.trips, r.trips);
   if (b.catRules || l.catRules || r.catRules) { o.catRules = mergeList(b.catRules, l.catRules, r.catRules); if (!o.catRules.length) delete o.catRules; }
+  if (l.incCats || r.incCats) {                                       // catégories de recettes : un ajout sur chaque appareil, les deux restent
+    const B = b.incCats || DIC, L = l.incCats || DIC, R = r.incCats || DIC, v = R.filter(c => !(B.includes(c) && !L.includes(c))).concat(L.filter(c => !B.includes(c) && !R.includes(c)));
+    o.incCats = v.length ? v : [...DIC];
+  }
   { const mv = Math.max(l.minV || 0, r.minV || 0); if (mv) o.minV = mv; else delete o.minV; }
-  pickRest(o, b, l, r, ['categories','templates','savAcc','loans','debts','trips','catRules','minV']);   // réglages, y compris ceux d'une version plus récente
+  pickRest(o, b, l, r, ['categories','templates','savAcc','loans','debts','trips','catRules','incCats','minV']);   // réglages, y compris ceux d'une version plus récente
   return o;
 }
 

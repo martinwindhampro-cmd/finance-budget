@@ -10,10 +10,15 @@ document.addEventListener('click', ev => {
   switch (a) {
     case 'rule-add': case 'rule-del': case 'rule-apply': case 'sub-add': case 'sub-ign': case 'cat-add': case 'help-open': case 'subs-open': return void nvAction(a, b);
     case 'discret': return setDiscreet(!document.body.classList.contains('discret'));
+    case 'ic-edit': return incCatDialog(+b.dataset.i);
+    case 'ic-add': return void incCatAdd($('newinc').value);
+    case 'ic-sort': return void incSort();
+    case 'pie-all': UI.pieAll = !UI.pieAll; return render();
+    case 'cat-sheet': return catSheet(t, b.dataset.v, b.dataset.ks.split(' '));
     case 'cat-edit': return categoryDialog(+b.dataset.i);
     case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);
     case 'q-scope': UI.qAll = b.dataset.v === 'all'; return render();
-    case 'g-open': { cur = keyDate(b.dataset.k); render(); return openPanel(t, id); }
+    case 'g-open': { $('cat-dlg')?.close(); cur = keyDate(b.dataset.k); render(); return openPanel(t, id); }
     case 'prev': case 'next': cur.setMonth(cur.getMonth() + (a === 'next' ? 1 : -1)); UI.calDay = null; UI.showPaid = false; return render();
     case 'today': cur = keyDate(nowK()); UI.calDay = null; return render();
     case 'new': return openPanel('expenses');
@@ -130,6 +135,7 @@ document.addEventListener('input', ev => {
   if (el.dataset.pf && P) {
     P.d[el.dataset.pf] = el.value;
     if (el.dataset.pf === 'name' && (P.type === 'expenses' || P.type === 'xfer')) { const c = autoCat(el.value); if (c && c !== P.d.cat) { P.d.cat = c; $$('#panel [data-p=cat]').forEach(b => b.classList.toggle('on', b.dataset.v === c)); } }
+    if (el.dataset.pf === 'name' && P.type === 'incomes') incNameTyped(el.value);
     if (el.dataset.pf === 'name' && P.type === 'expenses' && cmApplyDef()) cmBoxPaint();
     if (el.dataset.pf === 'email') xfLookupSoon();
     if (el.dataset.pf === 'amount') fxPaint();
@@ -148,6 +154,7 @@ document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.id === 'file') return importFile(el.files[0]);
   if (el.id === 'imgfile') return readImage(el.files[0]);
+  if (el.id === 'pie-m') { UI.pieM = el.value; return render(); }
   if (el.id === 'bkfile') return bankImport(el.files[0]);
   if (el.id === 'pn-site' && P) return paintPanel();
   if (el.dataset.pf === 'cmWho' && P) { P.d.cmWho = el.value; return paintPanel(); }
@@ -164,8 +171,9 @@ document.addEventListener('change', ev => {
     let v = el.value; if (f === 'amount') v = Math.max(0, parseAmt(v)); if (f === 'date') v = day(v); if (f === 'site') v = cleanSite(v);
     const ty = tr.dataset.tpl, x = S.templates[ty].find(y => y.tmplId === tr.dataset.id);
     const c = f === 'name' && ty === 'expenses' ? autoCat(v) : null;
+    const ic = f === 'name' && ty === 'incomes' && !x.icat && !incXfer(x) && !isSavAcc() ? incAuto(v) : '';
     const old = { name: x.name, amount: x.amount };
-    setTimeout(() => { mutate(() => { if (v === '' && f === 'site') delete x[f]; else x[f] = v; syncTpl(ty, x, [f]); if (c && x.cat !== c && !x.xfer) { x.cat = c; syncTpl(ty, x, ['cat']); } }, false);
+    setTimeout(() => { mutate(() => { if (v === '' && (f === 'site' || f === 'icat')) delete x[f]; else x[f] = v; syncTpl(ty, x, [f]); if (c && x.cat !== c && !x.xfer) { x.cat = c; syncTpl(ty, x, ['cat']); } if (ic) { x.icat = ic; syncTpl(ty, x, ['icat']); } }, false);
       if (x.xfer && ['name', 'amount', 'date', 'site'].includes(f)) xferTplSync(ty, x, 'upd', old); }, 0);  // après le déplacement du focus
   }
 });

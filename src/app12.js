@@ -397,7 +397,7 @@ const bkNameRaw = s => { let t = bkShow(s).split(' · ')[0].replace(/^(paiement 
 function bkAdd(L) {
   mutate(() => L.forEach(b => { if (!b) return; const mm = month(b.date.slice(0, 7)), name = bkName(b.label), dd = String(+b.date.slice(8, 10));
     if (b.amt < 0) mm.expenses.unshift({ id: uid(), name, amount: c2e(-b.amt), date: dd, status: 'Payé', cat: autoCat(name) || 'Autre', isFixed: false, isDivided: false, bk: 1 });
-    else mm.incomes.unshift({ id: uid(), name, amount: c2e(b.amt), date: dd, status: 'Reçu', isFixed: false, bk: 1 }); }), L.length > 1 ? L.length + ' opérations ajoutées' : 'Ajoutée');
+    else mm.incomes.unshift({ id: uid(), name, amount: c2e(b.amt), date: dd, status: 'Reçu', isFixed: false, bk: 1, ...(!isSavAcc() && incAuto(name) ? { icat: incAuto(name) } : {}) }); }), L.length > 1 ? L.length + ' opérations ajoutées' : 'Ajoutée');
 }
 // Libellé lisible : sans « Paiement par carte X0298 », « Virement en votre faveur VIR INST de »…
 function bkShow(s) {
