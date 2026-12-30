@@ -37,8 +37,9 @@ run(async () => {
   w.eval("U.savAcc=[{id:'p1',name:'PEL',type:'PEL',bank:'Crédit Agricole',rate:2.5,access:'bloque',until:shiftK(nowK(),20),hist:{[nowK()]:10000}},{id:'p2',name:'LDDS',type:'LDDS',bank:'Boursorama',rate:1.7,hist:{[nowK()]:4000}}]; go('epargne')"); await wait(150);
   const E = text(w, '#v-epargne');
   ok('Épargne totale = livret 3 300 + placements 14 000 = 17 300', /17\s?300,00/.test(text(w, '#v-epargne .savhero')), text(w, '#v-epargne .savhero').slice(0, 160));
-  ok('Le livret apparaît avec sa banque ; les placements par banque', /Livret A/.test(E) && /Crédit Agricole/.test(E) && /Boursorama/.test(E) && w.document.querySelectorAll('#v-epargne .pgroup').length === 2);
-  ok('Bandeau : bloqué 10 000 (PEL), disponible 4 000 + 3 300', /10\s?000/.test(text(w, '#v-epargne .savstrip .kp:nth-child(2)')) && /7\s?300/.test(text(w, '#v-epargne .savstrip .kp:nth-child(1)')));
+  ok('Le livret apparaît avec sa banque ; les placements par banque', /Livret A/.test(E) && /Crédit Agricole/.test(E) && /Boursorama/.test(E) && w.document.querySelectorAll('#v-epargne .scar .scd:not(.add)').length === 2);
+  w.eval('savCondDialog()');
+  ok('Bandeau : bloqué 10 000 (PEL), disponible 4 000 + 3 300', /10\s?000/.test(text(w, '#dlg .savstrip .kp:nth-child(2)')) && /7\s?300/.test(text(w, '#dlg .savstrip .kp:nth-child(1)'))); w.document.getElementById('dlg').close();
   await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await wait(100);
   ok('« Ignoré » sort le livret du total : 14 000', /14\s?000,00/.test(text(w, '#v-epargne .savhero')) && /Ignoré/.test(text(w, '#v-epargne')));
   await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await wait(100);

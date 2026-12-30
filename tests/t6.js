@@ -73,7 +73,7 @@ const old={categories:['Logement','Énergie','Assurance','Abonnement','Banque','
   click('[data-view=accueil]'); click('[data-a=bank]'); typeIn($('f_b'),'1234,56'); d.querySelector('#dlg form').dispatchEvent(new w.Event('submit',{cancelable:true}));
   ok('solde du 1er saisi',w.eval('month().bankBalance')===1234.56&&w.eval('calc(month(),ck()).init')===1234.56);
   // épargne : simulateur
-  click('[data-view=epargne]'); click('[data-a=sim-open]'); const r=d.querySelector('[data-sv=monthly]'); typeIn(r,'300'); ok('simulateur réactif',/Total versé/.test($('sv-res').textContent)&&w.eval('sv().monthly')===300);
+  click('[data-view=epargne]'); click('[data-a=sav-more]'); click('#dlg [data-m=sim-go]'); const r=d.querySelector('[data-sv=monthly]'); typeIn(r,'300'); ok('simulateur réactif',/Total versé/.test($('sv-res').textContent)&&w.eval('sv().monthly')===300);
   click('[data-a=sv-apply]'); ok('épargne appliquée au mois',w.eval('month(nowK()).savingGoal')===300);
   // historique
   click('[data-view=historique]'); ok('historique lignes',d.querySelectorAll('#v-historique tbody tr').length>=2);

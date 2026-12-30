@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__ https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__ https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -50,6 +50,7 @@ label.fl small{font-weight:500;color:var(--mute)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar .in{flex:1 1 200px;width:auto}
+@media (max-width:700px){#tb table,#tb tbody,#tb tr,#tb td{display:block}#tb th{display:none}#tb tr{padding:10px 0;border-bottom:1px solid var(--line)}#tb td{border:0;padding:2px 0}#tb td:nth-child(2),#tb td:nth-child(3){display:inline-block;margin-right:14px}#tb td:nth-child(3)::before{content:'PEA : '}#tb .acts{flex-wrap:wrap;margin-top:6px}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .tile{background:var(--soft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .tile b{font-size:22px;font-weight:800}.tile span{font-size:12px;color:var(--mute);font-weight:600}

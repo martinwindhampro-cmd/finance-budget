@@ -11,20 +11,20 @@ run(async () => {
 
   console.log('— 1. PEA avec des espèces seulement');
   ev("userMut(() => { accs().push({ id: 'p', name: 'PEA Bourso', type: 'PEA', bank: 'Boursorama', rate: 0, hist: { [nowK()]: 50 } }, { id: 'l', name: 'Livret A', type: 'Livret A', bank: 'Boursorama', rate: 1.7, hist: { [shiftK(nowK(), -1)]: 900, [nowK()]: 1000 } }); }, false); go('epargne')"); await wait(60);
-  ok('Total 1 050 €, deux sections', /1 050,00 €/.test(sp(text(A, '.savhero .v'))) && V().includes('Investissements') && V().includes('Livrets et épargne'));
+  ok('Total 1 050 €, une carte par placement', /1 050,00 €/.test(sp(text(A, '.savhero .v'))) && A.document.querySelectorAll('.scar .scd:not(.add)').length === 2 && V().includes('Prêts à être investis'), V());
   ok('Livret : + 100 € ce mois', V().includes('+100,00 € ce mois'), V());
-  ok('Aucun ETF : la feuille des cours n’est pas appelée', !A.__urls.some(u => /google/.test(u)));
+  ok('Hors de l’onglet Épargne et sans titre : la feuille des cours n’est pas appelée', (ev("go('accueil')"), A.__urls.length = 0, ev('PX = null; pxAuto()'), !A.__urls.some(u => /google/.test(u)))); ev("go('epargne')"); await wait(80);
   await click(A, '[data-a="pea-open"]');
-  ok('Écran du PEA : 50 € en espèces, invitation', /50,00 €/.test(V()) && V().includes('Tout est en espèces') && V().includes('Pas encore d’ETF'));
+  ok('Écran du PEA : 50 € en espèces, invitation', /50,00 €/.test(V()) && V().includes('Disponibles pour acheter') && V().includes('Pas encore de titre'));
   ok('Rien n’est écrit en regardant', !ev('accs()[0].pf'));
 
   console.log('— 2. Ajouter un ETF');
-  await click(A, '.pempty [data-a="etf-new"]'); await wait(60);
-  ok('Liste avec les cours', sp(text(A, '#etf-l')).includes('7,30 €') && A.document.querySelectorAll('#etf-l [data-etf]').length === 24, A.document.querySelectorAll('#etf-l [data-etf]').length);
-  ok('Un code ajouté dans la feuille apparaît ; une ligne abîmée non', text(A, '#etf-l').includes('Fonds ajouté') && !ev("'ZERO' in PX.rows || Object.keys(PX.rows).some(c => c.includes('<'))"));
-  await type(A, '#etf-q', 'IE0002XZSHO1'); ok('Recherche par ISIN', A.document.querySelectorAll('#etf-l [data-etf]').length === 2);
-  await type(A, '#etf-q', 'emergents'); ok('Recherche sans accent', text(A, '#etf-l').includes('PAEEM'));
-  await type(A, '#etf-q', 'wpea'); await click(A, '#etf-l [data-etf="WPEA"]');
+  await click(A, '.pempty [data-a="ti-list"]'); await wait(60);
+  ok('titres.json indisponible : liste de secours, avec les cours', sp(text(A, '#ti-l')).includes('7,30 €') && ev('tiAll().length') === 23, ev('tiAll().length'));
+  ok('Un code ajouté dans la feuille apparaît ; une ligne abîmée non', ev("tiOf('NEUF').name") === 'Fonds ajouté dans la feuille' && !ev("'ZERO' in PX.rows || Object.keys(PX.rows).some(c => c.includes('<'))"));
+  await type(A, '#ti-q', 'IE0002XZSHO1'); ok('Recherche par ISIN', A.document.querySelectorAll('#ti-l [data-a="ti-open"]').length === 1);
+  await type(A, '#ti-q', 'emergents'); ok('Recherche sans accent', text(A, '#ti-l').includes('PAEEM'));
+  await type(A, '#ti-q', 'wpea'); await click(A, '#ti-l [data-a="ti-open"][data-c="WPEA"]'); await click(A, '[data-a="etf-buy"]');
   await form({ '#etf-qt': '60', '#etf-pr': '7,25' }); ok('Plus cher que les espèces : refusé', $q(A, '#dlg').open && !ev('accs()[0].pf'));
   await type(A, '#etf-qt', '6'); ok('Coût et reste annoncés', /43,50 €.*6,50 €/.test(sp(text(A, '#etf-s'))), text(A, '#etf-s'));
   await form({}); ok('Espèces 6,50 €, 6 parts à 7,25 €', J(A, 'accs()[0].pf').cash === 6.5 && J(A, 'accs()[0].pf').lines[0].qty === 6 && J(A, 'accs()[0].pf').lines[0].pru === 7.25);
@@ -35,7 +35,7 @@ run(async () => {
 
   console.log('— 3. Acheter, vendre, corriger, cours à la main');
   await click(A, '[data-a="sav-in"]'); await form({ '#f_v': '100' }); ok('Verser : les espèces montent', J(A, 'accs()[0].pf').cash === 106.5);
-  await click(A, '#v-epargne [data-a="etf-open"]'); ok('Fiche de l’ETF', V().includes('Nombre de parts') && V().includes('43,80 €'));
+  await click(A, '#v-epargne [data-a="etf-open"]'); ok('Fiche de l’ETF', V().includes('Ce que j’ai') && V().includes('6 parts') && V().includes('43,80 €'));
   await click(A, '[data-a="etf-buy"]'); await form({ '#f_q': '4', '#f_p': '7,75' });
   ok('Achat : prix moyen (6×7,25 + 4×7,75) / 10 = 7,45', J(A, 'curEtf()').qty === 10 && J(A, 'curEtf()').pru === 7.45 && J(A, 'accs()[0].pf').cash === 75.5, ev('JSON.stringify(accs()[0].pf)'));
   await click(A, '[data-a="etf-sell"]'); await form({ '#f_q': '11', '#f_p': '8' }); ok('Vendre plus que possédé : refusé', J(A, 'curEtf()').qty === 10); $q(A, '#dlg').close();
@@ -52,7 +52,7 @@ run(async () => {
   ok('Enregistrer la fiche ne touche pas aux ETF', J(A, 'accs()[0].pf').cash === 115.5 && J(A, 'accs()[0].pf').lines.length === 1 && ev('aBal(accs()[0])') === 152);
   ev('balancesDialog()'); await form({ '#f_l': '1200' }); ok('Mettre à jour les soldes : livret changé, PEA intact', ev('aBal(accs()[1])') === 1200 && ev('aBal(accs()[0])') === 152);
   ev("go('epargne')"); ok('Revenir dans l’onglet : accueil de l’épargne', !!$q(A, '.savhero') && V().includes('1 352,00 €')); 
-  ok('Courbe du total', !!$q(A, '.savhero .curve') && !/€/.test($q(A, '.savhero .curve').textContent)); await click(A, '[data-a="sav-per"][data-v="T"]'); ok('Période choisie', $q(A, '.cper .on').dataset.v === 'T');
+  ok('Courbe du total : aucun montant dans le dessin', !!$q(A, '.savhero .crv svg') && !/€/.test($q(A, '.savhero .crv svg').textContent)); await click(A, '[data-a="sav-per"][data-v="1A"]'); ok('Période choisie', $q(A, '.cper .on').dataset.v === '1A');
   await wait(750);
 
   console.log('— 5. Deux appareils');

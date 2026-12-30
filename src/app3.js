@@ -30,44 +30,10 @@ const gmTxt = gm => { const y = Math.floor(gm / 12), mo = gm % 12; return [y ? y
 // Comptes bancaires de type Épargne (dont les comptes partagés) et choix de les compter dans mon épargne
 const savBankIds = () => accIds.filter(id => ACC[id] && isSavAcc(id));
 const savIncluded = id => U.savIncl[id] !== false;
-function vEpargne() {
-  if (hasEtf()) pxAuto();
-  const pea = curPea(), etf = curEtf(); if (pea) { $('v-epargne').innerHTML = etf ? vEtf(pea, etf) : vPea(pea); return; }
-  const V = $('v-epargne'), A = accs(), p = sv(), m = month(nowK());
-  const SB = savBankIds(), simple = sum(A, a => aBal(a)), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current));
-  const tot = simple + bankInc;
-  // Répartition de l'épargne totale
-  const BC = ['#38BDF8', '#FBBF24', '#F472B6', '#A3E635'];
-  const parts = SB.filter(savIncluded).map((id, i) => [ACC[id].name, num(ACC[id].summary?.current), BC[i % BC.length]])
-    .concat(A.map(a => [a.name, aBal(a), (AT[a.type] || AT.Autre)[0]])).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const top = parts.slice(0, 4), rest = sum(parts.slice(4), x => x[1]); if (rest > 0) top.push(['Autres', rest, '#94A3B8']);
-  const sim = svSim(p, num(p.rate));
-
-  const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
-    return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
-      <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  const crv = curveHTML(savPoints(tot), UI.savP || '6M', 'sav-per'), INV = A.filter(isInvest), LIV = A.filter(a => !isInvest(a)), multi = new Set(A.map(savBank)).size > 1;
-  V.innerHTML = `
-  <section class="hero sav bk savhero" aria-label="Épargne totale">
-    <div><span class="t">Total de mon épargne ${tip('épargne totale', 'Épargne totale', 'Tes placements + les comptes bancaires d’épargne que tu as choisi de compter.' + eq(parts.map(x => [esc(x[0]), eur(x[1])]), ['= Total', eur(tot)]), 'dn rt')}</span>
-      <span class="v num">${eur(tot)}</span>${deltaHTML(crv)}</div>
-    ${tot > 0 ? crv.html : '<p class="cempty">Ajoute un placement ci-dessous pour suivre ton épargne.</p>'}
-    <div class="qacts">${actBtn('up', 'Verser', 'sav-in')}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('check', 'Mettre à jour', 'sav-bal')}${actBtn('trend', 'Simuler', 'sim-go')}</div>
-    <div class="sh-meta"><span>Prévue ce mois <b class="num">${eur(num(m.savingGoal))}</b> <button class="lnk" data-a="saving" style="color:inherit">modifier</button></span></div>
-  </section>
-
-  ${A.length ? `${savSectionHTML('Investissements', INV, multi)}${savSectionHTML('Livrets et épargne', LIV, multi)}
-  <button class="btn savadd" data-a="sav-new">${svg('plus', 16)} Ajouter un placement</button>` : `<section class="card scard" aria-label="Mes placements">${savPlacementsHTML()}</section>`}
-  ${SB.length ? `<section class="card scard" aria-label="Comptes bancaires d’épargne">
-      <div class="ch"><h2>Comptes bancaires d’épargne ${tip('comptes épargne', 'Comptes bancaires d’épargne', 'Les comptes du sélecteur dont le type est « Épargne », partagés ou non. Leur solde suit les versements et retraits saisis dedans. « Compté / Ignoré » : choisis ceux qui entrent dans ton épargne totale (utile pour un compte joint).', 'rt')}</h2><b class="num">${eur(bankInc)}</b></div>
-      ${sbRows}</section>` : ''}
-  <button class="lnk savlnk" data-a="acc-new-sav">+ Compte bancaire d’épargne (avec ses versements)</button>
-  ${A.length ? `<details class="card savmore"${UI.savMore ? ' open' : ''}><summary>Disponible, bloqué et intérêts</summary>${savStripHTML(A, bankInc)}${tot > 0 ? `<div class="stack">${top.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${top.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${Math.round(x[1] / tot * 100)} %</b></span>`).join('')}</div>` : ''}</details>` : ''}
-
-  ${goalsHTML()}
-
-  ${!UI.simOpen ? `<button class="card simbtn" data-a="sim-open"><span class="ico" style="--c:#14B8A6">${svg('trend')}</span><span class="rt"><span class="rn">Simulateur d'épargne</span><span class="rs">${p.mode === 'pct' ? num(p.pct) + ' % du salaire' : eur0(sim.d1) + ' / mois'} à ${String(num(p.rate)).replace('.', ',')} % pendant ${Math.round(num(p.years))} ans → <b class="num" style="color:var(--ink)">${eur0(sim.cap)}</b></span></span><span class="btn sm">Ouvrir</span></button>`
-    : `<section class="card" id="sim-card" aria-label="Simulateur d'épargne" style="display:flex;flex-wrap:wrap;gap:28px">
+// Simulateur (ouvert depuis « Plus » dans l'onglet Épargne ; l'écran lui-même est dans app29.js)
+function simHTML(tot) {
+  const p = sv();
+  return `<section class="card" id="sim-card" aria-label="Simulateur d'épargne" style="display:flex;flex-wrap:wrap;gap:28px">
     <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:16px">
       <div class="ch" style="margin:0"><h2>Simulateur</h2><button class="lnk" data-a="sim-open">Réduire</button></div>
       <div class="seg" role="group" aria-label="Mode de versement"><button class="${p.mode === 'fix' ? 'on' : ''}" data-a="svmode" data-v="fix">Montant fixe</button><button class="${p.mode === 'pct' ? 'on' : ''}" data-a="svmode" data-v="pct">% du salaire</button></div>
@@ -85,9 +51,7 @@ function vEpargne() {
       <p class="note" style="font-size:calc(12*var(--u))">Simulation indicative : intérêts composés chaque mois, « prudent / dynamique » = rendement −2 / +2 points. Ce n'est pas un conseil financier.</p>
     </div>
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px" id="sv-res"></div>
-  </section>`}`;
-  V.querySelector('.savmore')?.addEventListener('toggle', e => { UI.savMore = e.target.open; });
-  if (UI.simOpen) svResults();
+  </section>`;
 }
 function svRange(f, l, min, max, step, u) {
   const v = sv()[f];

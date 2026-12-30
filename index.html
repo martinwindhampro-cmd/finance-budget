@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-KssuJ5w327bquR74pWRtnAU0ypuPmvcWeXs6giO8b4I=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-raJ0G0Z3A0G6xtgn01zxboLAd+hzrQseM9KiPeL7Xcg=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -419,22 +419,8 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ptabs .chip{white-space:nowrap;flex-shrink:0}
 .ptabs .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 /* Épargne */
-.simbtn{display:flex;align-items:center;gap:14px;border:0;text-align:left;cursor:pointer;color:var(--ink);width:100%}
-.simbtn:hover{background:var(--hov)}
-.simbtn .rs{white-space:normal}
 @media (max-width:600px){.budnew{min-height:56px!important;padding:12px!important}.sbar,.mavs{display:none!important}.sbra{width:auto!important}.ltot{grid-template-columns:1fr 1fr!important}}
 /* Onglet Épargne */
-.savhero{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 36px;align-items:center}
-.sh-l,.sh-r{display:flex;flex-direction:column;gap:10px;position:relative}
-.savhero .v{font-size:calc(46*var(--u))}
-.sh-meta{display:flex;flex-direction:column;gap:6px;font-size:calc(13*var(--u));color:var(--sav-t)}
-.sh-meta b{color:#fff}
-.sleg{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
-.sleg span{display:flex;align-items:center;gap:8px;font-size:calc(13*var(--u));color:var(--sav-t);min-width:0}
-.sleg i{width:9px;height:9px;border-radius:3px;background:var(--c);flex-shrink:0}
-.sleg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.sleg b{color:#fff;font-weight:700}.sleg small{width:34px;text-align:right;opacity:.8}
-.savgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .scard{display:flex;flex-direction:column;gap:2px}
 .srow2{display:flex;align-items:center;gap:8px;border-radius:12px}
 .srow2 .rowb{flex:1;min-width:0}
@@ -462,36 +448,69 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ptag.ok{background:var(--ok-s);color:var(--ok)}.ptag.warn{background:var(--warn-s);color:var(--warn)}.ptag.bad{background:var(--bad-s);color:var(--bad)}
 .pcap{padding-left:54px;font-size:calc(12*var(--u));color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .pnote{padding-left:54px;font-size:calc(12*var(--u));color:var(--mute);font-style:italic}
-.hero.bk{gap:16px;flex:none}.scard .pcard .rn{white-space:normal;overflow-wrap:anywhere}.hero.bk .t{display:flex}.hero.bk .v,.hero.bk .s{display:block}.savhero.bk{display:flex;flex-direction:column;align-items:stretch}
-.bkh{display:flex;align-items:center;gap:8px;margin:-8px -10px}.bkh h2{flex:1;min-width:0;margin:0;font-size:calc(17*var(--u));overflow-wrap:anywhere;color:#fff}.bkh .ib{background:none;border:0;color:#fff;width:44px;height:44px;flex:none}
-.hdelta{display:block;margin-top:4px;font-size:calc(14*var(--u));color:var(--sav-t)}.hdelta b{color:var(--sav-acc)}
-.curve{display:block;width:100%;height:110px}.curve .cf{fill:var(--sav-2)}.curve .cl{fill:none;stroke:var(--sav-acc);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.cper{display:flex;gap:4px;max-width:420px}.cper button{flex:1;min-height:44px;border:0;border-radius:12px;background:none;color:var(--sav-t);font:inherit;font-weight:800;font-size:calc(13*var(--u));cursor:pointer}.cper .on{background:var(--sav-acc);color:#0F3D3A}
-.cempty{margin:0;font-size:calc(13*var(--u));color:var(--sav-t)}
-.qacts{display:flex;gap:8px;max-width:460px}.qact{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#fff;font:inherit;font-weight:700;font-size:calc(12*var(--u));line-height:1.25;cursor:pointer;padding:0}.qact i{width:48px;height:48px;border-radius:50%;background:var(--sav-2);display:flex;align-items:center;justify-content:center}.qact:hover i{filter:brightness(1.15)}
-.bkk{display:flex;gap:10px;max-width:460px}.bkk>div{flex:1;min-width:0;background:var(--sav-2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.bkk span,.bkk small{font-size:calc(12*var(--u));font-weight:600;color:#C9F2EA}.bkk b{font-size:calc(17*var(--u))}
-.pv{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;padding-left:6px}.pv b{font-size:calc(15*var(--u))}
-.gain{font-size:calc(12*var(--u));font-weight:700;color:var(--mute)}.gain.pos{color:var(--ok)}.gain.neg{color:var(--bad)}.gain.go{color:var(--acc-t,var(--acc))}
-.scard>.pcard+.pcard{border-top:1px solid var(--line);border-radius:0}
-.ecode{flex:none;min-width:44px;height:44px;padding:0 4px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:calc(12*var(--u));font-weight:800;color:var(--ink);background:color-mix(in srgb,var(--c) 20%,var(--card))}
-.zleg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:calc(13*var(--u))}.zleg span{display:flex;align-items:center;gap:6px}.zleg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+/* Épargne façon application bancaire : en-tête sombre, cartes de couleur, courbes graduées */
+.hero.bk{gap:16px;flex:none;background:var(--bk);--bk:#0B1F1C;--bk2:#17352F;--bkt:#A7D9CF;--mint:#5EEAD4;--coral:#FDBA9A}
+.hero.bk .t{display:block;color:var(--bkt);font-weight:700}.hero.bk .v{display:block;font-size:calc(44*var(--u));line-height:1.1;letter-spacing:-1.2px;font-weight:800;overflow-wrap:anywhere}.savhero.bk{display:flex;flex-direction:column;align-items:stretch}
+.hv{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bkh{display:flex;align-items:center;gap:10px;margin:-6px -6px 0}.bkh h2{flex:1;min-width:0;margin:0;font-size:calc(17*var(--u));overflow-wrap:anywhere;color:#fff}.bkh .ib{background:var(--bk2);border:0;border-radius:50%;color:#fff;width:44px;height:44px;flex:none}.bkh .cnt{font-size:calc(13*var(--u));font-weight:700;color:var(--bkt);padding-right:8px}
+.hdelta{display:block;margin-top:2px;font-size:calc(15*var(--u));font-weight:600;color:var(--bkt);min-height:1.45em}.hdelta b{color:var(--mint);font-weight:800}.hdelta b.dn{color:var(--coral)}
+.crv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:176px 22px;column-gap:8px;font-size:calc(11.5*var(--u));font-weight:600;color:var(--bkt);font-variant-numeric:tabular-nums;padding-top:8px}
+.crv-y,.crv-z{position:relative;white-space:nowrap}.crv-y{min-width:46px}.crv-z{min-width:44px}.crv-y span,.crv-z span{position:absolute;transform:translateY(-50%)}.crv-y span{right:0}.crv-z span{left:0}
+.crv-y{width:max-content}.crv-y::after{content:'0000 €';visibility:hidden}.crv-z .z0{color:#fff;font-weight:800}
+.crv-p{position:relative;touch-action:pan-y;cursor:crosshair;min-width:0}.crv-p svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.crv path{vector-effect:non-scaling-stroke}.crv .cg{stroke:#24473F;stroke-width:1}.crv .cb{stroke:#7FB3A8;stroke-width:1.2;stroke-dasharray:4 4}
+.crv .cl{fill:none;stroke:var(--mint);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.crv .cl.dn{stroke:var(--coral)}
+.crv .su{stop-color:#5EEAD4;stop-opacity:.42}.crv .su0{stop-color:#5EEAD4;stop-opacity:.04}.crv .sd{stop-color:#FDBA9A;stop-opacity:.4}.crv .sd0{stop-color:#FDBA9A;stop-opacity:.04}
+.crv-c{position:absolute;top:0;bottom:0;width:1px;background:#CFEDE6}.crv-d{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px var(--bk)}.crv-d.dn{background:var(--coral)}
+.crv-x{grid-column:2;position:relative;margin-top:6px}.crv-x span{position:absolute;white-space:nowrap}
+.crv.flat{grid-template-rows:96px 22px}
+@media (prefers-reduced-motion:no-preference){.crv.anim .crv-p svg{animation:crvin .9s ease-out}@keyframes crvin{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -4% -10% 0)}}}
+.cper{display:flex;gap:2px;background:var(--bk2,var(--soft));border-radius:22px;max-width:520px;width:100%}.cper button{flex:1;min-width:0;min-height:44px;border:0;border-radius:22px;background:none;color:var(--bkt);font:inherit;font-weight:800;font-size:calc(13*var(--u));cursor:pointer;padding:0 4px}.cper .on{background:var(--mint);color:#0B1F1C}
+.qacts{display:flex;gap:6px;max-width:460px;width:100%}.qact{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:#fff;font:inherit;font-weight:700;font-size:calc(12*var(--u));line-height:1.25;cursor:pointer;padding:0}.qact i{width:52px;height:52px;border-radius:50%;background:var(--bk2);display:flex;align-items:center;justify-content:center;transition:transform .15s}.qact.main i{background:var(--mint);color:#0B1F1C}.qact:active i{transform:scale(.93)}.qact:hover i{filter:brightness(1.12)}
+.bkk{display:flex;gap:10px;max-width:520px;width:100%}.bkk>div{flex:1;min-width:0;background:var(--bk2);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column}.bkk span,.bkk small{font-size:calc(12*var(--u));font-weight:600;color:var(--bkt)}.bkk b{font-size:calc(17*var(--u))}
+.tsearch{display:flex;align-items:center;gap:10px;background:#fff;color:#56635F;border-radius:16px;min-height:52px;padding:0 14px}.tsearch input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:max(16px,calc(16*var(--u)));font-weight:600;color:#0B1F1C;outline:0;min-height:44px}.tsearch:focus-within{box-shadow:0 0 0 3px var(--mint)}
+/* cartes des placements */
+.scar{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px;scroll-snap-type:x proximity}.scar::-webkit-scrollbar{display:none}
+.scd{width:212px;min-height:134px;flex:none;border:0;border-radius:22px;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 78%,#000));color:#fff;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;font:inherit;cursor:pointer;scroll-snap-align:start;scroll-margin:16px;box-shadow:0 6px 18px rgba(11,31,28,.18);transition:transform .15s}.scd:active{transform:scale(.98)}
+.scd .s1{display:flex;justify-content:space-between;gap:8px}.scd .s1>span:first-child,.scd .s2{display:flex;flex-direction:column;min-width:0}.scd b{font-size:calc(15*var(--u));font-weight:800;overflow-wrap:anywhere}.scd small{font-size:calc(12*var(--u));font-weight:600;color:#fff}.scd strong{font-size:calc(24*var(--u));font-weight:800;line-height:1.2;letter-spacing:-.4px}
+.scd.add{background:var(--bg);color:var(--ink);border:1.5px dashed #8FA39D;box-shadow:none;align-items:center;justify-content:center;font-weight:700;font-size:calc(13*var(--u));flex:1 0 124px;max-width:212px;text-align:center}.scd.add.s{flex:0 0 64px}
+/* listes de titres */
+.sl{display:flex;flex-direction:column;gap:4px}.slh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px}.slh h2{margin:0;font-size:calc(18*var(--u));font-weight:800}.slh .lnk{min-height:44px;margin:-6px 0}.slh small{color:var(--mute);font-size:calc(12*var(--u))}
+.slg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.slc{display:flex;flex-direction:column;gap:20px;min-width:0}
+.trow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}
+.tbtn{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:11px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.tbtn .rt{flex:1;min-width:0}.tbtn .rn,.tbtn .rs{white-space:normal;overflow-wrap:anywhere}.tbtn .rn{font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tcode{flex:none;width:46px;height:46px;border-radius:14px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;overflow:hidden}.tcode[data-l]{font-size:10px}.tcode.cash{background:var(--line);color:var(--ink);font-size:16px}
+.spk{flex:none;width:48px;height:26px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.spk.neg{stroke:var(--bad)}.spk.w{stroke:#fff}
+.star{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:-8px}.star.on{color:#B45309}.star.on svg{fill:currentColor}.bkh .star.on{color:#FBBF24}
+.pv{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;min-width:66px}.pv b{font-size:calc(15*var(--u));font-weight:800}
+.gain{font-size:calc(12*var(--u));font-weight:700;color:var(--mute)}.gain.pos{color:var(--ok)}.gain.neg{color:var(--bad)}
+.tihave strong{font-size:calc(26*var(--u));font-weight:800}.tihave .gain{font-size:calc(14*var(--u))}.tihave{gap:6px;display:flex;flex-direction:column}
+.lohi{display:flex;align-items:center;gap:12px;font-size:calc(12*var(--u));color:var(--mute)}.lohi span{display:flex;flex-direction:column}.lohi span:last-child{align-items:flex-end}.lohi b{font-size:calc(14*var(--u));color:var(--ink)}.lohi i{flex:1;height:6px;border-radius:3px;background:var(--line);position:relative}.lohi u{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc)}
+.ctr{text-align:center}.zleg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:calc(13*var(--u));font-weight:600}.zleg span{display:flex;align-items:center;gap:6px}.zleg i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}.pempty p{margin:0;color:var(--ink2);font-size:calc(14*var(--u));max-width:420px}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(14*var(--u))}.kv:last-child{border-bottom:0}.kv>span:first-child{color:var(--ink2)}.kv .gain{font-size:calc(14*var(--u))}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(14*var(--u))}.kv:last-child{border-bottom:0}.kv>span:first-child{color:var(--ink2)}.kv .gain{font-size:calc(14*var(--u))}.kv b{text-align:right}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:8px 0}.mrow:last-child{border-bottom:0}.mrow .rs{white-space:normal}
+.pline{display:flex;flex-direction:column;gap:6px;padding:8px}.pline .pt{display:flex;justify-content:space-between;gap:10px}.pline .ptags,.pline .pcap,.pline .pnote{padding-left:0}
+.gring{position:relative;width:52px;height:52px;flex:none}.gring svg{width:100%;height:100%;fill:none;stroke:var(--line);stroke-width:6}.gring .on{stroke:#0F9F8C;stroke-linecap:round}.gring i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}
+@media (max-width:900px){
+  .v-sav main{row-gap:0}.v-sav main::before{content:'';grid-column:1/-1;grid-row:1/3;align-self:stretch;background:#0B1F1C;margin:-16px -14px 0}
+  .v-sav:not(.v-sub) main{grid-template-rows:auto 14px}.v-sav .mnav,.v-sav .tools [data-a=new]{display:none!important}
+  .v-sav .top-sw .accsw,.v-sav .tools .ib,.v-sav .syncp{background:#17352F;border-color:#17352F;color:#fff}.v-sav .top-sw .accsw *{color:#fff}.v-sav .syncp{color:#5EEAD4}
+  .v-sub .top-sw,.v-sub .top{display:none}.v-sub main::before{display:none}
+  .v-sav #v-epargne{gap:22px}.v-sav .hero.bk{margin:0 -14px;border-radius:0;padding:6px 20px 24px}.v-sub .hero.bk{margin-top:-16px;padding-top:16px}
+  .v-sav .savhero.bk{padding-bottom:72px}.v-sav .scar{margin:-72px -14px 0;padding:0 16px;position:relative}
+  .v-sav .sl{background:none;box-shadow:none;border:0;padding:0 6px}.v-sav .crv{margin:0 -8px}.slg{grid-template-columns:minmax(0,1fr);gap:22px}.v-sav .goal{background:var(--card);border:0;border-radius:22px}
+}
 .btn2{display:flex;gap:10px}.btn2>*{flex:1;min-height:48px;justify-content:center;text-align:center}
-.etfl{display:flex;flex-direction:column;gap:2px;max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:4px;flex:none}.etfl button{display:flex;align-items:center;gap:10px;min-height:44px;flex:none;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:calc(14*var(--u));text-align:left;padding:6px 8px;cursor:pointer}.etfl button:hover{background:var(--hov)}.etfl .on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}.etfl b{width:56px;flex:none;font-size:calc(12*var(--u))}.etfl span{flex:1;min-width:0}.etfl em{font-style:normal;font-weight:700;white-space:nowrap}
 .etfc{display:flex;align-items:center;gap:10px;min-height:44px;font-size:calc(14*var(--u))}.etfc input{width:20px;height:20px;flex:none}
-.savadd{align-self:flex-start;min-height:44px}.savlnk{align-self:flex-start;min-height:44px}.savmore summary{cursor:pointer;font-weight:700;min-height:28px}.savmore .tiles{margin:14px 0}.savmore .stack{margin-bottom:10px}
 .savstrip{margin-bottom:4px}
-.savgrid.sp{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
-@media (max-width:900px){.savgrid.sp{grid-template-columns:minmax(0,1fr)}.savstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.savstrip .kp{padding:12px 14px}.savstrip .kp b{font-size:calc(20*var(--u))}}
+@media (max-width:900px){.savstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.savstrip .kp{padding:12px 14px}.savstrip .kp b{font-size:calc(20*var(--u))}}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .sp-cond{border:1px solid var(--line);border-radius:12px;padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}
 .sp-cond summary{cursor:pointer;font-weight:700;font-size:calc(13*var(--u));padding:12px 0 0}
 .sp-cond[open] summary{padding-bottom:0}
 .sp-cond>*:not(summary){margin-top:12px}
 #sp-hint{font-weight:500;line-height:1.4}
-@media (max-width:900px){.savhero,.savgrid{grid-template-columns:minmax(0,1fr)}.savhero .v{font-size:calc(40*var(--u))}}
-@media (max-width:420px){.sleg{grid-template-columns:1fr}}
 .xtag{display:flex;align-items:center;gap:4px;font-size:calc(11*var(--u));font-weight:700;color:#0284C7;margin:3px 0 0 10px}
 /* Avances à rembourser */
 .dsum{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;background:var(--soft);border-radius:12px;padding:12px 14px;margin:2px 0 8px;font-size:calc(14*var(--u))}
@@ -1118,7 +1137,7 @@ let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
 let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null, Ubase = null, uFly = false;   // Ubase : dernière version du serveur intégrée
-const uShape = d => { d = d || {}; return { savAcc: d.savAcc || [], savings: d.savings || null, savIncl: d.savIncl || {}, contacts: d.contacts || [], recvAcc: d.recvAcc || null, recvHide: d.recvHide || [], xfHide: d.xfHide || [], xfAcc: d.xfAcc || {}, goals: d.goals || [], off: Array.isArray(d.off) ? d.off : [], savDays: Array.isArray(d.savDays) ? d.savDays : [] }; };
+const uShape = d => { d = d || {}; return { savAcc: d.savAcc || [], savings: d.savings || null, savIncl: d.savIncl || {}, contacts: d.contacts || [], recvAcc: d.recvAcc || null, recvHide: d.recvHide || [], xfHide: d.xfHide || [], xfAcc: d.xfAcc || {}, goals: d.goals || [], off: Array.isArray(d.off) ? d.off : [], savDays: Array.isArray(d.savDays) ? d.savDays : [], fav: Array.isArray(d.fav) ? d.fav.filter(x => typeof x === 'string') : [], pxw: Array.isArray(d.pxw) ? d.pxw : [] }; };
 const uSnap = d => { const o = sortKeys(JSON.parse(JSON.stringify(uShape(d)))); o.xfHide = o.xfHide.slice(-300); return o; };
 function loadU(d) { if (userSaveTimer || uFly) return; const off0 = U.off || []; U = uShape(d); Ubase = uSnap(U);
   if (loaded && JSON.stringify(off0) !== JSON.stringify(U.off)) setTimeout(render, 0);                  // fonctions changées sur un autre appareil
@@ -1128,6 +1147,7 @@ function saveUser() { if (!currentUser) return; clearTimeout(userSaveTimer); use
 const mergeMap = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b || {}, l || {}, r || {}, []); return o; };
 const both = (b = [], l = [], r = [], fn) => mergeList(b, l, r).map(x => { const f = L => L.find(y => y.id === x.id), B = f(b), L_ = f(l), R = f(r); return B && L_ && R && js(L_) !== js(B) && js(R) !== js(B) && js(L_) !== js(R) ? fn(B, L_, R) : x; });
 const mergeLine = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b, l, r, ['qty']); o.qty = Math.max(0, Math.round((num(r.qty) + num(l.qty) - num(b.qty)) * 1e4) / 1e4); return o; };
+const mergeSet = (b = [], l = [], r = []) => [...r.filter(x => !b.includes(x) || l.includes(x)), ...l.filter(x => !b.includes(x) && !r.includes(x))];      // codes suivis
 function mergeAcc(b, l, r) {
   const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days']); o.hist = mergeMap(b.hist, l.hist, r.hist);
   if (l.px || r.px) o.px = mergeMap(b.px, l.px, r.px); if (l.days || r.days) o.days = mergeList(b.days, l.days, r.days).sort((x, y) => x.id < y.id ? -1 : 1);
@@ -1136,9 +1156,10 @@ function mergeAcc(b, l, r) {
   return o;
 }
 function mergeUser(b, l, r) {
-  const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'xfAcc', 'contacts']);
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'xfAcc', 'contacts', 'fav', 'pxw']);
   o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = mergeList(b.goals, l.goals, r.goals); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
   o.savDays = mergeList(b.savDays, l.savDays, r.savDays).sort((x, y) => x.id < y.id ? -1 : 1); o.savIncl = mergeMap(b.savIncl, l.savIncl, r.savIncl); o.xfAcc = mergeMap(b.xfAcc, l.xfAcc, r.xfAcc);
+  o.fav = mergeSet(b.fav, l.fav, r.fav); o.pxw = both(b.pxw, l.pxw, r.pxw, (x, y, z) => ({ id: z.id, h: mergeMap(x.h, y.h, z.h) }));
   return sortKeys(o);
 }
 const uDiff = (o, b) => Object.fromEntries(Object.entries(o).filter(([k, v]) => js(v) !== js(b[k])));      // seulement ce qui a changé
@@ -1912,6 +1933,7 @@ const IP = {
   warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  star: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>', dots: '<path stroke-width="3.2" d="M5 12h.01M12 12h.01M19 12h.01"/>',
   check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', dn: '<path d="M12 5v14M5 12l7 7 7-7"/>',
   out: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
   down: '<path d="M6 9l6 6 6-6"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
@@ -2074,7 +2096,7 @@ const MONTH_VIEWS = ['accueil','mouvements','budgets'];
 const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
-  UI.view = v; UI.pea = UI.etf = null;
+  UI.view = v; UI.pea = UI.etf = UI.ti = null; UI.titres = false;
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
   try { localStorage.setItem('bt', v); } catch (e) {}
@@ -2088,6 +2110,7 @@ function render() {
     subsRefresh();
     if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
     if (UI.view === 'epargne' && !featOn('epargne')) UI.view = 'accueil';
+  document.body.classList.toggle('v-sav', UI.view === 'epargne'); if (UI.view !== 'epargne') document.body.classList.remove('v-sub');
   VIEWS.concat(EXTRA_VIEWS).forEach(([v]) => $('v-' + v).hidden = v !== UI.view);
     ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
   });
@@ -2373,44 +2396,10 @@ const gmTxt = gm => { const y = Math.floor(gm / 12), mo = gm % 12; return [y ? y
 // Comptes bancaires de type Épargne (dont les comptes partagés) et choix de les compter dans mon épargne
 const savBankIds = () => accIds.filter(id => ACC[id] && isSavAcc(id));
 const savIncluded = id => U.savIncl[id] !== false;
-function vEpargne() {
-  if (hasEtf()) pxAuto();
-  const pea = curPea(), etf = curEtf(); if (pea) { $('v-epargne').innerHTML = etf ? vEtf(pea, etf) : vPea(pea); return; }
-  const V = $('v-epargne'), A = accs(), p = sv(), m = month(nowK());
-  const SB = savBankIds(), simple = sum(A, a => aBal(a)), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current));
-  const tot = simple + bankInc;
-  // Répartition de l'épargne totale
-  const BC = ['#38BDF8', '#FBBF24', '#F472B6', '#A3E635'];
-  const parts = SB.filter(savIncluded).map((id, i) => [ACC[id].name, num(ACC[id].summary?.current), BC[i % BC.length]])
-    .concat(A.map(a => [a.name, aBal(a), (AT[a.type] || AT.Autre)[0]])).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const top = parts.slice(0, 4), rest = sum(parts.slice(4), x => x[1]); if (rest > 0) top.push(['Autres', rest, '#94A3B8']);
-  const sim = svSim(p, num(p.rate));
-
-  const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
-    return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
-      <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  const crv = curveHTML(savPoints(tot), UI.savP || '6M', 'sav-per'), INV = A.filter(isInvest), LIV = A.filter(a => !isInvest(a)), multi = new Set(A.map(savBank)).size > 1;
-  V.innerHTML = `
-  <section class="hero sav bk savhero" aria-label="Épargne totale">
-    <div><span class="t">Total de mon épargne ${tip('épargne totale', 'Épargne totale', 'Tes placements + les comptes bancaires d’épargne que tu as choisi de compter.' + eq(parts.map(x => [esc(x[0]), eur(x[1])]), ['= Total', eur(tot)]), 'dn rt')}</span>
-      <span class="v num">${eur(tot)}</span>${deltaHTML(crv)}</div>
-    ${tot > 0 ? crv.html : '<p class="cempty">Ajoute un placement ci-dessous pour suivre ton épargne.</p>'}
-    <div class="qacts">${actBtn('up', 'Verser', 'sav-in')}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('check', 'Mettre à jour', 'sav-bal')}${actBtn('trend', 'Simuler', 'sim-go')}</div>
-    <div class="sh-meta"><span>Prévue ce mois <b class="num">${eur(num(m.savingGoal))}</b> <button class="lnk" data-a="saving" style="color:inherit">modifier</button></span></div>
-  </section>
-
-  ${A.length ? `${savSectionHTML('Investissements', INV, multi)}${savSectionHTML('Livrets et épargne', LIV, multi)}
-  <button class="btn savadd" data-a="sav-new">${svg('plus', 16)} Ajouter un placement</button>` : `<section class="card scard" aria-label="Mes placements">${savPlacementsHTML()}</section>`}
-  ${SB.length ? `<section class="card scard" aria-label="Comptes bancaires d’épargne">
-      <div class="ch"><h2>Comptes bancaires d’épargne ${tip('comptes épargne', 'Comptes bancaires d’épargne', 'Les comptes du sélecteur dont le type est « Épargne », partagés ou non. Leur solde suit les versements et retraits saisis dedans. « Compté / Ignoré » : choisis ceux qui entrent dans ton épargne totale (utile pour un compte joint).', 'rt')}</h2><b class="num">${eur(bankInc)}</b></div>
-      ${sbRows}</section>` : ''}
-  <button class="lnk savlnk" data-a="acc-new-sav">+ Compte bancaire d’épargne (avec ses versements)</button>
-  ${A.length ? `<details class="card savmore"${UI.savMore ? ' open' : ''}><summary>Disponible, bloqué et intérêts</summary>${savStripHTML(A, bankInc)}${tot > 0 ? `<div class="stack">${top.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${top.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${Math.round(x[1] / tot * 100)} %</b></span>`).join('')}</div>` : ''}</details>` : ''}
-
-  ${goalsHTML()}
-
-  ${!UI.simOpen ? `<button class="card simbtn" data-a="sim-open"><span class="ico" style="--c:#14B8A6">${svg('trend')}</span><span class="rt"><span class="rn">Simulateur d'épargne</span><span class="rs">${p.mode === 'pct' ? num(p.pct) + ' % du salaire' : eur0(sim.d1) + ' / mois'} à ${String(num(p.rate)).replace('.', ',')} % pendant ${Math.round(num(p.years))} ans → <b class="num" style="color:var(--ink)">${eur0(sim.cap)}</b></span></span><span class="btn sm">Ouvrir</span></button>`
-    : `<section class="card" id="sim-card" aria-label="Simulateur d'épargne" style="display:flex;flex-wrap:wrap;gap:28px">
+// Simulateur (ouvert depuis « Plus » dans l'onglet Épargne ; l'écran lui-même est dans app29.js)
+function simHTML(tot) {
+  const p = sv();
+  return `<section class="card" id="sim-card" aria-label="Simulateur d'épargne" style="display:flex;flex-wrap:wrap;gap:28px">
     <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:16px">
       <div class="ch" style="margin:0"><h2>Simulateur</h2><button class="lnk" data-a="sim-open">Réduire</button></div>
       <div class="seg" role="group" aria-label="Mode de versement"><button class="${p.mode === 'fix' ? 'on' : ''}" data-a="svmode" data-v="fix">Montant fixe</button><button class="${p.mode === 'pct' ? 'on' : ''}" data-a="svmode" data-v="pct">% du salaire</button></div>
@@ -2428,9 +2417,7 @@ function vEpargne() {
       <p class="note" style="font-size:calc(12*var(--u))">Simulation indicative : intérêts composés chaque mois, « prudent / dynamique » = rendement −2 / +2 points. Ce n'est pas un conseil financier.</p>
     </div>
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px" id="sv-res"></div>
-  </section>`}`;
-  V.querySelector('.savmore')?.addEventListener('toggle', e => { UI.savMore = e.target.open; });
-  if (UI.simOpen) svResults();
+  </section>`;
 }
 function svRange(f, l, min, max, step, u) {
   const v = sv()[f];
@@ -3476,7 +3463,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '30 déc. · v56';
+const APP_VERSION = '30 déc. · v57';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -3734,12 +3721,11 @@ function goalInfo(g) {
 }
 function goalsHTML() {
   const G = goals();
-  return `<section class="card" aria-label="Mes objectifs" style="display:flex;flex-direction:column;gap:14px">
-    <div class="ch" style="margin:0"><h2>Mes objectifs</h2><button class="btn sm" data-a="goal-new">${svg('plus', 16)} Objectif</button></div>
+  return `<section class="card sl" aria-label="Mes objectifs">
+    <div class="slh"><h2>Mes objectifs</h2><button class="lnk" data-a="goal-new">Ajouter</button></div>
     ${G.length ? `<div class="goals">${G.map(g => { const i = goalInfo(g);
       return `<div class="goal${i.done ? ' done' : ''}"><button class="goalb" data-a="goal-edit" data-id="${g.id}">
-        <span class="gemo">${esc(g.emo || '🎯')}</span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
-        <div class="bar"><i style="width:${i.p}%;--c:${i.done ? 'var(--ok)' : '#14B8A6'}"></i></div>
+        <span class="gring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle class="on" cx="28" cy="28" r="24" pathLength="100" stroke-dasharray="${Math.max(.01, i.p).toFixed(1)} 100"${i.p > 0 ? '' : ' stroke-opacity="0"'} transform="rotate(-90 28 28)"/></svg><i>${esc(g.emo || '🎯')}</i></span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
         <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Objectif atteint !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
         ${i.done ? '' : `<button class="btn sm" data-a="goal-add" data-id="${g.id}">+ Ajouter</button>`}</div></div>`; }).join('')}</div>`
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
@@ -6939,6 +6925,64 @@ function starterClean(x) {
   return { cats, budgets, off, on: x?.on === true };
 }
 
+/* ============================== TITRES : ETF ET ACTIONS (partagé appli / administrateur) ==============================
+   Liste de base : titres.json à la racine = [code, nom, 'a'|'e', zone, PEA (1 oui, 0 non, null pas connu), ISIN].
+   Corrections de l'administrateur : config/titres = { items:[{ c, name, kind, zone, pea, isin, top, off }], v, at, by } (une entrée remplace celle de la liste).
+   Code dans l'appli ↔ feuille des cours : « CW8 » = EPA:CW8 (Paris), « AAPL.US » = AAPL (États-Unis), « SAP.ETR » = ETR:SAP (autre bourse).
+   Éligibilité au PEA : jamais devinée. Pas connue = « à vérifier chez ta banque ». */
+const PX_SHEET = '1Hsm4OqlQrJi9k9YuGeGIJSiHxc9-3L2ovAbibsNdBz8', PX_TAB = 'Cours';
+const TI_MAX = 600, TI_CODE = /^[A-Z0-9][A-Z0-9.]{0,13}$/, TI_TOP = ['WPEA', 'PE500', 'CAC', 'AI'];
+const TI_ZONES = ['Monde', 'États-Unis', 'Europe', 'France', 'Émergents', 'Japon', 'Asie-Pacifique', 'Obligations', 'Matières premières', 'Autre'];
+const tiSheet = c => { const i = c.lastIndexOf('.'); return i < 0 ? 'EPA:' + c : c.slice(i + 1) === 'US' ? c.slice(0, i) : c.slice(i + 1) + ':' + c.slice(0, i); };
+const tiCode = s => { s = String(s || '').trim().toUpperCase(); const i = s.indexOf(':'), c = i < 0 ? (s ? s + '.US' : '') : s.startsWith('EPA:') ? s.slice(4) : s.startsWith('CURRENCY:') ? '' : s.slice(i + 1) + '.' + s.slice(0, i); return TI_CODE.test(c) ? c : ''; };
+const tiPea = v => v === 1 || v === true ? 1 : v === 0 || v === false ? 0 : null;
+function tiClean(x) {
+  if (!x || typeof x !== 'object' || typeof x.c !== 'string' || !TI_CODE.test(x.c)) return null;
+  const txt = (v, n) => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, n) : '';
+  return { c: x.c, name: txt(x.name, 70) || x.c, kind: x.kind === 'a' ? 'a' : 'e', zone: TI_ZONES.includes(x.zone) ? x.zone : 'Autre', pea: tiPea(x.pea), isin: /^[A-Z]{2}[A-Z0-9]{10}$/.test(x.isin || '') ? x.isin : '', top: x.top === true, off: x.off === true };
+}
+const tiBase = L => (Array.isArray(L) ? L : []).map(a => Array.isArray(a) ? tiClean({ c: a[0], name: a[1], kind: a[2], zone: a[3], pea: a[4], isin: a[5], top: TI_TOP.includes(a[0]) }) : null).filter(Boolean);
+// Liste finale : Map code → titre (all = garder aussi les titres masqués, pour l'administrateur)
+function tiMerge(base, items, all) {
+  const M = new Map(tiBase(base).map(t => [t.c, t]));
+  (Array.isArray(items) ? items : []).slice(0, TI_MAX).map(tiClean).filter(Boolean).forEach(t => { if (t.off && !all) M.delete(t.c); else M.set(t.c, t); });
+  return M;
+}
+const tiWords = t => mapNorm([t.c.replace(/\.US$/, ''), t.name, t.isin, t.zone, t.kind === 'a' ? 'action' : 'etf', t.pea === 1 ? 'pea' : ''].join(' '));
+// Recherche : tous les mots tapés doivent être trouvés ; le code exact d'abord, puis les débuts de code et de nom
+function tiSearch(L, q) {
+  const w = mapNorm(q).trim().split(/\s+/).filter(Boolean); if (!w.length) return L;
+  const all = w.join(' '), rank = t => { const c = mapNorm(t.c.replace(/\.US$/, '')), n = mapNorm(t.name); return c === all ? 0 : n === all ? 1 : n.startsWith(all) ? 2 : c.startsWith(all) ? 3 : (' ' + n).includes(' ' + all) ? 4 : 5; };
+  return L.filter(t => { const s = tiWords(t); return w.every(x => s.includes(x)); }).map((t, i) => [rank(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+}
+/* ---------- Lecture de la feuille des cours ---------- */
+const tiNum = s => { const v = parseFloat(String(s || '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')); return isFinite(v) ? v : 0; };
+function pxCsv(s) {
+  const R = []; let row = [], c = '', q = false;
+  for (let i = 0; i < s.length; i++) { const h = s[i];
+    if (q) { if (h === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; }
+    else if (h === '"') q = true; else if (h === ',') { row.push(c); c = ''; } else if (h === '\n') { row.push(c); R.push(row); row = []; c = ''; } else if (h !== '\r') c += h; }
+  if (c || row.length) { row.push(c); R.push(row); } return R;
+}
+// Colonnes repérées par leur titre : code, cours, heure (« m » + minutes depuis le 30/12/1899, heure de la bourse), veille, devise (ou nom, dans l'ancien onglet).
+// Tout est converti en euros avec le cours du dollar de la même feuille ; u = cours d'origine.
+function pxParse(txt, fx) {
+  const R = pxCsv(String(txt || '')), h = (R.shift() || []).map(x => x.trim().toLowerCase()), at = n => h.indexOf(n), iC = at('code'), iP = at('cours'), iT = at('heure'), iV = at('veille'), iN = at('nom'), iD = at('devise'), out = {};
+  if (iC < 0 || iP < 0 || iT < 0) return out;
+  const usd = tiNum((R.find(r => r[iC] === 'CURRENCY:USDEUR') || [])[iP]), r4_ = v => Math.round(v * 1e4) / 1e4;
+  R.forEach(r => {
+    const code = iD < 0 ? String(r[iC] || '').trim() : tiCode(r[iC]), v = tiNum(r[iP]), m = /^m(\d{7,9})$/.exec(String(r[iT] || '').trim()), cur = iD < 0 ? 'EUR' : String(r[iD] || '').trim();
+    if (!TI_CODE.test(code) || !(v > 0) || !m) return;
+    const rate = cur === 'EUR' ? 1 : cur === 'USD' && usd > 0 ? usd : (fx && fx(cur)) || 0; if (!(rate > 0)) return;
+    out[code] = { p: r4_(v * rate), t: new Date(Date.UTC(1899, 11, 30) + (+m[1] + (/\.(US|NYSE|NASDAQ)$/.test(code) ? 360 : 0)) * 60e3).toISOString().slice(0, 16), c: r4_(Math.max(0, tiNum(r[iV])) * rate) };
+    if (cur !== 'EUR') Object.assign(out[code], { u: r4_(v), cur }); if (iN >= 0) out[code].n = String(r[iN] || '').replace(/[<>"]/g, '').slice(0, 70);
+  });
+  return out;
+}
+// Historique d'une cellule : « 46024:606,75|46031:622,32 » → [['2026-01-02', 606.75], …]
+const hiParse = s => String(s || '').split('|').map(x => { const m = /^(\d{5}):([\d.,\s]+)$/.exec(x.trim()), p = m && tiNum(m[2]); return p > 0 ? [new Date(Date.UTC(1899, 11, 30) + +m[1] * 864e5).toISOString().slice(0, 10), p] : null; }).filter(Boolean);
+const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX_SHEET + '/gviz/tq?tqx=out:csv&headers=1' + (extra || '&sheet=' + PX_TAB) + (tq ? '&tq=' + encodeURIComponent(tq) : '');
+
 /* ============================== TABLE PARTAGÉE TENUE PAR L'ADMINISTRATEUR ==============================
    Firestore : config/mapping = { items: [...], v, at, by }. Lecture : tout utilisateur connecté. Écriture : seulement un administrateur
    (un document admins/{uid} créé à la main dans la console Firebase). L'appli s'en sert pour deviner la catégorie et le logo d'un libellé,
@@ -6971,7 +7015,7 @@ function mapStart() {                                       // à la connexion ;
     ANN = x && x.on === true && typeof x.text === 'string' && x.text.trim() ? { text: x.text.trim().slice(0, 300), kind: x.kind === 'warn' ? 'warn' : 'info', v: +x.v || 0, until: +x.until || 0 } : null;
     annBar();
   }, () => {}));
-  catalogStart();
+  catalogStart(); tiStart();
   db.collection('admins').doc(currentUser.uid).get().then(d => { const was = IS_ADMIN; IS_ADMIN = d.exists; if (loaded && IS_ADMIN !== was && UI.view === 'parametres') render(); }).catch(() => { IS_ADMIN = false; });
 }
 function adminCardHTML() {
@@ -7389,16 +7433,17 @@ function pieHistHTML(R) {
    Cours : feuille Google publique (GOOGLEFINANCE, codes et prix seulement), relue par chaque appareil ; copie dans localStorage.etfPx.
    Le dernier cours connu est aussi gardé dans a.px (profil) : il reste affiché si la feuille ne répond plus. Le plus récent gagne, cours saisi à la main compris.
    a.days et U.savDays = [{ id:'AAAA-MM-JJ', v }] : valeur du placement et total de l'épargne, jour après jour (courbes).      */
-const PX_SHEET = '1Hsm4OqlQrJi9k9YuGeGIJSiHxc9-3L2ovAbibsNdBz8', PX_TTL = 10 * 60e3, PX_CODE = /^[A-Z0-9]{2,8}$/, SAV_DAYS = 800;
-// Noms courts et zones des ETF courants du PEA. Un code ajouté dans la feuille apparaît dans la liste même s'il n'est pas ici.
+const PX_TTL = 10 * 60e3, SAV_DAYS = 800;
+// ETF courants du PEA : utilisés tant que la liste complète (titres.json) n'est pas chargée.
 const ETFS = {
   WPEA: ['iShares MSCI World PEA', 'Monde', 'IE0002XZSHO1'], DCAM: ['Amundi PEA Monde', 'Monde', 'FR001400U5Q4'], CW8: ['Amundi MSCI World', 'Monde', 'LU1681043599'], EWLD: ['Amundi MSCI World (distribuant)', 'Monde'], GPEA: ['Amundi PEA Global (ACWI)', 'Monde', 'FR0014017NX3'],
   PE500: ['Amundi PEA S&P 500 Screened', 'États-Unis'], PSP5: ['Amundi PEA S&P 500', 'États-Unis', 'FR0011871128'], ESE: ['BNP Easy S&P 500', 'États-Unis', 'FR0011550185'], PUST: ['Amundi PEA Nasdaq-100', 'États-Unis', 'FR0011871110'], PANX: ['Amundi PEA US Tech', 'États-Unis'], RS2K: ['Amundi Russell 2000', 'États-Unis', 'LU1681038672'],
   PCEU: ['Amundi PEA MSCI Europe', 'Europe'], ETZ: ['BNP Easy Stoxx Europe 600', 'Europe', 'FR0011550193'], C50: ['Amundi Euro Stoxx 50', 'Europe'], MSE: ['Amundi Euro Stoxx 50 II', 'Europe'], CAC: ['Amundi CAC 40', 'Europe'], E40: ['BNP Easy CAC 40 ESG', 'Europe'],
   PAEEM: ['Amundi PEA Émergents', 'Émergents', 'FR0013412020'], PLEM: ['Amundi PEA Émergents EMEA', 'Émergents'], PAASI: ['Amundi PEA Asie émergente', 'Émergents'], PINR: ['Amundi PEA Inde', 'Émergents'], PTPXE: ['Amundi PEA Japon', 'Japon'] };
-const ZONES = { 'Monde': '#6366F1', 'États-Unis': '#0EA5E9', 'Europe': '#0F9F8C', 'Émergents': '#D97706', 'Japon': '#DB2777', 'Autre': '#64748B' };
+// Couleur d'une zone : assez foncée pour porter un texte blanc
+const ZONES = { 'Monde': '#4338CA', 'États-Unis': '#0B5C8F', 'Europe': '#0B6E5B', 'France': '#1D4ED8', 'Émergents': '#9A4A06', 'Japon': '#9D174D', 'Asie-Pacifique': '#7A2E8E', 'Obligations': '#475569', 'Matières premières': '#713F12', 'Autre': '#52525B' };
 const r2 = v => Math.round(num(v) * 100) / 100, r4 = v => Math.round(num(v) * 1e4) / 1e4;
-const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 4 }), pxTxt = p => num(p).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 });
+const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 4 }), pxTxt = p => num(p).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(num(p)) < 1 ? 4 : 2 });
 const parts_ = q => qtyTxt(q) + ' part' + (num(q) >= 2 ? 's' : ''), pc1 = v => Math.abs(num(v)).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
 const nowISO = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return todayISO() + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
 const isoDay = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -7407,29 +7452,13 @@ const atTxt = t => (String(t).slice(0, 10) === todayISO() ? 'aujourd’hui' : 'l
 
 /* ---------- Cours ---------- */
 let PX = (() => { try { const x = JSON.parse(localStorage.getItem('etfPx') || 'null'); return x && x.rows && typeof x.rows === 'object' ? x : null; } catch (e) { return null; } })(), pxBusy = null, pxErr = false;
-function pxCsv(s) {
-  const R = []; let row = [], c = '', q = false;
-  for (let i = 0; i < s.length; i++) { const h = s[i];
-    if (q) { if (h === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; }
-    else if (h === '"') q = true; else if (h === ',') { row.push(c); c = ''; } else if (h === '\n') { row.push(c); R.push(row); row = []; c = ''; } else if (h !== '\r') c += h; }
-  if (c || row.length) { row.push(c); R.push(row); } return R;
-}
-// Feuille : code, cours, heure (« m » + minutes depuis le 30/12/1899, heure de Paris), nom, clôture de la veille
-function pxParse(txt) {
-  const out = {};
-  pxCsv(String(txt || '')).forEach(([code, p, t, n, c]) => {
-    code = String(code || '').trim(); const v = parseAmt(p), m = /^m(\d{7,9})$/.exec(String(t || '').trim());
-    if (!PX_CODE.test(code) || !(v > 0) || !m) return;
-    out[code] = { p: v, t: new Date(Date.UTC(1899, 11, 30) + +m[1] * 60e3).toISOString().slice(0, 16), n: unmark(String(n || '')).slice(0, 80), c: Math.max(0, parseAmt(c)) };
-  });
-  return out;
-}
 function pxLoad(force) {
   if (!force && PX && Date.now() - PX.at < PX_TTL) return Promise.resolve(false);
   if (pxBusy) return pxBusy;
-  const base = 'https://docs.google.com/spreadsheets/d/' + PX_SHEET, urls = [base + '/gviz/tq?tqx=out:csv&headers=1&range=A1:E60', base + '/export?format=csv'];
-  const tryU = i => Promise.resolve().then(() => fetch(urls[i], { credentials: 'omit', cache: 'no-store' })).then(r => { if (!r.ok) throw 0; return r.text(); }).then(s => { const rows = pxParse(s); if (!Object.keys(rows).length) throw 0; return rows; }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
-  return pxBusy = tryU(0).then(rows => { PX = { at: Date.now(), rows: Object.assign({}, PX && PX.rows, rows) }; pxErr = false; try { localStorage.setItem('etfPx', JSON.stringify(PX)); } catch (e) {} return true; })
+  // onglet « Cours » (tous les titres), sinon l'ancien onglet (22 ETF)
+  const urls = [pxUrl('select A,B,C,D,E'), pxUrl('', '&range=A1:E60')], fx = c => FX?.rates?.[c] > 0 ? 1 / FX.rates[c] : 0;
+  const tryU = i => Promise.resolve().then(() => fetch(urls[i], { credentials: 'omit', cache: 'no-store' })).then(r => { if (!r.ok) throw 0; return r.text(); }).then(s => { const rows = pxParse(s, fx); if (!Object.keys(rows).length) throw 0; return rows; }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
+  return pxBusy = tryU(0).then(rows => { PX = { at: Date.now(), rows: Object.assign({}, PX && PX.rows, rows) }; pxErr = false; tiList = null; try { localStorage.setItem('etfPx', JSON.stringify(PX)); } catch (e) {} return true; })
     .catch(() => { pxErr = true; return false; }).finally(() => { pxBusy = null; });
 }
 const pxLive = code => (PX && PX.rows[code]) || null;
@@ -7467,6 +7496,7 @@ function savRecord() {      // note les valeurs du jour dans U ; dit si quelque 
     if (a.pf.lines.length || a.days) if (lastV(a.days) !== v) { a.days = setDay(a.days, v); ch = true; }
     if (num((a.hist || {})[nowK()]) !== v || !(nowK() in (a.hist || {}))) { a.hist = a.hist || {}; a.hist[nowK()] = v; ch = true; }
     a.pf.lines.forEach(l => { const x = pxLive(l.code), o = a.px && a.px[l.code]; if (x && (!o || o.t < x.t)) { a.px = Object.assign({}, a.px, { [l.code]: { p: x.p, t: x.t } }); ch = true; } }); });
+  if (pxwRecord()) ch = true;
   const t = savTotal(); if (t != null && (t > 0 || (U.savDays || []).length) && lastV(U.savDays) !== t) { U.savDays = setDay(U.savDays, t); ch = true; }
   return ch;
 }
@@ -7475,7 +7505,7 @@ let pxAutoAt = 0;
 // Sans rien faire : cours relus à l'ouverture, au retour dans l'appli et toutes les 10 min ; valeur du jour gardée (au plus un envoi par demi-heure et par appareil)
 function pxAuto() {
   if (!currentUser || !loaded || !Ubase || document.visibilityState === 'hidden') return Promise.resolve();
-  return (hasEtf() ? pxLoad() : Promise.resolve(false)).then(ch => {
+  return (hasEtf() || (U.fav || []).length || UI.view === 'epargne' ? pxLoad() : Promise.resolve(false)).then(ch => {
     if (!currentUser || !loaded) return;
     if (ch && UI.view === 'epargne') render();
     if (Date.now() - pxAutoAt > 30 * 60e3 && (accs().length || savBankIds().length)) { pxAutoAt = Date.now(); if (savRecord()) saveUser(); }
@@ -7483,46 +7513,15 @@ function pxAuto() {
 }
 setInterval(pxAuto, 60e3); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(pxAuto, 1500); });
 
-/* ---------- Courbe : pts = [{ id:'AAAA-MM-JJ', v }] du plus ancien au plus récent ---------- */
-const PERS = [['1M', '1 M', 1], ['6M', '6 M', 6], ['1A', '1 an', 12], ['T', 'Tout', 0]];
-function curveHTML(pts, per, act) {
-  const now = new Date(), n = (PERS.find(x => x[0] === per) || PERS[1])[2], from = n ? new Date(now.getFullYear(), now.getMonth() - n, now.getDate()) : null;
-  const all = pts.map(p => ({ x: +isoDay(p.id), v: num(p.v), id: p.id })), inP = from ? all.filter(p => p.x >= +from) : all, before = from ? all.filter(p => p.x < +from).pop() : null;
-  const L = before && inP.length && inP[0].x > +from ? [{ ...before, x: +from }, ...inP] : inP;
-  const chips = `<div class="cper" role="group" aria-label="Période de la courbe">${PERS.map(([k, l]) => `<button class="${k === per ? 'on' : ''}" aria-pressed="${k === per}" data-a="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
-  if (L.length < 2 || L[0].x === L[L.length - 1].x) return { ok: false, html: `<p class="cempty">La courbe se remplit jour après jour, à chaque ouverture de l’appli.</p>` };
-  const x0 = L[0].x, dx = L[L.length - 1].x - x0, vs = L.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pt = p => ((p.x - x0) / dx * 350).toFixed(1) + ' ' + (hi > lo ? 100 - (p.v - lo) / (hi - lo) * 88 : 56).toFixed(1);
-  const line = 'M' + L.map(pt).join(' L'), d = r2(L[L.length - 1].v - L[0].v);
-  return { ok: true, d, base: L[0].v, since: before ? dayTxt(from.getFullYear() + '-' + String(from.getMonth() + 1).padStart(2, '0') + '-' + String(from.getDate()).padStart(2, '0')) : dayTxt(L[0].id),
-    html: `<svg class="curve" viewBox="0 0 350 110" preserveAspectRatio="none" role="img" aria-label="Courbe d’évolution"><path class="cf" d="${line} L350 110 L0 110 Z"/><path class="cl" d="${line}"/></svg>${chips}` };
-}
 // Total de l'épargne : un point par fin de mois (soldes saisis), puis un point par jour. Avec un compte bancaire d'épargne, seulement les jours notés (son passé n'est pas connu ici)
 function savPoints(tot) {
   const D = (U.savDays || []).filter(x => x.id < todayISO()), d0 = D.length ? D[0].id : todayISO(), A = accs(), M = [];
   if (!savBankIds().some(savIncluded)) [...new Set(A.flatMap(a => Object.keys(a.hist || {})))].sort().forEach(k => { const id = k + '-' + String(dim(k)).padStart(2, '0'); if (id < d0) M.push({ id, v: r2(sum(A, a => histBal(a, k))) }); });
   return [...M, ...D, { id: todayISO(), v: tot }];
 }
-const deltaHTML = c => c.ok ? `<span class="hdelta"><b class="num">${c.d < 0 ? '▼' : c.d > 0 ? '▲' : ''} ${sgn(c.d)}</b> depuis le ${esc(c.since)}</span>` : '';
 const gainHTML = (g, p) => `<span class="gain ${g < 0 ? 'neg' : g > 0 ? 'pos' : ''} num">${g < 0 ? '▼ ' : g > 0 ? '▲ ' : ''}${sgn(g)} (${pc1(p)})</span>`;
-const actBtn = (i, t, a, x = '') => `<button class="qact" data-a="${a}" ${x}><i>${svg(i, 20)}</i><span>${t}</span></button>`;
 
-/* ---------- Accueil Épargne ---------- */
-const INV_TYPES = ['PEA', 'CTO', 'Assurance-vie', 'Crypto'];
-const isInvest = a => !!a.pf || INV_TYPES.includes(a.type);
-function savRow(a, multi) {
-  const [col, ic] = AT[a.type] || AT.Autre, pf = isPf(a), i = pf ? pfInfo(a) : null, bank = savBank(a), prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0;
-  const sub = pf ? (i.lines.length ? i.lines.length + ' ETF · ' + eur(i.cash) + ' d’espèces' : 'Espèces · aucun ETF') : [num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' %' : '', a.type !== a.name ? a.type : ''].filter(Boolean).join(' · ') || 'Taux non renseigné';
-  const right = pf ? (i.lines.length ? gainHTML(i.gain, i.gainPct) : '<span class="gain go">Ouvrir</span>') : ch ? `<span class="gain ${ch > 0 ? 'pos' : ''} num">${sgn(ch)} ce mois</span>` : '';
-  const tags = savAccess(a) !== 'libre' || MONTH_OK(a.until) ? `<span class="ptags">${savTags(a, 1)}</span>` : '', cap = num(a.cap) > 0 && aBal(a) >= num(a.cap) * .8 && !pf ? savCapHTML(a) : '';
-  return `<button class="pcard" data-a="${pf ? 'pea-open' : 'sav-acc'}" data-id="${esc(a.id)}"><span class="pt"><span class="ico" style="--c:${col}">${svg(ic)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${!multi && bank && !a.name.includes(bank) ? esc(bank) + ' · ' : ''}${esc(sub)}</span></span><span class="pv"><b class="num">${eur(aBal(a))}</b>${right}</span></span>
-    ${tags}${cap}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</button>`;
-}
-function savSectionHTML(title, L, multi) {
-  if (!L.length) return '';
-  const G = savByBank(L);
-  return `<section class="card scard" aria-label="${title}"><div class="ch"><h2>${title}</h2><b class="num">${eur(sum(L, a => aBal(a)))}</b></div>
-    ${G.map(g => `${multi ? `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><small>${g.L.length} placement${g.L.length > 1 ? 's' : ''}</small><em class="num">${eur(g.tot)}</em></div>` : ''}${g.L.map(a => savRow(a, multi)).join('')}`).join('')}</section>`;
-}
+/* ---------- Verser, retirer, solde ---------- */
 // Verser / retirer : change le solde du placement (les espèces pour un PEA). Aucun mouvement n'est créé dans un compte.
 function savMoveDialog(sign, id) {
   const A = accs(); if (!A.length) return accountDialog(null);
@@ -7539,71 +7538,11 @@ function savMoveDialog(sign, id) {
 // Solde saisi : pour un PEA rempli, ce sont les espèces (la valeur des ETF se calcule toute seule)
 function setBal(a, v) { a.hist = a.hist || {}; if (a.pf) a.pf.cash = r2(v); a.hist[nowK()] = a.pf ? pfVal(a) : v; }
 
-/* ---------- Écran d'un PEA ---------- */
-function vPea(a) {
-  const i = pfInfo(a), pts = [...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], c = i.lines.length ? curveHTML(pts, UI.savP || '6M', 'sav-per') : { html: '' }, inv = r2(i.val - i.cash);
-  const z = {}; i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
-  const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, ZONES[k]]).concat(i.cash > 0 ? [['Espèces', i.cash, '#94A3B8']] : []);
-  const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${g < 0 ? '−' : g > 0 ? '+' : ''}${pc1(p)}</small></div>`;
-  return `<section class="hero sav bk" aria-label="${esc(a.name)}">
-    <div class="bkh"><button class="ib" data-a="pea-back" aria-label="Retour à l’épargne">${svg('left', 22)}</button><h2>${esc(a.name)}</h2><button class="ib" data-a="sav-acc" data-id="${esc(a.id)}" aria-label="Conditions du placement">${svg('gear', 20)}</button></div>
-    <div><span class="t">Valeur ${a.type === 'PEA' ? 'du PEA' : 'du compte'}</span><span class="v num">${eur(i.val)}</span><span class="s">${esc(pxNote(i))}</span></div>
-    ${i.lines.length ? `<div class="bkk">${kp('Gain depuis l’achat', i.gain, i.gainPct)}${i.hasDay ? kp(i.isToday ? 'Aujourd’hui' : 'Dernière séance', i.day, i.dayPct) : ''}</div>${c.html}` : ''}
-    <div class="qacts">${actBtn('plus', 'Ajouter un ETF', 'etf-new')}${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('coin', 'Espèces', 'pea-cash')}</div>
-  </section>
-  ${pxErr && i.lines.length ? '<p class="note">Les cours ne répondent pas pour le moment : dernier cours connu affiché. Nouvel essai automatique.</p>' : ''}
-  <section class="card scard" aria-label="Contenu"><div class="ch"><h2>${i.lines.length ? 'Mes ETF' : 'Contenu'}</h2>${inv > 0 ? `<b class="num">${eur(inv)}</b>` : ''}</div>
-    ${i.lines.slice().sort((x, y) => lineVal(a, y) - lineVal(a, x)).map(l => `<button class="pcard" data-a="etf-open" data-id="${esc(l.id)}"><span class="pt"><span class="ecode" style="--c:${ZONES[l.zone] || ZONES.Autre}">${esc(l.code || 'ETF')}</span><span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${parts_(l.qty)} · <span class="num">${pxTxt(pxOf(a, l).p)}</span></span></span><span class="pv"><b class="num">${eur(lineVal(a, l))}</b>${gainHTML(lineGain(a, l), linePct(a, l))}</span></span></button>`).join('')}
-    <button class="pcard" data-a="pea-cash"><span class="pt"><span class="ecode" style="--c:#64748B">€</span><span class="rt"><span class="rn">Espèces</span><span class="rs">Disponibles pour acheter</span></span><span class="pv"><b class="num">${eur(i.cash)}</b></span></span></button></section>
-  ${i.lines.length ? `<section class="card" aria-label="Répartition" style="display:flex;flex-direction:column;gap:12px"><div class="ch" style="margin:0"><h2>Répartition</h2></div><div class="stack">${Z.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${Z.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${pctTxt(x[1] / i.val * 100)}</b></span>`).join('')}</div></section>`
-    : `<section class="card pempty"><span class="ico" style="--c:#8B5CF6">${svg('trend')}</span><h2>Pas encore d’ETF</h2><p>Après ton premier achat chez ta banque, ajoute l’ETF ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="etf-new">Ajouter un ETF</button></section>`}`;
-}
-/* ---------- Fiche d'un ETF ---------- */
-function vEtf(a, l) {
-  const x = pxOf(a, l), g = lineGain(a, l), kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, live = pxLive(l.code), day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null;
-  return `<section class="hero sav bk" aria-label="${esc(l.name)}">
-    <div class="bkh"><button class="ib" data-a="etf-back" aria-label="Retour au placement">${svg('left', 22)}</button><h2>${esc(l.name)}</h2><span></span></div>
-    <div><span class="t">${esc(l.code || 'ETF')} · une part</span><span class="v num">${pxTxt(x.p)}</span><span class="s">${x.none ? 'Pas encore de cours : prix d’achat affiché' : (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : '')}</span>${day != null ? `<span class="hdelta"><b>${day < 0 ? '▼ −' : day > 0 ? '▲ +' : ''}${pc1(day)}</b> ${x.t.slice(0, 10) === todayISO() ? 'aujourd’hui' : 'à la dernière séance'}</span>` : ''}</div>
-  </section>
-  <section class="card">${kv('Nombre de parts', qtyTxt(l.qty))}${kv('Prix moyen d’achat', pxTxt(l.pru))}${kv('Coût total', eur(num(l.qty) * num(l.pru)))}${kv('Valeur', eur(lineVal(a, l)))}<div class="kv"><span>Gain</span>${gainHTML(g, linePct(a, l))}</div></section>
-  <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button><button class="btn" data-a="etf-sell">J’ai vendu</button></div>
-  <div class="btn2"><button class="lnk" data-a="etf-px">Saisir le cours à la main</button><button class="lnk" data-a="etf-edit">Corriger ou supprimer</button></div>`;
-}
+/* ---------- Contenu : modifier ---------- */
 const curPea = () => accs().find(a => a.id === UI.pea), curEtf = () => (curPea()?.pf?.lines || []).find(l => l.id === UI.etf);
 function pfMut(fn, msg) { const id = UI.pea, e = UI.etf; userMut(() => { const a = accs().find(x => x.id === id); if (a) fn(pfEdit(a), (a.pf.lines || []).find(l => l.id === e), a); }, msg); }
 
-/* ---------- Ajouter un ETF ---------- */
-let etfSel = null;
-function etfList(q) {
-  const N = s => norm_(s), w = N(q || ''), codes = [...Object.keys(ETFS), ...Object.keys(PX ? PX.rows : {}).filter(c => !ETFS[c])];
-  return codes.map(c => ({ code: c, name: ETFS[c] ? ETFS[c][0] : (pxLive(c).n || c), zone: ETFS[c] ? ETFS[c][1] : 'Autre', isin: ETFS[c] && ETFS[c][2] || '', px: pxLive(c) })).filter(x => !w || N([x.code, x.name, x.isin, x.zone, x.px ? x.px.n : ''].join(' ')).includes(w));
-}
-const norm_ = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-function etfDialog() {
-  const a = curPea(); if (!a) return; const d = $('dlg'); d.onclick = null; etfSel = null;
-  d.innerHTML = `<form class="dw" id="etf-dlg"><div class="dh"><h2>Ajouter un ETF</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
-    <label class="fl">1. Choisis ton ETF<input class="in" id="etf-q" type="search" autocomplete="off" placeholder="Nom, code ou ISIN"></label><div id="etf-l" class="etfl"></div>
-    <label class="fl" id="etf-nl" hidden>Nom de l’ETF<input class="in" id="etf-n" maxlength="60" placeholder="ex. mon ETF"><small>Pas de cours automatique pour lui : tu le saisiras dans sa fiche.</small></label>
-    <div class="row2"><label class="fl">2. Nombre de parts<input class="in" id="etf-qt" inputmode="decimal" placeholder="ex. 6"></label><label class="fl">Prix moyen d’achat (€)<input class="in" id="etf-pr" inputmode="decimal" placeholder="ex. 7,25"></label></div>
-    <label class="etfc"><input type="checkbox" id="etf-c" checked> <span>Payé avec les espèces du ${a.type === 'PEA' ? 'PEA' : 'compte'} <small class="num">(${eur(pfOf(a).cash)})</small></span></label><p class="note" id="etf-s"></p>
-    <div class="dact"><button class="btn p">Ajouter</button></div></form>`;
-  const q = s => d.querySelector(s), val = s => parseAmt(q(s).value);
-  const list = () => { const L = etfList(q('#etf-q').value), other = `<button type="button" data-etf="" class="${etfSel === '' ? 'on' : ''}"><b>Autre</b><span>Il n’est pas dans la liste</span></button>`;
-    q('#etf-l').innerHTML = L.map(x => `<button type="button" data-etf="${esc(x.code)}" class="${etfSel === x.code ? 'on' : ''}" aria-pressed="${etfSel === x.code}"><b>${esc(x.code)}</b><span>${esc(x.name)}</span><em class="num">${x.px ? pxTxt(x.px.p) : ''}</em></button>`).join('') + other; };
-  const calc_ = () => { const c = r2(val('#etf-qt') * val('#etf-pr')), left = r2(pfOf(a).cash - c); q('#etf-s').innerHTML = c > 0 ? `Coût : <b class="num">${eur(c)}</b>${q('#etf-c').checked ? left >= 0 ? ` · il restera <b class="num">${eur(left)}</b> d’espèces` : ' · <b>plus que tes espèces</b> : verse d’abord, ou décoche si tu l’avais déjà' : ''}` : ''; };
-  list(); pxLoad().then(() => { if (d.open && q('#etf-l')) list(); });
-  q('[data-x]').onclick = () => d.close(); q('#etf-q').oninput = list; ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_;
-  q('#etf-l').onclick = e => { const b = e.target.closest('[data-etf]'); if (!b) return; etfSel = b.dataset.etf; q('#etf-nl').hidden = etfSel !== ''; list(); if (etfSel === '') q('#etf-n').focus(); };
-  q('form').onsubmit = e => {
-    e.preventDefault(); if (etfSel === null) return toast('Choisis un ETF dans la liste');
-    const qty = r4(val('#etf-qt')), pru = r4(val('#etf-pr')), x = etfSel ? etfList('').find(y => y.code === etfSel) : { code: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked;
-    if (!x.name) return toast('Donne un nom à cet ETF'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
-    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
-    pfMut(p => { const l = x.code && p.lines.find(y => y.code === x.code); if (pay) p.cash = r2(p.cash - cost); if (l) addTo(l, qty, pru); else p.lines.push({ id: uid(), code: x.code, name: x.name, zone: x.zone, qty, pru }); }, x.name + ' ajouté');
-    d.close();
-  };
-  d.showModal(); q('#etf-q').focus();
-}
+/* ---------- Acheter, vendre, corriger ---------- */
 const addTo = (l, q, p) => { const n = r4(num(l.qty) + q); l.pru = r4((num(l.qty) * num(l.pru) + q * p) / n); l.qty = n; };
 function etfTrade(sign) {
   const a = curPea(), l = curEtf(); if (!l) return; const x = pxOf(a, l);
@@ -7621,12 +7560,12 @@ function etfEdit() {
   const l = curEtf(); if (!l) return;
   formDialog({ title: 'Corriger · ' + l.name, intro: 'Pour réparer une erreur de saisie. Les espèces ne changent pas.',
     fields: [{ id: 'q', label: 'Nombre de parts', value: String(num(l.qty)).replace('.', ',') }, { id: 'p', label: 'Prix moyen d’achat', value: String(num(l.pru)).replace('.', ',') }],
-    onDelete: () => ask('Retirer ' + l.name + ' de la liste ? Les espèces ne changent pas. Si tu l’as vendu, utilise plutôt « J’ai vendu ».', { ok: 'Retirer', danger: 1 }).then(y => y && pfMut((pf, z) => { pf.lines = pf.lines.filter(w => w !== z); UI.etf = null; }, 'ETF retiré')),
+    onDelete: () => ask('Retirer ' + l.name + ' de la liste ? Les espèces ne changent pas. Si tu l’as vendu, utilise plutôt « J’ai vendu ».', { ok: 'Retirer', danger: 1 }).then(y => y && pfMut((pf, z) => { pf.lines = pf.lines.filter(w => w !== z); UI.etf = null; }, 'Titre retiré')),
     onSave: v => { const q = r4(parseAmt(v.q)), p = r4(parseAmt(v.p)); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
 }
 function etfPrice() {
   const a = curPea(), l = curEtf(); if (!l) return;
-  formDialog({ title: 'Cours de ' + l.name, intro: l.code && (pxLive(l.code) || ETFS[l.code]) ? 'Il sera remplacé dès qu’un cours automatique plus récent arrive.' : 'Cet ETF n’a pas de cours automatique : mets-le à jour de temps en temps.',
+  formDialog({ title: 'Cours de ' + l.name, intro: l.code && tiOf(l.code) ? 'Il sera remplacé dès qu’un cours automatique plus récent arrive.' : 'Ce titre n’a pas de cours automatique : mets-le à jour de temps en temps.',
     fields: [{ id: 'p', label: 'Prix d’une part', value: String(r4(pxOf(a, l).p)).replace('.', ',') }],
     onSave: v => { const p = r4(parseAmt(v.p)); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
 }
@@ -7635,19 +7574,286 @@ function peaCash() {
   formDialog({ title: 'Espèces', intro: 'L’argent pas encore investi, tel que ta banque l’affiche.', fields: [{ id: 'v', label: 'Espèces disponibles', type: 'num', value: pfOf(a).cash }],
     onSave: v => { if (v.v == null || v.v < 0) { toast('Saisis un montant'); return false; } pfMut(pf => { pf.cash = r2(v.v); }, 'Espèces mises à jour'); } });
 }
-function savAction(a, id, v) {
-  const top = () => { render(); scrollTo({ top: 0 }); };
+
+/* ============================== ÉPARGNE : TITRES, COURBES ET ÉCRANS ==============================
+   Liste des titres : titres.json (chargé à la demande, copie sur l'appareil) + corrections de l'administrateur (config/titres). Code commun : mapcore.js.
+   Écrans de l'onglet Épargne, du plus précis au plus général : fiche d'un titre (UI.ti ou UI.etf) › recherche (UI.titres) › placement (UI.pea) › accueil.
+   Titres suivis : U.fav (codes). Relevés de l'appli : U.pxw = [{ id: code, h: { 'AAAA-MM-JJ': cours } }], un par semaine, secours si l'historique de la feuille s'arrête. */
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let tiNo = 0, TI = new Map(), TIBASE = (x => Array.isArray(x) && x.length ? x : null)(lsGet('tiBase')), TIADM = lsGet('tiAdm'), tiList = null, tiBusy = null, tiOk = false;
+function tiSet() { TI = tiMerge(TIBASE || Object.entries(ETFS).map(([c, [n, z, i]]) => [c, n, 'e', z, 1, i || '']), TIADM && TIADM.items); tiList = null; }
+tiSet();
+function tiStart() {                                        // à la connexion : corrections de l'administrateur (abonnement coupé par stopAll)
+  subs.push(db.collection('config').doc('titres').onSnapshot(d => {
+    if (!d.exists) return; const x = dataOf(d); if (!Array.isArray(x.items)) return;
+    TIADM = { items: x.items, v: x.v }; lsSet('tiAdm', TIADM); tiSet(); if (loaded && UI.view === 'epargne') render();
+  }, () => {}));
+}
+function tiLoad() {
+  if (tiOk || Date.now() - tiNo < 60e3) return Promise.resolve(false); if (tiBusy) return tiBusy;
+  return tiBusy = Promise.resolve().then(() => fetch('titres.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    if (!j || tiBase(j.items).length < 50) throw 0; const ch = !TIBASE || js(TIBASE) !== js(j.items); TIBASE = j.items; tiOk = true; if (ch) { lsSet('tiBase', TIBASE); tiSet(); } return ch;
+  }).catch(() => { tiNo = Date.now(); return false; }).finally(() => { tiBusy = null; });
+}
+const tiOf = c => TI.get(c) || (pxLive(c) ? { c, name: pxLive(c).n || c, kind: 'e', zone: 'Autre', pea: null, isin: '', top: false } : null);
+const favs = () => U.fav = Array.isArray(U.fav) ? U.fav : [];
+const heldCodes = () => [...new Set(accs().flatMap(a => (a.pf?.lines || []).map(l => l.code)).filter(Boolean))];
+// Ordre sans recherche : mes titres, les titres mis en avant, les ETF du PEA, les autres ETF, puis les actions (France d'abord)
+function tiAll() {
+  if (tiList) return tiList;
+  const L = [...TI.values(), ...Object.keys(PX ? PX.rows : {}).filter(c => !TI.has(c) && !(TIADM?.items || []).some(x => x && x.c === c)).map(tiOf)];
+  const g = t => t.top ? (TI_TOP.includes(t.c) ? TI_TOP.indexOf(t.c) / 100 : .5) : t.kind === 'e' ? (t.pea === 1 ? 1 : 2) : t.zone === 'France' ? 3 : 4;
+  return tiList = L.map((t, i) => [g(t), pxLive(t.c) ? 0 : 1, i, t]).sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]).map(x => x[3]);
+}
+const kindTxt = t => t.kind === 'a' ? 'Action' : 'ETF', codeTxt = c => c.replace(/\.US$/, ''), tiCol = z => ZONES[z] || ZONES.Autre;
+const tiTile = (c, z) => { const s = codeTxt(c || '?'); return `<span class="tcode" style="--c:${tiCol(z)}"${s.length > 4 ? ' data-l="1"' : ''}>${esc(s)}</span>`; };
+const peaTxt = t => t.pea === 1 ? 'Éligible au PEA' : t.pea === 0 ? 'Pas éligible au PEA : compte-titres seulement' : 'Éligibilité au PEA : à vérifier chez ta banque';
+
+/* ---------- Historique des cours (lu seulement pour les titres affichés) ---------- */
+let HI = lsGet('tiHist') || {}, hiWait = new Set(), hiTimer = null;
+const HI_TTL = 6 * 3600e3;
+function hiNeed(codes) {                                    // demande groupée : les courbes arrivent toutes ensemble
+  codes.forEach(c => { const h = HI[c]; if (c && (!h || Date.now() - h.at > HI_TTL)) hiWait.add(c); });
+  if (hiWait.size && !hiTimer) hiTimer = setTimeout(hiGo, 60);
+}
+async function hiGo() {
+  const L = [...hiWait].filter(c => TI_CODE.test(c)).slice(0, 25); if (L.length) L.forEach(c => hiWait.delete(c)); else hiWait.clear(); if (!L.length) { hiTimer = null; return; }
+  let got = false;
+  try {
+    const r = await fetch(pxUrl('select A,F,G where ' + L.map(c => "A='" + tiSheet(c) + "'").join(' or ')), { credentials: 'omit' }); if (!r.ok) throw 0;
+    const R = pxCsv(await r.text()).slice(1); L.forEach(c => { HI[c] = { at: Date.now(), w: [], d: [], ...(HI[c] ? { w: HI[c].w, d: HI[c].d } : {}) }; });
+    R.forEach(x => { const c = tiCode(x[0]); if (!L.includes(c)) return; const w = hiParse(x[1]), d = hiParse(x[2]); if (w.length > 1 || d.length > 1) { HI[c] = { at: Date.now(), w, d }; got = true; } });
+    const keep = new Set([...heldCodes(), ...favs()]), E = Object.entries(HI).sort((a, b) => (keep.has(b[0]) - keep.has(a[0])) || b[1].at - a[1].at).slice(0, 40); lsSet('tiHist', Object.fromEntries(E));
+  } catch (e) { L.forEach(c => { HI[c] = { w: [], d: [], ...HI[c], at: Date.now() - HI_TTL + 10 * 60e3 }; }); }        // nouvel essai dans 10 minutes
+  hiTimer = null; if (loaded && UI.view === 'epargne' && got) { if ($('ti-l')) tiPaint(); else render(); }
+  if (hiWait.size) hiNeed([]);
+}
+// Points d'un titre en euros : une valeur par semaine, puis une par jour sur le dernier mois, puis le cours du moment
+function hiPts(c, now) {
+  const h = HI[c], x = pxLive(c), k = x && x.u > 0 ? x.p / x.u : 1; let L = [];
+  if (h && (h.w.length > 1 || h.d.length > 1)) { const d0 = h.d.length ? h.d[0][0] : '9'; L = [...h.w.filter(p => p[0] < d0), ...h.d].map(([id, v]) => ({ id, v: v * k })); }
+  else L = Object.entries((U.pxw || []).find(z => z.id === c)?.h || {}).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([id, v]) => ({ id, v: num(v) }));
+  const t = now && now.t ? now.t.slice(0, 10) : ''; if (t && now.p > 0) { L = L.filter(p => p.id < t); L.push({ id: t, v: now.p }); }
+  return L;
+}
+function pxwRecord() {
+  const keep = [...new Set([...heldCodes(), ...favs()])].slice(0, 25), W = U.pxw = (Array.isArray(U.pxw) ? U.pxw : []).filter(z => keep.includes(z.id)); let ch = W.length < (Ubase?.pxw || []).length;
+  keep.forEach(c => { const x = pxLive(c); if (!x) return; const e = W.find(z => z.id === c), o = e ? e.h || {} : {}, ks = Object.keys(o).sort(), last = ks[ks.length - 1], d = x.t.slice(0, 10);
+    if (last && isoDay(d) - isoDay(last) < 6.5 * 864e5) return; const n = { ...o, [d]: x.p }; ks.slice(0, Math.max(0, ks.length - 59)).forEach(k => delete n[k]); if (e) e.h = n; else W.push({ id: c, h: n }); ch = true; });
+  return ch;
+}
+function sparkHTML(L, white) {
+  const v = L.slice(-30).map(p => p.v); if (v.length < 3) return '<span class="spk"></span>';
+  const lo = Math.min(...v), hi = Math.max(...v), d = 'M' + v.map((y, i) => (i * 52 / (v.length - 1)).toFixed(1) + ' ' + (25 - (hi > lo ? (y - lo) / (hi - lo) : .5) * 22).toFixed(1)).join(' L');
+  return `<svg class="spk${white ? ' w' : v[v.length - 1] < v[0] ? ' neg' : ''}" viewBox="0 0 52 28" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+
+/* ============================== COURBE : dates en bas, euros à gauche, pourcentages à droite ==============================
+   pts = [{ id:'AAAA-MM-JJ', v }]. Vert au-dessus de la valeur de départ (ligne en pointillés), corail en dessous. Le doigt ou la souris lit chaque point.
+   Aucun montant dans le SVG : les étiquettes sont du texte, pour que « masquer les montants » fonctionne. */
+const PERS = [['1M', '1 M', 1, 'en un mois'], ['6M', '6 M', 6, 'en six mois'], ['1A', '1 an', 12, 'en un an'], ['T', 'Tout', 0, 'depuis le début']];
+const CRV = {}; let crvSeen = '';
+function crvTicks(lo, hi) {
+  if (!(hi > lo)) { const e = Math.max(Math.abs(hi) * .05, .01); lo -= e; hi += e; if (hi - e >= 0 && lo < 0) lo = 0; }
+  const raw = (hi - lo) / 3, m = Math.pow(10, Math.floor(Math.log10(raw))), s = [1, 2, 2.5, 5, 10].find(x => x * m >= raw * .999) * m, T = [];
+  for (let i = Math.floor(lo / s + 1e-9); ; i++) { T.push(Math.round(i * s * 1e6) / 1e6); if (i * s >= hi - s * 1e-6 || T.length > 8) break; }
+  return { T, s };
+}
+const pctLab = p => { const a = Math.abs(p), t = a.toLocaleString('fr-FR', { maximumFractionDigits: a < 10 ? 1 : 0 }); return (t === '0' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
+function crvDates(x0, x1) {                                 // [[position 0..1, texte]]
+  const days = (x1 - x0) / 864e5, out = [], lab = d => (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()];
+  if (days <= 62) { const n = days >= 12 ? 4 : days >= 3 ? 3 : 2; for (let i = 0; i < n; i++) { const d = new Date(x0 + (x1 - x0) * i / (n - 1)); d.setHours(12); out.push([i / (n - 1), lab(d)]); } return out; }
+  const a = new Date(x0), M = []; for (let d = new Date(a.getFullYear(), a.getMonth() + 1, 1); +d <= x1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) M.push(d);
+  const st = Math.max(1, Math.ceil(M.length / 6)); M.forEach((d, i) => { const p = (+d - x0) / (x1 - x0); if (i % st === 0 && p > .05 && p < .95) out.push([p, MS[d.getMonth()] + (d.getMonth() === 0 || days > 500 ? ' ' + String(d.getFullYear()).slice(2) : '')]); });
+  return out;
+}
+function curveHTML(pts, per, o) {                           // o = { id, act, fmt, tot }
+  const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
+  const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] !== 'T' || long), P = L4.find(x => x[0] === per) || L4[per === 'T' ? L4.length - 1 : 1];
+  const now = new Date(), from = P[2] ? +new Date(now.getFullYear(), now.getMonth() - P[2], now.getDate()) : -Infinity, inP = all.filter(p => p.x >= from), before = all.filter(p => p.x < from).pop();
+  let L = before && (!inP.length || inP[0].x > from) ? [{ x: from, v: before.v }, ...inP] : inP; const whole = !!before || !P[2], flat = L.length < 2 || L[0].x === L[L.length - 1].x;
+  const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ x: x0, v: last.v }, { x: x1, v: last.v }];
+  const b = L[0].v, vs = L.map(p => p.v), { T, s } = crvTicks(Math.min(...vs), Math.max(...vs)), y0 = T[0], y1 = T[T.length - 1], Y = v => (1 - (v - y0) / (y1 - y0)) * 100, X = x => (x - x0) / (x1 - x0) * 100;
+  const line = 'M' + L.map(p => X(p.x).toFixed(2) + ' ' + Y(p.v).toFixed(2)).join(' L'), yb = Y(b), area = `${line} L100 ${yb.toFixed(2)} L0 ${yb.toFixed(2)} Z`, d = L[L.length - 1].v - b, id = o.id;
+  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat;
+  const txt = pc ? ` (${pctLab((L[L.length - 1].v / b - 1) * 100)})` : '', since = whole ? P[3] : 'depuis le ' + dayTxt(new Date(L[0].x + 432e5).toISOString()), up = d >= 0;
+  CRV[id] = { L, x0, x1, b, fmt, y0, y1, since, d, flat, pc, last: L[L.length - 1].v };
+  const key = id + P[0] + L.length, anim = crvSeen !== key && !flat; crvSeen = key;
+  const chips = flat && all.length < 2 ? '' : `<div class="cper" role="group" aria-label="Période de la courbe">${L4.map(([k, l]) => `<button class="${k === P[0] ? 'on' : ''}" aria-pressed="${k === P[0]}" data-a="${o.act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const plot = `<div class="crv${flat ? ' flat' : ''}${anim ? ' anim' : ''}" data-crv="${id}">
+    <div class="crv-y" aria-hidden="true">${T.map(v => `<span class="num" style="top:${Y(v).toFixed(1)}%">${ylab(v)}</span>`).join('')}</div>
+    <div class="crv-p" role="img" aria-label="Courbe ${esc(since)}${pc ? ' : ' + pctLab((L[L.length - 1].v / b - 1) * 100) : ''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="cu-${id}"><rect x="-2" y="-5" width="104" height="${(yb + 5).toFixed(2)}"/></clipPath><clipPath id="cd-${id}"><rect x="-2" y="${yb.toFixed(2)}" width="104" height="${(105 - yb).toFixed(2)}"/></clipPath>
+      <linearGradient id="gu-${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${Math.max(1, yb).toFixed(2)}"><stop offset="0" class="su"/><stop offset="1" class="su0"/></linearGradient><linearGradient id="gd-${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Math.min(99, yb).toFixed(2)}" y2="100"><stop offset="0" class="sd0"/><stop offset="1" class="sd"/></linearGradient></defs>
+      ${T.map(v => `<path class="cg" d="M0 ${Y(v).toFixed(2)}H100"/>`).join('')}${flat ? '' : `<path d="${area}" fill="url(#gu-${id})" clip-path="url(#cu-${id})"/><path d="${area}" fill="url(#gd-${id})" clip-path="url(#cd-${id})"/><path class="cb" d="M0 ${yb.toFixed(2)}H100"/>`}
+      <path class="cl" pathLength="1" d="${line}" clip-path="url(#cu-${id})"${flat ? ' style="clip-path:none"' : ''}/>${flat ? '' : `<path class="cl dn" pathLength="1" d="${line}" clip-path="url(#cd-${id})"/>`}</svg>
+      <i class="crv-c" hidden></i><i class="crv-d${up ? '' : ' dn'}" style="left:100%;top:${Y(L[L.length - 1].v).toFixed(2)}%"></i></div>
+    <div class="crv-z" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctLab((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
+    <div class="crv-x" aria-hidden="true">${flat ? '<span style="left:100%;transform:translateX(-100%)">Aujourd’hui</span>' : crvDates(x0, x1).map(([p, t]) => `<span style="left:${(p * 100).toFixed(1)}%;transform:translateX(${p < .04 ? 0 : p > .96 ? -100 : -50}%)">${t}</span>`).join('')}</div></div>${chips}`;
+  return { flat, html: plot, head: `<span class="hdelta" data-cd="${id}">${flat ? (o.empty || 'Ta courbe démarre aujourd’hui') : crvDelta(CRV[id], CRV[id].last, since)}</span>` };
+}
+const crvDelta = (c, v, when) => { const d = v - c.b, z = Math.abs(d) < .005; return `<b class="num${d < 0 && !z ? ' dn' : ''}">${z ? '' : d < 0 ? '▼ −' : '▲ +'}${c.fmt(Math.abs(d))}${c.pc ? ' (' + pctLab((v / c.b - 1) * 100) + ')' : ''}</b> ${esc(when)}`; };
+// Lecture d'un point au doigt ou à la souris
+function crvMove(e) {
+  const p = e.target.closest?.('.crv-p'); if (!p) return; const w = p.closest('.crv'), c = CRV[w.dataset.crv]; if (!c || c.flat) return;
+  const r = p.getBoundingClientRect(); if (!r.width) return; const x = c.x0 + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (c.x1 - c.x0);
+  const q = c.L.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a), left = (q.x - c.x0) / (c.x1 - c.x0) * 100, dot = w.querySelector('.crv-d'), cur_ = w.querySelector('.crv-c'), H = w.closest('.hero');
+  cur_.hidden = false; cur_.style.left = left + '%'; dot.style.left = left + '%'; dot.style.top = (1 - (q.v - c.y0) / (c.y1 - c.y0)) * 100 + '%'; dot.classList.toggle('dn', q.v < c.b);
+  const V = H?.querySelector('[data-cv]'), D = H?.querySelector('[data-cd]'); if (V) V.textContent = c.fmt(q.v); if (D) D.innerHTML = crvDelta(c, q.v, 'au ' + dayTxt(new Date(q.x + 432e5).toISOString()));
+  w.dataset.on = 1;
+}
+function crvOut() { document.querySelectorAll('.crv[data-on]').forEach(w => { const c = CRV[w.dataset.crv], H = w.closest('.hero'), dot = w.querySelector('.crv-d'); delete w.dataset.on; w.querySelector('.crv-c').hidden = true; dot.style.left = '100%'; dot.style.top = (1 - (c.last - c.y0) / (c.y1 - c.y0)) * 100 + '%'; dot.classList.toggle('dn', c.d < 0);
+  const V = H?.querySelector('[data-cv]'), D = H?.querySelector('[data-cd]'); if (V) V.textContent = V.dataset.cv; if (D) D.innerHTML = crvDelta(c, c.last, c.since); }); }
+document.addEventListener('pointermove', e => { if (e.target.closest?.('.crv-p')) crvMove(e); else crvOut(); }); document.addEventListener('pointerdown', crvMove);
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (e.pointerType !== 'mouse') crvOut(); })); document.addEventListener('pointerleave', crvOut);
+const heroVal = t => `<span class="v num" data-cv="${esc(t)}">${t}</span>`;
+const actBtn = (i, t, a, x = '', main) => `<button class="qact${main ? ' main' : ''}" data-a="${a}" ${x}><i>${svg(i, 21, 2.2)}</i><span>${t}</span></button>`;
+const secH = (t, r = '') => `<div class="slh"><h2>${t}</h2>${r}</div>`, lnk = (t, a, x = '') => `<button class="lnk" data-a="${a}" ${x}>${t}</button>`;
+const backBar = (t, r = '') => `<div class="bkh"><button class="ib" data-a="sav-back" aria-label="Retour">${svg('left', 22)}</button><h2>${esc(t)}</h2>${r}</div>`;
+
+/* ---------- Accueil ---------- */
+const PCOL = { 'Livret A': '#0B6E5B', 'LDDS': '#0B5C8F', 'LEP': '#3F6212', 'PEL': '#6D28D9', 'PEA': '#4338CA', 'Assurance-vie': '#0E7490', 'CTO': '#9D174D', 'Crypto': '#9A4A06', 'Autre': '#475569' };
+const savHist = a => a.pf ? (a.days || []).map(x => ({ id: x.id, v: num(x.v) })) : Object.keys(a.hist || {}).sort().map(k => ({ id: k + '-01', v: num(a.hist[k]) }));
+function savCard(a) {
+  const pf = isPf(a), i = pf ? pfInfo(a) : null, prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0, bal = aBal(a), cap = num(a.cap);
+  const lock = savAccess(a) !== 'libre' ? SAV_ACCESS[savAccess(a)][0] + (MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '') : '';
+  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' % par an' : 'Taux à renseigner');
+  return `<button class="scd" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'sav-acc'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(savHist(a), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(foot)}</small></span></button>`;
+}
+function tiRow(t, star) {
+  const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
+  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? eur(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.049 ? 'neg' : day > .049 ? 'pos' : ''}">${pctLab(Math.round(day * 10) / 10)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
+}
+function vEpargne() {
+  pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
+  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres));
+  if (line) { V.innerHTML = vTitre(line.code ? tiOf(line.code) : null, pea, line); return; }
+  if (t) { const h = holders(t.c)[0]; V.innerHTML = vTitre(t, h?.a, h?.l); return; }
+  if (UI.titres) { vTitres(V); return; }
+  if (pea) { V.innerHTML = vPea(pea); return; }
+  const A = accs(), SB = savBankIds(), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current)), tot = r2(sum(A, a => aBal(a)) + bankInc);
+  const c = curveHTML(savPoints(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: tot > 0 ? '' : 'Ajoute ton premier placement pour suivre ton épargne' });
+  const fav = favs().map(tiOf).filter(Boolean), top = tiAll().filter(x => x.top), R = fav.length ? fav.slice(0, 6) : top.slice(0, 5), n = tiAll().length; hiNeed(R.map(x => x.c));
+  const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
+    return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
+      <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
+  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}</div>${tot > 0 ? c.html : ''}
+    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('trend', 'Titres', 'ti-list')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
+  <div class="scar" role="group" aria-label="Mes placements">${A.slice().sort((x, y) => aBal(y) - aBal(x)).map(savCard).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
+  <div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
+  <div class="slc">${SB.length ? `<section class="card sl" aria-label="Comptes bancaires d’épargne">${secH('Comptes d’épargne', `<b class="num">${eur(bankInc)}</b>`)}${sbRows}</section>` : ''}
+  ${goalsHTML()}</div></div>
+  ${UI.simOpen ? simHTML(tot) : ''}`;
+  if (UI.simOpen) svResults();
+}
+function savMenu() {
+  const d = $('dlg'), m = month(nowK()), A = accs(), it = (i, t, s, a) => `<button type="button" class="mrow" data-m="${a}"><span class="ico" style="--c:#0F9F8C">${svg(i)}</span><span class="rt"><span class="rn">${t}</span><span class="rs">${s}</span></span></button>`; d.onclick = null;
+  d.innerHTML = `<div class="dw"><div class="dh"><h2>Mon épargne</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div><div>
+    ${A.length ? it('check', 'Mettre à jour mes soldes', 'Tous mes placements d’un coup', 'sav-bal') : ''}${it('plus', 'Ajouter un placement', 'Livret, PEL, assurance-vie, PEA…', 'sav-new')}${it('bank', 'Compte bancaire d’épargne', 'Avec ses versements et retraits', 'acc-new-sav')}
+    ${A.length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
+  d.querySelector('[data-x]').onclick = () => d.close();
+  d.querySelectorAll('[data-m]').forEach(b => b.onclick = e => { e.stopPropagation(); d.close(); const x = document.createElement('button'); x.hidden = true; x.dataset.a = b.dataset.m; document.body.append(x); x.click(); x.remove(); });
+  d.showModal();
+}
+function savCondDialog() {
+  const A = accs(), bank = savBankIds().filter(savIncluded), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
+  d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}
+    ${G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><em class="num">${eur(g.tot)}</em></div>${g.L.map(a => `<div class="pline"><span class="pt"><b>${esc(a.name)}</b><b class="num">${eur(aBal(a))}</b></span><span class="ptags">${savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</div>`).join('')}`).join('')}</div>`;
+  d.querySelector('[data-x]').onclick = () => d.close(); d.showModal();
+}
+
+/* ---------- Un placement avec des titres (PEA, compte-titres) ---------- */
+function vPea(a) {
+  const i = pfInfo(a), c = curveHTML([...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
+  hiNeed(i.lines.map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
+  const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, tiCol(k)]).concat(i.cash > 0 ? [['Espèces', i.cash, '#8FA39D']] : []);
+  const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${pctLab(p)}</small></div>`;
+  return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="sav-acc" data-id="${esc(a.id)}" aria-label="Conditions du placement">${svg('gear', 20)}</button>`)}
+    <div class="hv"><span class="t">Valeur ${a.type === 'PEA' ? 'du PEA' : 'du compte'}</span>${heroVal(eur(i.val))}${c.head}</div>${c.html}
+    <div class="qacts">${actBtn('plus', 'Titre', 'ti-list', '', 1)}${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('coin', 'Espèces', 'pea-cash')}</div>
+    ${i.lines.length ? `<div class="bkk">${kp('Gain depuis l’achat', i.gain, i.gainPct)}${i.hasDay ? kp(i.isToday ? 'Aujourd’hui' : 'Dernière séance', i.day, i.dayPct) : ''}</div>` : ''}</section>
+  ${pxErr && i.lines.length ? '<p class="note">Les cours ne répondent pas pour le moment : dernier cours connu affiché. Nouvel essai automatique.</p>' : ''}
+  <section class="card sl" aria-label="Contenu">${secH('Mes titres', inv > 0 ? `<b class="num">${eur(inv)}</b>` : '')}
+    ${i.lines.slice().sort((x, y) => lineVal(a, y) - lineVal(a, x)).map(l => `<div class="trow"><button class="tbtn" data-a="etf-open" data-id="${esc(l.id)}">${tiTile(l.code || 'Titre', l.zone)}<span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${parts_(l.qty)} · <span class="num">${pxTxt(pxOf(a, l).p)}</span></span></span>${sparkHTML(hiPts(l.code))}<span class="pv"><b class="num">${eur(lineVal(a, l))}</b><span class="gain ${lineGain(a, l) < 0 ? 'neg' : lineGain(a, l) > 0 ? 'pos' : ''}">${pctLab(linePct(a, l))}</span></span></button></div>`).join('')}
+    <div class="trow"><button class="tbtn" data-a="pea-cash"><span class="tcode cash">€</span><span class="rt"><span class="rn">Espèces</span><span class="rs">Disponibles pour acheter</span></span><span class="pv"><b class="num">${eur(i.cash)}</b></span></button></div></section>
+  ${i.lines.length ? `<section class="card sl" aria-label="Répartition">${secH('Répartition')}<div class="stack">${Z.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${Z.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${pctTxt(x[1] / i.val * 100)}</b></span>`).join('')}</div></section><p class="note ctr">${esc(pxNote(i))}</p>`
+    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}`;
+}
+
+/* ---------- Rechercher un titre ---------- */
+const TF = [['', 'Tout'], ['e', 'ETF'], ['a', 'Actions'], ['pea', 'PEA'], ['fav', 'Suivis']];
+function vTitres(V) {
+  const q0 = $('ti-q'); if (q0 && document.activeElement === q0 && q0.dataset.f === (UI.tf || '')) return tiPaint();      // pendant la frappe : seule la liste change
+  V.innerHTML = `<section class="hero sav bk" aria-label="Rechercher un titre">${backBar('Titres', `<span class="cnt">${tiAll().length.toLocaleString('fr-FR')} titres</span>`)}
+    <label class="tsearch">${svg('search', 20)}<input id="ti-q" data-f="${UI.tf || ''}" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nom, code ou ISIN" aria-label="Rechercher un titre" value="${esc(UI.tq || '')}"></label>
+    <div class="cper">${TF.map(([k, l]) => `<button class="${(UI.tf || '') === k ? 'on' : ''}" aria-pressed="${(UI.tf || '') === k}" data-a="ti-flt" data-v="${k}">${l}</button>`).join('')}</div></section><section class="card sl" id="ti-l" aria-label="Résultats"></section>`;
+  $('ti-q').oninput = e => { UI.tq = e.target.value; UI.tn = 30; tiPaint(); }; tiPaint();
+}
+function tiPaint() {
+  const f = UI.tf || '', F = favs(), L = tiSearch(tiAll(), UI.tq || '').filter(t => !f || (f === 'fav' ? F.includes(t.c) : f === 'pea' ? t.pea === 1 : t.kind === f)), n = UI.tn || 30, S_ = L.slice(0, n), box = $('ti-l'); if (!box) return;
+  box.innerHTML = (S_.length ? S_.map(t => tiRow(t, 1)).join('') : `<p class="empty">${f === 'fav' && !F.length ? 'Touche l’étoile d’un titre pour le suivre : tu le retrouveras ici et sur l’accueil de l’épargne.' : 'Aucun titre trouvé. Essaie son code ou son ISIN (chez ta banque).'}</p>`)
+    + (L.length > n ? `<button class="btn" data-a="ti-morel">Afficher plus (${(L.length - n).toLocaleString('fr-FR')})</button>` : '') + `<div class="ctr">${lnk('Pas dans la liste ? L’ajouter à la main', 'etf-new')}</div>${f === 'pea' ? '<p class="note ctr">Seulement les titres dont l’éligibilité est connue. Pour les autres, vérifie chez ta banque.</p>' : ''}`;
+  hiNeed(S_.slice(0, 25).map(t => t.c)); if (S_.length > 25) hiNeed(S_.slice(-25).map(t => t.c));
+}
+/* ---------- Fiche d'un titre ---------- */
+const holders = c => accs().flatMap(a => (a.pf?.lines || []).filter(l => l.code === c).map(l => ({ a, l })));
+function vTitre(t, a, l) {
+  const x = l ? pxOf(a, l) : pxLive(t.c) || { p: 0, t: '' }, code = t ? t.c : '', name = l ? l.name : t.name, live = pxLive(code), P = t ? hiPts(code, x) : l.man ? [{ id: x.t.slice(0, 10), v: x.p }] : [], on = favs().includes(code); if (t) hiNeed([code]);
+  const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
+  const day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null, kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, H = code ? holders(code) : l ? [{ a, l }] : [];
+  return `<section class="hero sav bk" aria-label="${esc(name)}">${backBar(name, t ? `<button class="ib star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(code)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ce titre">${svg('star', 20)}</button>` : '<span></span>')}
+    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
+  ${H.map(h => `<section class="card tihave" aria-label="Ce que j’ai"><div class="slh"><h2>Ce que j’ai${H.length > 1 ? ' · ' + esc(h.a.name) : ''}</h2><small>${parts_(h.l.qty)} à <span class="num">${pxTxt(h.l.pru)}</span></small></div><div class="slh"><strong class="num">${eur(lineVal(h.a, h.l))}</strong>${gainHTML(lineGain(h.a, h.l), linePct(h.a, h.l))}</div>${H.length > 1 && h.l !== l ? lnk('Voir sur ' + esc(h.a.name), 'etf-open', `data-id="${esc(h.l.id)}" data-acc="${esc(h.a.id)}"`) : ''}</section>`).join('')}
+  <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button>${l ? '<button class="btn" data-a="etf-sell">J’ai vendu</button>' : ''}</div>
+  ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(r2(lo))}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(r2(hi))}</b></span></div>` : ''}
+  <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
+  ${l ? `<div class="btn2">${lnk('Saisir le cours à la main', 'etf-px')}${lnk('Corriger ou supprimer', 'etf-edit')}</div>` : ''}
+  <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros au cours du dollar du jour, courbe comprise.' : ''}</p>`;
+}
+/* ---------- Ajouter un titre à un placement ---------- */
+function buyDialog(t) {
+  const all = accs().filter(isPf), A = all.filter(a => !(t && t.pea === 0 && a.type === 'PEA')); const d = $('dlg');
+  if (!A.length) return ask(t && t.pea === 0 && all.length ? t.name + ' n’est pas éligible au PEA. Il faut un compte-titres (CTO) pour l’avoir.' : 'Il te faut d’abord un PEA ou un compte-titres dans tes placements.', { ok: 'Ajouter un placement', no: 'Fermer', title: 'Où le ranger ?' }).then(y => y && accountDialog(null));
+  let a = A.find(x => x.id === UI.pea) || A[0]; const x = t && pxLive(t.c); d.onclick = null;
+  d.innerHTML = `<form class="dw" id="etf-dlg"><div class="dh"><h2>${t ? 'Achat · ' + esc(t.name) : 'Ajouter un titre à la main'}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+    ${t ? '' : '<label class="fl">Nom du titre<input class="in" id="etf-n" maxlength="60" placeholder="ex. mon ETF"><small>Pas de cours automatique pour lui : tu le saisiras dans sa fiche.</small></label>'}
+    ${A.length > 1 ? `<label class="fl">Placement<select class="in" id="etf-a">${A.map(y => `<option value="${esc(y.id)}"${y === a ? ' selected' : ''}>${esc(y.name + (savBank(y) ? ' · ' + savBank(y) : ''))}</option>`).join('')}</select></label>` : ''}
+    <div class="row2"><label class="fl">Nombre de parts<input class="in" id="etf-qt" inputmode="decimal" placeholder="ex. 6"></label><label class="fl">Prix d’achat (€)<input class="in" id="etf-pr" inputmode="decimal" placeholder="ex. 7,25" value="${x ? String(x.p).replace('.', ',') : ''}"></label></div>
+    <label class="etfc"><input type="checkbox" id="etf-c" checked> <span>Payé avec les espèces du placement <small class="num" id="etf-ca"></small></span></label><p class="note" id="etf-s"></p>
+    ${t && t.pea == null ? `<p class="note" id="etf-w">Pour un PEA, vérifie d’abord chez ta banque que ce titre est éligible.</p>` : ''}<div class="dact"><button class="btn p">Enregistrer l’achat</button></div></form>`;
+  const q = s => d.querySelector(s), val = s => parseAmt(q(s).value);
+  const calc_ = () => { const c = r2(val('#etf-qt') * val('#etf-pr')), left = r2(pfOf(a).cash - c); q('#etf-ca').textContent = '(' + eur(pfOf(a).cash) + ')'; if (q('#etf-w')) q('#etf-w').hidden = a.type !== 'PEA';
+    q('#etf-s').innerHTML = c > 0 ? `Coût : <b class="num">${eur(c)}</b>${q('#etf-c').checked ? left >= 0 ? ` · il restera <b class="num">${eur(left)}</b> d’espèces` : ' · <b>plus que tes espèces</b> : verse d’abord, ou décoche si tu l’avais déjà' : ''}` : ''; };
+  calc_(); q('[data-x]').onclick = () => d.close(); ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_; if (q('#etf-a')) q('#etf-a').onchange = e => { a = A.find(y => y.id === e.target.value) || a; calc_(); };
+  q('form').onsubmit = e => {
+    e.preventDefault(); const qty = r4(val('#etf-qt')), pru = r4(val('#etf-pr')), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
+    if (!y.name) return toast('Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
+    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
+    d.close(); UI.pea = a.id; UI.titres = false; UI.ti = UI.etf = null;
+    pfMut(p => { const l = y.c && p.lines.find(z => z.code === y.c); if (pay) p.cash = r2(p.cash - cost); if (l) { addTo(l, qty, pru); lid = l.id; } else p.lines.push({ id, code: y.c, name: y.name, zone: y.zone, qty, pru }); }, y.name + ' ajouté'); scrollTo({ top: 0 });
+  };
+  d.showModal(); q(t ? '#etf-qt' : '#etf-n').focus();
+}
+function savAction(a, id, v, b) {
+  const top = () => { render(); scrollTo({ top: 0 }); }, c = b?.dataset.c, h = UI.ti && !UI.etf && holders(UI.ti)[0];
+  if (h && ['etf-buy', 'etf-sell', 'etf-edit', 'etf-px'].includes(a)) { UI.tiFrom = UI.pea; UI.pea = h.a.id; UI.etf = h.l.id; }       // fiche ouverte depuis la recherche : on agit sur la ligne que je possède
   switch (a) {
     case 'sav-per': UI.savP = v; return render();
+    case 'ti-per': UI.tiP = v; return render();
     case 'sav-in': return savMoveDialog(1, id);
     case 'sav-out': return savMoveDialog(-1, id);
-    case 'pea-open': UI.pea = id; UI.etf = null; return top();
-    case 'pea-back': UI.pea = UI.etf = null; return top();
+    case 'sav-more': return savMenu();
+    case 'sav-cond': return savCondDialog();
+    case 'pea-open': UI.pea = id; UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = null; return top();
     case 'pea-cash': return peaCash();
-    case 'etf-new': return etfDialog();
-    case 'etf-open': UI.etf = id; return top();
-    case 'etf-back': UI.etf = null; return top();
-    case 'etf-buy': return etfTrade(1);
+    case 'ti-list': UI.titres = true; UI.tq = ''; UI.tn = 30; return top();
+    case 'ti-flt': UI.tf = v; UI.tn = 30; return render();
+    case 'ti-morel': UI.tn = (UI.tn || 30) + 30; return tiPaint();
+    case 'ti-open': UI.ti = c; UI.etf = null; return top();
+    case 'ti-fav': { const on = favs().includes(c); if (!on && favs().length >= 60) return toast('60 titres suivis au maximum'); return userMut(() => { U.fav = on ? favs().filter(x => x !== c) : [...favs(), c]; }, on ? 'Titre retiré de tes suivis' : 'Titre suivi'); }
+    case 'etf-new': return buyDialog(null);
+    case 'etf-open': if (b?.dataset.acc) UI.pea = b.dataset.acc; UI.etf = id; UI.ti = null; return top();
+    case 'etf-buy': return curEtf() ? etfTrade(1) : buyDialog(tiOf(UI.ti));
     case 'etf-sell': return etfTrade(-1);
     case 'etf-edit': return etfEdit();
     case 'etf-px': return etfPrice();
@@ -7923,7 +8129,8 @@ document.addEventListener('click', ev => {
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
     case 'showpaid': UI.showPaid = true; return render();
     // Épargne
-    case 'sav-per': case 'sav-in': case 'sav-out': case 'pea-open': case 'pea-back': case 'pea-cash': case 'etf-new': case 'etf-open': case 'etf-back': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(b.dataset.a, id, b.dataset.v);
+    case 'sav-per': case 'ti-per': case 'sav-in': case 'sav-out': case 'sav-more': case 'sav-cond': case 'sav-back': case 'pea-open': case 'pea-cash': case 'ti-list': case 'ti-flt': case 'ti-morel': case 'ti-open': case 'ti-fav':
+    case 'etf-new': case 'etf-open': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(a, id, b.dataset.v, b);
     case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
     case 'sav-new': return accountDialog(null);

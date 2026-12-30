@@ -24,9 +24,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dt = t => t ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
 
-let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
+let T = { items: [], v: 0, at: 0, by: '' }, CT = { items: [], v: 0 }, TT = { items: [], v: 0 }, TBASE = null, TPX = null, TLOAD = false, TERR = '', unsub6 = null, SUGG = null, ST = null, AN = null, REPS = null, SUGG_ERR = '', REP_ERR = '', me = null, unsub = null, unsub2 = null, unsub3 = null, unsub4 = null, unsub5 = null, tab = 'dash', busy = false, TQ = '', IMP = '', HIST = null;
 const F = { q: '', cat: '', flag: '', n: PAGE };
-const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
+const TABS = [['dash', 'Tableau de bord'], ['list', 'Correspondances'], ['test', 'Tester un libellé'], ['io', 'Import / export'], ['abo', 'Abonnements'], ['tit', 'Titres'], ['sug', 'Suggestions'], ['rep', 'Problèmes'], ['dep', 'Nouveaux utilisateurs'], ['ann', 'Annonce'], ['hist', 'Historique']];
 const catsAll = () => [...new Set([...CATS0, ...T.items.map(x => x.cat).filter(Boolean)])];
 const keyOf = x => (x.whole ? 'E:' : 'C:') + (x.whole ? mapWords(x.w) : mapNorm(x.w).trim());
 const logo = (site, big) => site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&amp;sz=64" data-site="${esc(site)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big ? ' class="lg"' : ''}>` : `<span class="lg">${big ? 'Aucun logo' : '·'}</span>`;
@@ -55,8 +55,8 @@ function refusedHTML(u, why) {
   <p class="note">Les règles Firestore doivent aussi avoir été publiées (fichier <code>firestore.rules</code> du dépôt).</p><button class="btn" data-a="logout">Se déconnecter</button>`;
 }
 auth.onAuthStateChanged(async user => {
-  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; }
-  me = user; AN = null; CT = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
+  if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; } if (unsub3) { unsub3(); unsub3 = null; } if (unsub4) { unsub4(); unsub4 = null; } if (unsub5) { unsub5(); unsub5 = null; } if (unsub6) { unsub6(); unsub6 = null; }
+  me = user; AN = null; CT = { items: [], v: 0 }; TT = { items: [], v: 0 }; SUGG = null; ST = null; REPS = null; SUGG_ERR = ''; REP_ERR = ''; T = { items: [], v: 0, at: 0, by: '' }; HIST = null;
   if (!user) return gate(loginHTML());
   gate('<p class="note">Vérification des droits…</p>');
   try {
@@ -76,6 +76,10 @@ auth.onAuthStateChanged(async user => {
     if ((+x.v || 0) < CT.v && !d.metadata.fromCache) return;
     CT = { items: (Array.isArray(x.items) ? x.items : []).map(catClean).filter(Boolean).map(i => i.id ? i : Object.assign(i, { id: uid() })), v: +x.v || 0 };
     if (tab === 'abo') render();
+  }, () => {});
+  unsub6 = db.collection('config').doc('titres').onSnapshot(d => {
+    const x = d.exists ? d.data() : {}; if ((+x.v || 0) < TT.v && !d.metadata.fromCache) return;
+    TT = { items: (Array.isArray(x.items) ? x.items : []).map(tiClean).filter(Boolean), v: +x.v || 0 }; titPaint();
   }, () => {});
   unsub4 = db.collection('reports').orderBy('at', 'desc').limit(100).onSnapshot(q => { REP_ERR = ''; REPS = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })); badges(); if (tab === 'rep') repBody(); },
     e => { REP_ERR = e.code || e.message; repBody(); });
@@ -148,8 +152,8 @@ function todoHTML() {
 function badges() { tabsPaint(); if ($('todo')) $('todo').innerHTML = todoHTML(); }
 function render() {
   tabsPaint();
-  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
-  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
+  const P = $('pane'); P.innerHTML = ({ dash: paneDash, list: paneList, test: paneTest, io: paneIO, abo: paneAbo, tit: paneTit, sug: paneSug, rep: paneRep, dep: paneDep, ann: paneAnn, hist: paneHist })[tab]();
+  if (tab === 'list') listBody(); if (tab === 'test') testOut(); if (tab === 'io') ioOut(); if (tab === 'ann') annOut(); if (tab === 'abo') aboBody(); if (tab === 'tit') titPaint(); if (tab === 'dep') { if (ST) depFill(); else loadDep(); } if (tab === 'rep') repBody();
   if (tab === 'sug') sugBody(); if (tab === 'hist' && !HIST) loadHist();
 }
 function paneDash() {
@@ -388,6 +392,79 @@ function aboDialog(x, pre) {
   $('g_name').focus();
 }
 
+/* ---------- Titres (ETF, actions) : la grande liste est titres.json ; ici, seulement ce que l'administrateur corrige, masque ou ajoute (config/titres) ---------- */
+async function titCommit(fn) {
+  if (busy || !me) return false; busy = true;
+  try {
+    const ref = db.collection('config').doc('titres'); let res = null;
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref), cur = s.exists ? s.data() : { items: [], v: 0 };
+      if ((+cur.v || 0) !== TT.v) throw Object.assign(new Error('stale'), { code: 'stale' });
+      const items = fn((cur.items || []).map(tiClean).filter(Boolean)); if (items.length > TI_MAX) throw Object.assign(new Error('max'), { code: 'max' });
+      res = { items, v: (+cur.v || 0) + 1, at: Date.now(), by: me.uid }; tx.set(ref, res);
+    });
+    TT = { items: res.items, v: res.v }; titPaint(); return true;
+  } catch (e) {
+    toast(e.code === 'stale' ? 'La liste a changé entre-temps : recharge la page puis recommence.' : e.code === 'max' ? 'Trop de titres modifiés (' + TI_MAX + ' maximum).' : e.code === 'permission-denied' ? 'Refusé : les règles Firestore ne te reconnaissent pas comme administrateur (ou n’ont pas été republiées).' : 'Échec : ' + (e.code || e.message));
+    return false;
+  } finally { busy = false; }
+}
+const TQF = { q: '', f: '', n: 40 };
+const titAll = () => [...tiMerge(TBASE, TT.items, true).values()], titAdm = () => new Set(TT.items.map(t => t.c)), titNoPx = t => !!TPX && !TPX[t.c];
+const titFmt = x => x.p.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: x.p < 1 ? 4 : 2 });
+const titPut = t => titCommit(L => L.some(x => x.c === t.c) ? L.map(x => x.c === t.c ? t : x) : L.concat([t]));
+async function titLoad(force) {                             // liste du site et cours de la feuille : à l'ouverture de l'onglet
+  if (TLOAD || (TBASE && TPX && !force)) return; TLOAD = true; TERR = '';
+  await Promise.all([
+    Promise.resolve().then(() => fetch('titres.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { if (!Array.isArray(j.items)) throw 0; TBASE = j.items; }).catch(() => { TERR = 'La liste des titres n’a pas pu être lue. '; }),
+    Promise.resolve().then(() => fetch(pxUrl('select A,B,C,D,E'), { credentials: 'omit' })).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { const R = pxParse(t); if (!Object.keys(R).length) throw 0; TPX = R; }).catch(() => { TERR += 'La feuille des cours ne répond pas : l’état des cours est inconnu.'; })]);
+  TLOAD = false; titPaint();
+}
+function titPaint() { if (tab === 'tit' && $('tt')) { titTiles(); titBody(); } }
+function paneTit() {
+  setTimeout(() => titLoad(), 0);
+  return `<div class="card"><h2>Titres de l’épargne</h2>
+    <p class="note">Les ETF et actions proposés dans l’onglet Épargne, avec leur cours automatique. Ici tu corriges un titre, tu le masques ou tu le mets en tête de liste, pour tout le monde.</p>
+    <p class="msg bad" id="tt_err" hidden></p><div class="tiles" id="tt"></div>
+    <div class="bar"><input class="in" id="ttq" placeholder="Nom, code ou ISIN" aria-label="Rechercher un titre" value="${esc(TQF.q)}" style="flex:1 1 180px"><select class="in" id="ttf" aria-label="Filtrer" style="flex:0 1 170px">${[['', 'Tous'], ['nopx', 'Sans cours'], ['adm', 'Modifiés par moi'], ['off', 'Masqués'], ['top', 'En tête de liste'], ['e', 'ETF'], ['a', 'Actions'], ['pea', 'PEA']].map(([k, l]) => `<option value="${k}"${TQF.f === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <button class="btn p" data-a="tit-add">+ Ajouter un titre</button><button class="btn" data-a="tit-reload">Actualiser</button></div><div id="tb"></div></div>`;
+}
+function titTiles() {
+  const L = titAll(), on = L.filter(t => !t.off), n = (v, t) => `<div class="tile"><b>${v == null ? '…' : v.toLocaleString('fr-FR')}</b><span>${t}</span></div>`;
+  $('tt').innerHTML = n(TBASE || TT.items.length ? on.length : null, 'titres proposés') + n(TPX && TBASE ? on.filter(titNoPx).length : null, 'sans cours') + n(TT.items.filter(t => !t.off).length, 'modifiés ou ajoutés') + n(L.filter(t => t.off).length, 'masqués');
+  $('tt_err').hidden = !TERR; $('tt_err').textContent = TERR;
+}
+function titBody() {
+  const f = TQF.f, A = titAdm(), L = tiSearch(titAll(), TQF.q).filter(t => !f || (f === 'nopx' ? !t.off && titNoPx(t) : f === 'adm' ? A.has(t.c) : f === 'off' ? t.off : f === 'top' ? t.top : f === 'pea' ? t.pea === 1 : t.kind === f));
+  $('tb').innerHTML = L.length ? `<table><tr><th>Titre</th><th>Cours</th><th>PEA</th><th></th></tr>${L.slice(0, TQF.n).map(t => { const x = TPX && TPX[t.c]; return `<tr${t.off ? ' style="opacity:.55"' : ''}><td><b>${esc(t.name)}</b><br><span class="note">${esc(t.c.replace(/\.US$/, ''))} · ${t.kind === 'a' ? 'Action' : 'ETF'} ${esc(t.zone)}${t.top ? ' · en tête' : ''}${t.off ? ' · masqué' : ''}${A.has(t.c) && !t.off ? ' · modifié' : ''}</span></td>
+    <td>${x ? titFmt(x) : `<span class="pill off">${TPX ? 'Sans cours' : '…'}</span>`}</td><td>${t.pea === 1 ? 'Oui' : t.pea === 0 ? 'Non' : '<span class="note">à vérifier</span>'}</td>
+    <td><span class="acts"><button class="btn sm" data-a="tit-top" data-id="${esc(t.c)}" aria-pressed="${t.top}">${t.top ? 'Retirer de la tête' : 'En tête'}</button><button class="btn sm" data-a="tit-off" data-id="${esc(t.c)}">${t.off ? 'Réafficher' : 'Masquer'}</button><button class="btn sm" data-a="tit-edit" data-id="${esc(t.c)}">Modifier</button></span></td></tr>`; }).join('')}</table>${L.length > TQF.n ? `<button class="btn" data-a="tit-more">Afficher plus (${L.length - TQF.n})</button>` : ''}` : `<p class="note">${TLOAD ? 'Chargement…' : 'Aucun titre trouvé.'}</p>`;
+}
+function titDialog(t) {
+  const e = t || { c: '', name: '', kind: 'e', zone: 'Monde', pea: null, isin: '', top: false, off: false }, own = t && TT.items.some(x => x.c === t.c), O = (L, v) => L.map(([k, l]) => `<option value="${esc(k)}"${String(v) === k ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const d = dialog(`<h2>${t ? 'Modifier' : 'Ajouter'} un titre</h2>
+    ${t ? `<p class="note">Code : <b>${esc(tiSheet(t.c))}</b></p>` : `<label class="fl">Code Google Finance<input class="in" id="t_c" maxlength="24" autocapitalize="characters" placeholder="ex. EPA:CW8, AAPL ou ETR:SAP"><small>Bourse de Paris : EPA: devant le code. Actions américaines : le code seul.</small></label>`}
+    <label class="fl">Nom affiché<input class="in" id="t_name" value="${esc(e.name)}" maxlength="70" placeholder="ex. Amundi MSCI World"></label>
+    <div class="row2"><label class="fl">Type<select class="in" id="t_kind">${O([['e', 'ETF'], ['a', 'Action']], e.kind)}</select></label><label class="fl">Zone<select class="in" id="t_zone">${O(TI_ZONES.map(z => [z, z]), e.zone)}</select></label></div>
+    <div class="row2"><label class="fl">Éligible au PEA<select class="in" id="t_pea">${O([['null', 'À vérifier'], ['1', 'Oui, vérifié'], ['0', 'Non']], e.pea)}</select></label><label class="fl">ISIN (facultatif)<input class="in" id="t_isin" value="${esc(e.isin)}" maxlength="12" placeholder="ex. FR0010315770"></label></div>
+    ${t ? '' : `<div class="msg"><b>Pour avoir son cours automatique</b><br>Écris le même code dans la première case vide de la colonne A, onglet « ${PX_TAB} », de <a href="https://docs.google.com/spreadsheets/d/${PX_SHEET}/edit" target="_blank" rel="noopener noreferrer">la feuille des cours</a>. Le reste se remplit tout seul.</div>`}
+    <p class="msg bad" id="t_err" hidden></p>
+    <div class="dact">${own ? `<button class="btn" data-k="2">Annuler mes modifications</button>` : ''}<button class="btn" data-k="0">Fermer</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
+  d.onclick = async ev => {
+    const b = ev.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === '0') return d.close();
+    if (b.dataset.k === '2') { d.close(); if (await titCommit(L => L.filter(x => x.c !== t.c))) toast('Modifications retirées'); return; }
+    const err = m => { const x = $('t_err'); x.hidden = false; x.textContent = m; }, c = t ? t.c : tiCode($('t_c').value), isin = $('t_isin').value.trim().toUpperCase(), pea = $('t_pea').value;
+    if (!c) return err('Code invalide. Exemples : EPA:CW8, AAPL, ETR:SAP.');
+    if (!t && titAll().some(x => x.c === c)) return err('Ce titre est déjà dans la liste : cherche-le puis « Modifier ».');
+    if (!$('t_name').value.trim()) return err('Écris le nom du titre.');
+    if (isin && !/^[A-Z]{2}[A-Z0-9]{10}$/.test(isin)) return err('Un ISIN fait 12 caractères et commence par 2 lettres.');
+    if (pea === '1' && c.endsWith('.US')) return err('Une action américaine n’est pas éligible au PEA.');
+    const r = tiClean({ ...e, c, name: $('t_name').value, kind: $('t_kind').value, zone: $('t_zone').value, pea: pea === '1' ? 1 : pea === '0' ? 0 : null, isin }); d.close();
+    if (await titPut(r)) toast('Enregistré · en ligne pour tous');
+  };
+  $(t ? 't_name' : 't_c').focus();
+}
+
 /* ---------- Suggestions des utilisateurs (suggestions/{libellé}) : libellés non reconnus, proposés avec leur accord ---------- */
 function paneSug() {
   return `<div class="card"><h2>Libellés proposés par les utilisateurs</h2>
@@ -511,6 +588,11 @@ document.addEventListener('click', async ev => {
     case 'abo-edit': return aboDialog(CT.items.find(i => i.id === id));
     case 'abo-toggle': return aboCommit(items => items.map(i => i.id === id ? Object.assign({}, i, { on: !i.on }) : i));
     case 'abo-del': { const c = CT.items.find(i => i.id === id); if (c && await ask('Retirer « ' + c.name + ' » du catalogue ?', 'Retirer', true)) { if (await aboCommit(items => items.filter(i => i.id !== id))) toast('Retiré'); } return; }
+    case 'tit-add': return titDialog(null);
+    case 'tit-reload': return titLoad(true);
+    case 'tit-more': TQF.n += 40; return titBody();
+    case 'tit-edit': case 'tit-top': case 'tit-off': { const t = titAll().find(i => i.c === id); if (!t) return; if (a === 'tit-edit') return titDialog(t);
+      if (await titPut(a === 'tit-top' ? { ...t, top: !t.top } : { ...t, off: !t.off })) toast(a === 'tit-top' ? (t.top ? 'Retiré de la tête de liste' : 'Mis en tête de liste') : t.off ? 'De nouveau visible' : 'Masqué pour tous'); return; }
     case 'sug-rule': return sugRule(id);
     case 'sug-abo': return sugAbo(id);
     case 'sug-del': return sugDel(id);
@@ -536,6 +618,7 @@ document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'q') { F.q = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'aq') aboBody();
+  else if (t.id === 'ttq') { TQF.q = t.value; TQF.n = 40; titBody(); }
   else if (t.id === 'tq') { TQ = t.value; testOut(); }
   else if (t.id === 'imp') { IMP = t.value; ioOut(); }
   else if (t.id === 'an_t') annOut();
@@ -544,6 +627,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'fcat') { F.cat = t.value; F.n = PAGE; listBody(); }
   else if (t.id === 'fflag') { F.flag = t.value; F.n = PAGE; listBody(); }
+  else if (t.id === 'ttf') { TQF.f = t.value; TQF.n = 40; titBody(); }
   else if (t.id === 'an_k') annOut();
   else if (t.id === 'jf' && t.files[0]) {
     const r = new FileReader();

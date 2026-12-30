@@ -333,6 +333,13 @@ test('⛔ catalogue : champ en trop, au nom d’un autre, ou plus de 1000 entré
   await withAdmin(); await no(as('boss').doc('config/catalog').set(CATDOC({ x: 1 }))); await no(as('boss').doc('config/catalog').set(CATDOC({ by: 'uA' })));
   await no(as('boss').doc('config/catalog').set(CATDOC({ items: Array.from({ length: 1001 }, (_, i) => ({ id: 'i' + i, w: 'ab' })) })));
 });
+const TITDOC = (extra = {}) => Object.assign({ items: [{ c: 'WPEA', name: 'iShares MSCI World PEA', kind: 'e', zone: 'Monde', pea: 1, isin: '', top: true, off: false }], v: 1, at: 1, by: 'uR' }, extra);
+test('✔ l’administrateur corrige les titres, tout le monde les lit', async () => { await withAdmin(); await yes(as('boss').doc('config/titres').set(TITDOC())); await yes(as('bruno').doc('config/titres').get()); });
+test('⛔ un utilisateur ordinaire modifie ou supprime les titres', async () => { await withAdmin(); await no(as('bruno').doc('config/titres').set(TITDOC({ by: 'uB' }))); await put('config', 'titres', TITDOC()); await no(as('bruno').doc('config/titres').update({ items: [], by: 'uB' })); await no(as('boss').doc('config/titres').delete()); });
+test('⛔ titres : champ en trop, au nom d’un autre, ou plus de 600 entrées', async () => {
+  await withAdmin(); await no(as('boss').doc('config/titres').set(TITDOC({ x: 1 }))); await no(as('boss').doc('config/titres').set(TITDOC({ by: 'uA' })));
+  await no(as('boss').doc('config/titres').set(TITDOC({ items: Array.from({ length: 601 }, (_, i) => ({ c: 'T' + i })) })));
+});
 const SUG = (extra = {}) => Object.assign({ label: 'Boulangerie Paul', cat: 'Alimentation', n: 1, at: 1 }, extra);
 test('✔ un utilisateur confirmé propose un libellé (création avec n = 1)', async () => { await withAdmin(); await yes(as('bruno').doc('suggestions/boulangerie_paul').set(SUG())); });
 test('✔ une 2e proposition du même libellé compte +1 (sans rien lire)', async () => {

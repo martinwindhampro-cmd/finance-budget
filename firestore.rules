@@ -283,6 +283,12 @@ service cloud.firestore {
         && request.resource.data.items is list && request.resource.data.items.size() <= 1000
         && request.resource.data.v is int && request.resource.data.at is number
         && request.resource.data.by == me();
+      // Titres (ETF, actions) corrigés, masqués ou ajoutés par l'administrateur ; la grande liste est un fichier du site (titres.json)
+      allow create, update: if isAdmin() && doc == 'titres'
+        && request.resource.data.keys().hasOnly(['items', 'v', 'at', 'by'])
+        && request.resource.data.items is list && request.resource.data.items.size() <= 600
+        && request.resource.data.v is int && request.resource.data.at is number
+        && request.resource.data.by == me();
       // Modèle de départ des nouveaux profils (catégories, budgets, fonctions éteintes) : lu une seule fois, à la création d'un profil
       allow create, update: if isAdmin() && doc == 'starter'
         && request.resource.data.keys().hasOnly(['cats', 'budgets', 'off', 'on', 'v', 'at', 'by'])
