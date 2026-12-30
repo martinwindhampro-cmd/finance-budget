@@ -1,7 +1,11 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`30 déc. · v53`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`30 déc. · v54`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v54 — catégories de recettes** (`app26.js` nouveau, juste avant `app5.js` ; `app1.js` `mergeMeta`/`tplFields`, fiche et réglages dans `app3.js`, `app4.js`, `app12.js` `bkAdd` ; règles Firestore **inchangées**, `MIN_COMPAT` inchangé ; test `t66`) :
+> • **Recette** : champ `icat` (absent = « À classer »), jamais `cat` (réservé aux dépenses). Liste du compte `S.incCats` (absente = `DIC`). Toujours lire avec `incOf(x)` : virement entre mes comptes = aucune catégorie ; remboursement d'avance et intérêts reconnus sans réécrire les données.
+> • **Proposition** : `incAuto(nom)` = dernier choix pour ce nom, puis `INC_WORDS`. Utilisée à la saisie (jamais après un choix à la main), dans les recettes fixes et à l'ajout depuis le relevé. **Les anciennes recettes ne changent que par le bouton** « Classer N recettes » (`incSort`, annulable).
+> • **« D'où vient l'argent »** (`incomeCardHTML`) : Historique, et Mouvements › Recettes. Toucher une ligne ouvre le détail (`catSheet`, `#cat-dlg`, commun aux dépenses).
 > **v53 — sécurité** (`firestore.rules` **à republier**, `app1.js`, `shell.html`, `admin.html` ; 3 contrôles de règles ajoutés dans `tests/rules/attaques.js`) :
 > • **Invitation à usage unique** : rejoindre un compte exige que l'invitation passe à `accepted` dans la même opération (`getAfter`).
 > • **Compte supprimé** : `closedAccounts/{acc} {at}` posé par le propriétaire juste avant la suppression ; un compte ne peut plus être recréé sous le même identifiant. Aucune autre donnée, jamais relu.

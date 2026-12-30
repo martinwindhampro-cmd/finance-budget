@@ -31,7 +31,7 @@ function quickAction(b) {
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function matches(x, q) {
   const n = norm(q).trim(); if (!n) return true;
-  if (norm((x.name || '') + ' ' + (x.cat || '')).includes(n)) return true;
+  if (norm((x.name || '') + ' ' + (x.cat || '') + ' ' + (x.icat || '')).includes(n)) return true;
   const a = n.replace('.', ',').replace(/\s?€$/, '');
   return /^\d+(,\d*)?$/.test(a) && [x.amount, x.fx?.amt].some(v => v != null && num(v).toFixed(2).replace('.', ',').startsWith(a));
 }
@@ -56,7 +56,7 @@ function searchAllHTML(q) {
     + R.map(r => {
       if (shown >= 200) return '';
       const items = r.items.slice(0, 200 - shown); shown += items.length;
-      return `<div class="lbl">${mlab(r.k)}</div>` + items.map(([x, t]) => `<button class="row rowb grow-row" data-a="g-open" data-k="${esc(r.k)}" data-t="${t}" data-id="${esc(x.id)}">${ico(x, t)}<span class="rt"><span class="rn">${esc(x.name || x.cat)}</span><span class="rs">${x.date ? 'le ' + esc(x.date) + ' · ' : ''}${esc(t === 'incomes' ? 'Recette' : x.cat)}${x.fx ? ' · ' + esc(fxFmt(x.fx.amt, x.fx.cur)) : ''}</span></span><b class="num" style="${t === 'incomes' ? 'color:var(--ok)' : ''}">${t === 'incomes' ? '+' : '−'}${eur(eff(x))}</b></button>`).join('');
+      return `<div class="lbl">${mlab(r.k)}</div>` + items.map(([x, t]) => `<button class="row rowb grow-row" data-a="g-open" data-k="${esc(r.k)}" data-t="${t}" data-id="${esc(x.id)}">${ico(x, t)}<span class="rt"><span class="rn">${esc(x.name || x.cat)}</span><span class="rs">${x.date ? 'le ' + esc(x.date) + ' · ' : ''}${esc(t === 'incomes' ? incOf(x) || 'Recette' : x.cat)}${x.fx ? ' · ' + esc(fxFmt(x.fx.amt, x.fx.cur)) : ''}</span></span><b class="num" style="${t === 'incomes' ? 'color:var(--ok)' : ''}">${t === 'incomes' ? '+' : '−'}${eur(eff(x))}</b></button>`).join('');
     }).join('') + (n > 200 ? '<p class="note">200 premiers résultats affichés : précise la recherche.</p>' : '');
 }
 
