@@ -70,7 +70,8 @@ run(async () => {
   $q(A, '#dlg form').dispatchEvent(new A.Event('submit', { bubbles: true, cancelable: true })); await wait(300);
   const ts = J(A, 'S.templates.expenses.find(t => t.name === "Spotify")');
   ok('Charge fixe créée avec le montant corrigé, le jour choisi, le logo', ts && ts.amount === 12.5 && ts.date === '28' && ts.site === 'spotify.com' && ts.cat === 'Abonnement', JSON.stringify(ts));
-  ok('Elle apparaît ce mois-ci (jour pas encore passé)', ev('month(nowK()).expenses.some(e => e.name === "Spotify" && e.isFixed)'));
+  const passe = new Date().getDate() > 28;                      // le 29, 30 ou 31 : le jour choisi est déjà passé, elle commence le mois prochain
+  ok(passe ? 'Jour déjà passé : elle ne commence que le mois prochain' : 'Elle apparaît ce mois-ci (jour pas encore passé)', ev('month(nowK()).expenses.some(e => e.name === "Spotify" && e.isFixed)') === !passe);
 
   console.log('— 5. Aider à améliorer la liste : ce qui est proposé');
   ev('mutate(() => {' + [

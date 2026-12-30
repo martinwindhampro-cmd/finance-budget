@@ -390,6 +390,7 @@ let active = null;                  // compte affiché
 let USER = null;                    // document users/{uid}
 let subs = [], accSubs = [], listSubs = {}, actSubs = {};
 let base = {}, sent = {};           // par clé ('meta' ou 'AAAA-MM') : dernière version serveur intégrée / dernière envoyée
+let raw = {};                       // par clé : texte exact lu sur le serveur (« base » est sa version normalisée)
 let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
@@ -442,10 +443,25 @@ function mergeList(b = [], l = [], r = [], key = 'id') {
 }
 const pick = (b, l, r) => js(l) !== js(b) ? l : r;
 function mergeMonth(b, l, r) {
-  b = b || {}; const o = Object.assign({}, r);
-  ['expenses','incomes','budgets'].forEach(f => o[f] = mergeList(b[f], l[f], r[f]));
-  ['bankBalance','savingGoal'].forEach(f => o[f] = pick(b[f], l[f], r[f]));
+  b = b || {}; const o = Object.assign({}, r), L = Object.assign({}, l);
+  ['expenses','incomes','budgets'].forEach(f => { const t = twins(b[f], l[f], r[f]); L[f] = t.l; o[f] = mergeList(b[f], t.l, t.r); });
+  pickRest(o, b, l, r, ['expenses','incomes','budgets']);              // solde du 1er, épargne prévue, pointage du relevé…
   return o;
+}
+// Tout autre champ : modifié chez moi → le mien, sinon celui du serveur
+function pickRest(o, b, l, r, skip) {
+  new Set([...Object.keys(l), ...Object.keys(r), ...Object.keys(b)]).forEach(f => { if (skip.includes(f)) return; const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
+}
+// Un même mois ouvert séparément sur deux appareils : chacun a créé sa copie de chaque charge fixe (même modèle, identifiant différent).
+// On n'en garde qu'une : la mienne si je l'ai réglée ou modifiée et que l'autre est restée telle quelle, sinon celle du serveur.
+function twins(b = [], l = [], r = []) {
+  const known = new Set(b.map(x => x.id)), fresh = x => x.tmplId && !known.has(x.id), byT = new Map(r.filter(fresh).map(x => [x.tmplId, x]));
+  if (!byT.size) return { l, r };
+  const T = new Map(Object.values(S.templates || {}).flat().map(t => [t.tmplId, t]));
+  const touched = x => { const t = T.get(x.tmplId); return x.status === 'Payé' || x.status === 'Reçu' || (!!t && (num(t.amount) !== num(x.amount) || (t.name || '') !== (x.name || '') || (t.date || '') !== (x.date || ''))); };
+  const ids = new Set(r.map(x => x.id)), swap = new Map(), drop = new Set();
+  l.forEach(x => { const y = fresh(x) && !ids.has(x.id) && byT.get(x.tmplId); if (!y) return; drop.add(x.id); if (touched(x) && !touched(y)) swap.set(y.id, x); });
+  return { l: l.filter(x => !drop.has(x.id)), r: r.map(x => swap.get(x.id) || x) };
 }
 // Deux personnes ajoutent chacune une dépense au même voyage : les deux sont gardées
 function mergeTrips(b = [], l = [], r = []) {
@@ -465,7 +481,7 @@ function mergeMeta(b, l, r) {
   if (b.trips || l.trips || r.trips) o.trips = mergeTrips(b.trips, l.trips, r.trips);
   if (b.catRules || l.catRules || r.catRules) { o.catRules = mergeList(b.catRules, l.catRules, r.catRules); if (!o.catRules.length) delete o.catRules; }
   { const mv = Math.max(l.minV || 0, r.minV || 0); if (mv) o.minV = mv; else delete o.minV; }
-  ['savings','alerts','goal','sav','cmDef','catStyle','subIgn'].forEach(f => { const v = pick(b[f], l[f], r[f]); if (v === undefined) delete o[f]; else o[f] = v; });
+  pickRest(o, b, l, r, ['categories','templates','savAcc','loans','debts','trips','catRules','minV']);   // réglages, y compris ceux d'une version plus récente
   return o;
 }
 
@@ -477,7 +493,7 @@ function save() {
   syncPaint();
 }
 /* État de la synchro (pastille en haut) : ✓ tout est envoyé · ⏳ en attente · ⚠ échec, avec « Réessayer » */
-const sy = { err: '', fly: 0, seq: 0, failSeq: 0, at: 0, tries: 0, timer: null };
+const sy = { err: '', fly: 0, at: 0, tries: 0, timer: null };
 function syncState() { return sy.err ? 'err' : (sy.fly || saveTimer || navigator.onLine === false) ? 'wait' : 'ok'; }
 function syncPaint() {
   const b = document.getElementById('syncp'); if (!b) return;
@@ -492,53 +508,145 @@ function syncRetry() {                                         // bouton « Rée
   clearTimeout(sy.timer); sy.timer = null;
   if (!currentUser || !loaded || !active) return Promise.resolve();
   clearTimeout(saveTimer); saveTimer = null;
-  return pushCloud(true);
+  return pushCloud();
 }
-function syncAuto() {                                          // nouvel essai tout seul pour une panne passagère (3 fois, de plus en plus espacés)
-  if (!sy.err || sy.timer || sy.tries >= 3 || /permission|invalid|not-found|trop/.test(sy.err)) return;
-  sy.timer = setTimeout(() => { sy.timer = null; sy.tries++; syncRetry(); }, [5000, 15000, 45000][sy.tries]);
+function syncAuto() {                                          // nouvel essai tout seul pour une panne passagère (de plus en plus espacés, puis chaque minute)
+  if (!sy.err || sy.timer || /permission|invalid|not-found|trop/.test(sy.err)) return;
+  sy.timer = setTimeout(() => { sy.timer = null; sy.tries++; syncRetry(); }, [5000, 15000, 45000, 60000][Math.min(sy.tries, 3)]);
 }
-addEventListener('online', () => { if (sy.err) { sy.tries = 0; syncRetry(); } syncPaint(); });
+addEventListener('online', () => { sy.tries = 0; syncRetry(); outFlush(); syncPaint(); });
 addEventListener('offline', syncPaint);
 function summaryOf() {
   const k = nowK(), c = calc(month(k), k);
   return { k, current: Math.round(c.current * 100) / 100, est: Math.round(c.est * 100) / 100, rav: Math.round(c.rav * 100) / 100 };
 }
 let allowDeletes = false;   // vrai seulement juste après une réinitialisation, une restauration ou un import
-function pushCloud(force) {
-  saveTimer = null;
-  if (!currentUser || !loaded || !active || !sameUser()) { syncPaint(); return Promise.resolve(); }
-  const id = active, p = parts(), batch = db.batch(), now = Date.now(), me = currentUser.uid, prev = {}, mine = {};
-  let n = 0, waiting = false;
-  for (const [k, v] of Object.entries(p)) {
-    if (sent[k] === v) continue;
-    if (k === 'meta') { n++; continue; }                       // réglages : envoyés avec le document du compte
-    if (k !== 'meta' && base[k] === undefined && !synced) { waiting = true; continue; }   // mois pas encore reçu du serveur : on attend
-    prev[k] = sent[k]; mine[k] = v; sent[k] = v; n++;
-    batch.set(monthCol(id).doc(k), { data: v, updatedAt: now, updatedBy: me });
-  }
-  if (allowDeletes) Object.keys(sent).filter(k => k !== 'meta' && !(k in p)).forEach(k => { batch.delete(monthCol(id).doc(k)); delete sent[k]; delete base[k]; n++; });
-  allowDeletes = false;
-  if (!n && !(force && sy.err)) { if (waiting) saveTimer = setTimeout(pushCloud, 1500); syncPaint(); return Promise.resolve(); }
-  const upd = { summary: summaryOf(), updatedAt: now, updatedBy: me };
-  if (sent.meta !== p.meta) { prev.meta = sent.meta; mine.meta = p.meta; upd.meta = p.meta; sent.meta = p.meta; }
-  batch.update(accDoc(id), upd);
-  if (waiting) saveTimer = setTimeout(pushCloud, 1500);
-  const seq = ++sy.seq; sy.fly++; syncPaint();
-  return batch.commit().then(() => {
-    sy.fly--; sy.at = Date.now();
-    if (sy.err && seq > sy.failSeq) { sy.err = ''; sy.tries = 0; }          // un envoi parti APRÈS la panne a réussi : tout est rentré dans l'ordre
-    syncPaint();
-  }, e => {
-    sy.fly--; console.error(e);
-    // l'envoi a échoué : on « oublie » ce qu'on croyait envoyé, pour que le prochain essai renvoie bien tout
-    if (active === id) Object.keys(mine).forEach(k => { if (sent[k] === mine[k]) sent[k] = prev[k]; });
-    const first = !sy.err; sy.err = e.code || 'erreur'; sy.failSeq = seq;
-    if (first) toast('⚠ Synchro refusée (' + sy.err + ') — touche la pastille « Réessayer » en haut');
-    syncPaint(); syncAuto();
+const localStr = k => k === 'meta' ? metaOf(S) : (S.months[k] && !isDraft(S.months[k]) ? canon(S.months[k]) : null);
+const mergeKey = (k, b, l, r) => canon(k === 'meta' ? mergeMeta(J(b), J(l), J(r)) : mergeMonth(J(b), J(l), J(r)));
+function setLocal(k, str) {
+  if (k === 'meta') { const o = parseSafe(str); o.months = S.months; S = normalize(o); }
+  else { S.months[k] = parseSafe(str); S = normalize(S); }
+}
+
+/* File d'attente sur l'appareil : ce qui n'est pas encore confirmé par le serveur, avec la version dont on est parti.
+   Écrite AVANT chaque envoi : si l'application est fermée (ou sans réseau), rien n'est perdu et la fusion reste possible plus tard.
+   Une clé par fenêtre ouverte : out_{utilisateur}_{compte}_{fenêtre} = { at, k: { clé: { b: base, r: texte lu sur le serveur, m: ma version (null = mois supprimé) } } } */
+const TAB = uid(), outPre = (acc = '') => 'out_' + currentUser.uid + '_' + (acc ? acc + '_' : '');
+let outWarned = false, outMem = {};
+function outSave(acc, k) {
+  const key = outPre(acc) + TAB;
+  if (!Object.keys(k).length) { delete outMem[key]; try { localStorage.removeItem(key); } catch (e) {} return; }
+  const v = JSON.stringify({ at: Date.now(), acc, k });
+  try { localStorage.setItem(key, v); delete outMem[key]; }
+  catch (e) { outMem[key] = v; try { localStorage.removeItem(key); } catch (er) {} logErr('file d’attente', e); if (!outWarned) { outWarned = true; toast('⚠ Mémoire de l’appareil pleine : garde l’application ouverte jusqu’au « ✓ » en haut'); } }
+}
+function outList(acc = '') {                                   // les files en attente de l'utilisateur (un compte, ou tous), la plus ancienne d'abord
+  if (!currentUser) return [];
+  const pre = outPre(acc), L = [], add = (key, v) => { try { const o = JSON.parse(v); if (o && o.k && o.acc) L.push(Object.assign(o, { key })); } catch (e) {} };
+  Object.entries(outMem).forEach(([key, v]) => { if (key.startsWith(pre)) add(key, v); });
+  try { Object.keys(localStorage).filter(key => key.startsWith(pre) && !(key in outMem)).forEach(key => add(key, localStorage.getItem(key))); } catch (e) {}
+  return L.sort((a, b) => a.at - b.at);
+}
+function outDrop(key) { delete outMem[key]; try { localStorage.removeItem(key); } catch (e) {} }
+
+/* Envoi d'un lot : relit chaque document sur le serveur, fusionne si un autre appareil l'a changé entre-temps, puis écrit, le tout en une transaction.
+   (Avant la v52, on écrivait le mois entier sans relire : une saisie hors ligne effaçait celles des autres appareils.) */
+async function sendKeys(id, items, summary) {
+  const me = currentUser.uid, months = Object.keys(items).filter(k => k !== 'meta');
+  return db.runTransaction(async tx => {
+    const out = {}, now = Date.now(), got = {};
+    if (items.meta) got.meta = await tx.get(accDoc(id));
+    for (const k of months) got[k] = await tx.get(monthCol(id).doc(k));
+    for (const [k, it] of Object.entries(items)) {
+      const d = got[k], R = d.exists ? (k === 'meta' ? d.data().meta : d.data().data) || null : null;
+      if (k === 'meta' && !d.exists) throw Object.assign(new Error('compte introuvable'), { code: 'not-found' });
+      out[k] = it.m == null || R == null || R === it.r || R === it.b || R === it.m ? it.m : mergeKey(k, it.b, it.m, R);
+    }
+    months.forEach(k => { const ref = monthCol(id).doc(k); if (out[k] == null) tx.delete(ref); else tx.set(ref, { data: out[k], updatedAt: now, updatedBy: me }); });
+    const upd = { updatedAt: now, updatedBy: me }; if (summary) upd.summary = summary; if (items.meta) upd.meta = out.meta;
+    tx.update(accDoc(id), upd);
+    return out;
   });
 }
-function flush() { if (!saveTimer) return Promise.resolve(); clearTimeout(saveTimer); return pushCloud(); }
+const SEND_MAX = 25000;
+const sendTimed = p => { let t; return Promise.race([p, new Promise((ok, ko) => { t = setTimeout(() => ko(Object.assign(new Error('pas de réponse'), { code: 'unavailable' })), SEND_MAX); })]).finally(() => clearTimeout(t)); };
+let flying = null, late = {}, dels = new Set();    // envoi en cours : { id, items, p } ; versions reçues pendant ce temps ; mois à supprimer
+function pending() {                                           // ce qui diffère de la dernière version confirmée par le serveur
+  const p = parts(), items = {};
+  Object.entries(p).forEach(([k, v]) => { dels.delete(k); if (base[k] !== v) items[k] = Object.assign({ b: base[k] ?? null, m: v }, raw[k] != null && raw[k] !== base[k] ? { r: raw[k] } : {}); });
+  if (allowDeletes) Object.keys(base).filter(k => k !== 'meta' && !(k in p)).forEach(k => dels.add(k));
+  allowDeletes = false;
+  dels.forEach(k => { items[k] = { b: base[k] ?? null, m: null }; });
+  return items;
+}
+function pushCloud() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!currentUser || !loaded || !active || !sameUser()) { syncPaint(); return Promise.resolve(); }
+  const id = active, items = pending();
+  outSave(id, items);
+  if (flying) return flying.p;                 // un envoi à la fois : le suivant part juste après
+  if (!Object.keys(items).length) { sy.err = ''; sy.tries = 0; syncPaint(); return Promise.resolve(); }
+  if (navigator.onLine === false) { syncPaint(); return Promise.resolve(); }                      // gardé sur l'appareil, envoyé au retour du réseau
+  Object.keys(items).forEach(k => { sent[k] = items[k].m; });
+  sy.fly++; const f = flying = { id, items, p: null }; syncPaint();
+  f.p = sendTimed(sendKeys(id, items, summaryOf())).then(out => sendDone(f, out), e => sendFailed(f, e));
+  return f.p;
+}
+function sendDone(f, out) {
+  if (flying !== f) {                                            // on a changé de compte pendant l'envoi : la file de ce compte est à jour, sauf modification plus récente
+    outList(f.id).filter(o => o.key.endsWith(TAB)).forEach(o => { const k = Object.assign({}, o.k); Object.keys(f.items).forEach(x => { if (k[x] && k[x].m === f.items[x].m) delete k[x]; }); outSave(f.id, k); });
+    return;
+  }
+  flying = null; sy.fly--; sy.at = Date.now(); sy.err = ''; sy.tries = 0; clearTimeout(sy.timer); sy.timer = null;
+  let ch = false;
+  for (const [k, w] of Object.entries(out)) {
+    const m = f.items[k].m;
+    if (w == null) { dels.delete(k); delete base[k]; delete sent[k]; delete raw[k]; continue; }
+    if (w !== m) {                                               // un autre appareil avait écrit : on affiche la version fusionnée, en gardant ce qui a été saisi pendant l'envoi
+      const l = localStr(k); setLocal(k, l == null || l === m ? w : mergeKey(k, m, l, w)); ch = true;
+      base[k] = sent[k] = l == null || l === m ? localStr(k) : w; raw[k] = w;
+    } else base[k] = sent[k] = raw[k] = w;
+  }
+  const L = late; late = {};
+  Object.entries(L).forEach(([k, R]) => { if (R !== raw[k] && onRemote(k, R)) ch = true; });
+  if (ch) { undoSnap = null; render(); accDoc(f.id).update({ summary: summaryOf() }).catch(noteErr('résumé du compte')); toast('🔄 Modifications d’un autre appareil ajoutées aux tiennes'); }
+  syncPaint();
+  return pushCloud();                                            // vide la file, et envoie ce qui a été saisi entre-temps
+}
+function sendFailed(f, e) {
+  if (flying !== f) return;                                      // autre compte ouvert entre-temps : la file reste sur l'appareil
+  flying = null; sy.fly--; console.error(e);
+  Object.keys(f.items).forEach(k => { sent[k] = base[k]; });      // rien n'est parti : tout sera renvoyé
+  const L = late; late = {}; let ch = false; Object.entries(L).forEach(([k, R]) => {
+    if (R === f.items[k].m) base[k] = sent[k] = raw[k] = R;       // l'envoi était bien arrivé, seule la réponse s'est perdue
+    else if (onRemote(k, R)) ch = true; }); if (ch) render();
+  const first = !sy.err; sy.err = e.code || 'erreur';
+  if (first && navigator.onLine !== false) toast('⚠ Synchro refusée (' + sy.err + ') — touche la pastille « Réessayer » en haut');
+  syncPaint(); syncAuto();
+}
+// Comptes non affichés (modifiés sans réseau puis quittés) : envoyés aussi, sans avoir à les ouvrir
+let outBusy = false;
+async function outFlush() {
+  if (outBusy || !currentUser || navigator.onLine === false) return; outBusy = true;
+  try { for (const o of outList()) { if (!sameUser()) break; if (o.acc === active || !accIds.includes(o.acc) || flying?.id === o.acc) continue;
+    try { await sendTimed(sendKeys(o.acc, o.k)); const now = outList(o.acc).find(x => x.key === o.key); if (now && now.at === o.at) outDrop(o.key); }
+    catch (e) { noteErr('envoi en attente')(e); } } }
+  finally { outBusy = false; }
+}
+setInterval(outFlush, 60000);
+// Reprise à l'ouverture d'un compte : ce qui n'avait pas été envoyé est remis par-dessus la version lue
+function outResume(id) {
+  const L = outList(id); if (!L.length) return;
+  L.forEach(o => Object.entries(o.k).sort(([a], [b]) => (b === 'meta') - (a === 'meta')).forEach(([k, it]) => {      // réglages d'abord
+    if (base[k] === undefined && it.b != null) { base[k] = sent[k] = it.b; raw[k] = it.r ?? it.b; }        // mois pas encore reçu : on garde le point de départ connu
+    const c = localStr(k);
+    if (it.m == null) { delete S.months[k]; dels.add(k); return; }
+    dels.delete(k); setLocal(k, c == null || (c === base[k] && ((it.r != null && raw[k] === it.r) || c === it.b)) ? it.m : mergeKey(k, it.b, it.m, c));
+  }));
+  L.filter(o => !o.key.endsWith(TAB)).forEach(o => outDrop(o.key));
+  outSave(id, pending()); save();
+}
+function flush() { if (!saveTimer) return flying ? flying.p : Promise.resolve(); return pushCloud(); }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (sy.err) { sy.tries = 0; syncRetry(); } });
 addEventListener('pagehide', () => flush());
 
@@ -546,13 +654,13 @@ addEventListener('pagehide', () => flush());
 // Intègre une version distante d'une clé ; renvoie true si l'affichage doit changer
 function onRemote(key, R) {
   if (R == null) return false;
-  if (R === sent[key]) { base[key] = R; return false; }        // écho de notre propre envoi
-  const curStr = key === 'meta' ? metaOf(S) : (S.months[key] && !isDraft(S.months[key]) ? canon(S.months[key]) : null);
+  if (flying && flying.id === active && flying.items[key]) { late[key] = R; return false; }        // envoi en cours : traité dès qu'il est fini
+  if (R === sent[key] || R === raw[key]) { if (R === sent[key]) base[key] = R; raw[key] = R; return false; }        // écho de notre propre envoi
+  const curStr = localStr(key);
   let next = R;
   if (curStr != null && curStr !== base[key] && curStr !== R)
-    next = canon(key === 'meta' ? mergeMeta(J(base[key]), J(curStr), J(R)) : mergeMonth(J(base[key]), J(curStr), J(R)));
-  if (key === 'meta') { const o = parseSafe(next); o.months = S.months; S = normalize(o); }
-  else { S.months[key] = parseSafe(next); S = normalize(S); }
+    next = mergeKey(key, base[key], curStr, R);
+  setLocal(key, next); dels.delete(key); undoSnap = null; raw[key] = R;
   const norm = key === 'meta' ? metaOf(S) : canon(S.months[key]);
   if (next === R) { base[key] = sent[key] = norm; }
   else { base[key] = R; sent[key] = undefined; save(); }        // version fusionnée à renvoyer
@@ -562,7 +670,7 @@ function onRemote(key, R) {
 function stopAccount() {
   accSubs.forEach(u => u()); accSubs = [];
   clearTimeout(saveTimer); saveTimer = null;
-  loaded = false; base = {}; sent = {}; synced = false;
+  loaded = false; base = {}; sent = {}; raw = {}; flying = null; late = {}; dels = new Set(); synced = false;
   clearTimeout(sy.timer); sy.timer = null; sy.err = ''; sy.fly = 0; sy.tries = 0; syncPaint();
 }
 function stopAll() {
@@ -594,9 +702,9 @@ function openAccount(id) {
     const o = meta ? parseSafe(meta) : fresh(); o.months = {};
     Object.entries(months).forEach(([k, v]) => { o.months[k] = parseSafe(v); });
     S = normalize(o);
-    Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); });   // versions normalisées : pas de réécriture inutile
-    if (meta) base.meta = sent.meta = metaOf(S);
-    loaded = true;
+    Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); raw[k] = months[k]; });   // versions normalisées : pas de réécriture inutile
+    if (meta) { base.meta = sent.meta = metaOf(S); raw.meta = meta; }
+    loaded = true; outResume(id);
     // Ancienne épargne stockée dans le compte → déplacée vers l'utilisateur (une seule fois)
     if ((S.savAcc || []).length || S.savings) {
       const have = new Set(U.savAcc.map(a => a.id)); (S.savAcc || []).forEach(a => { if (!have.has(a.id)) U.savAcc.push(a); });
@@ -623,7 +731,7 @@ function openAccount(id) {
       if (c.doc.metadata.hasPendingWrites) return;
       if (c.type === 'removed' && q.metadata.fromCache) return;
       const k = c.doc.id;
-      if (c.type === 'removed') { if (sent[k] !== undefined) { delete S.months[k]; delete sent[k]; delete base[k]; ch = true; } return; }
+      if (c.type === 'removed') { if (sent[k] !== undefined) { delete S.months[k]; delete sent[k]; delete base[k]; delete raw[k]; ch = true; } return; }
       if (onRemote(k, c.doc.data().data)) { ch = true; by = c.doc.data().updatedBy; }
     });
     if (ch) remoteToast(by);
@@ -656,6 +764,7 @@ function syncAccountList(ids) {
     let want = null; try { want = localStorage.getItem('acc_' + currentUser.uid); } catch (e) {}
     openAccount(ids.includes(want) ? want : ids[0]);
   }
+  outFlush();
   processTransfers();
 }
 
@@ -738,6 +847,7 @@ async function deleteCol(ref) {
 }
 async function deleteAccountData(id) {
   if (id === active) stopAccount();
+  outList(id).forEach(o => outDrop(o.key));
   for (const c of ['months', 'statements', 'activity', 'backups']) await deleteCol(accDoc(id).collection(c));   // relevés bancaires compris
   const inv = await db.collection('invites').where('acc', '==', id).where('from', '==', currentUser.uid).get().catch(() => ({ docs: [] }));
   await Promise.all(inv.docs.map(d => d.ref.delete()));
@@ -977,7 +1087,7 @@ const deleteAccount = () => pwdDialog({ title: 'Supprimer mon profil', danger: t
   msg: "Action irréversible : tes comptes personnels, leurs données et sauvegardes seront supprimés. Tu quitteras les comptes partagés (les autres membres les gardent).",
   action: async () => {
     const u = currentUser.uid, ids = accIds.slice(), info = Object.assign({}, ACC);
-    stopAccount();
+    stopAccount(); outList().forEach(o => outDrop(o.key));
     for (const id of ids) { const a = info[id]; if (!a) continue; if ((a.members || []).length > 1) await leaveAccount(id); else await deleteAccountData(id); }
     stopAll();
     await deleteCol(userDoc(u).collection('backups')).catch(() => {});
@@ -1009,7 +1119,7 @@ async function logout() {
   toast('Déconnexion…');
   await within(flush(), 1500);
   // tout est-il bien arrivé sur le serveur ? Sinon (hors ligne) on garde la copie locale pour ne rien perdre
-  const synced = db.waitForPendingWrites ? await within(db.waitForPendingWrites().then(() => true, () => false), 4000, false) : false;
+  const synced = !outList().length && db.waitForPendingWrites ? await within(db.waitForPendingWrites().then(() => true, () => false), 4000, false) : false;
   await within(pushForget(), 2500);          // cet appareil ne reçoit plus mes notifications
   stopAll(); await auth.signOut();
   if (synced && await wipeDevice()) location.reload();

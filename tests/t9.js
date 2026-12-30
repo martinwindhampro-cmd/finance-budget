@@ -3,9 +3,11 @@ const src=fs.readFileSync(process.argv[2],'utf8').replace(/<script src=[^>]*><\/
 const shared={store:new Map(),listeners:new Set(),seq:0};
 shared.notify=()=>setTimeout(()=>shared.listeners.forEach(L=>{if(!L.win.document){shared.listeners.delete(L);return}try{L.fire()}catch(e){console.error('listener',e)}}),3);
 const errs=[];
+// Horloge fixée au 12 du mois en cours : l'estimation « après aujourd'hui » n'a pas de sens les derniers jours du mois
+const JOUR=12;const fixe=w=>w.eval(`(()=>{const R=Date,n=new R(),d=new R(n.getFullYear(),n.getMonth(),${JOUR},12)-n;window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+d)}static now(){return R.now()+d}}})()`);
 function client(name){
   const dom=new JSDOM(src,{runScripts:'dangerously',url:'https://x.test/'+name,pretendToBeVisual:true,beforeParse(w){
-    install(w,shared);
+    fixe(w);install(w,shared);
     w.Chart=class{destroy(){}};w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
     w.scrollTo=()=>{};w.Element.prototype.scrollTo=()=>{};w.matchMedia=()=>({matches:false,addEventListener(){}});w.confirm=()=>true;w.alert=()=>{};w.prompt=()=>'SUPPRIMER';
   }});
@@ -18,7 +20,7 @@ const ev=(w,js)=>w.eval(js);
 const click=(w,sel)=>{const el=typeof sel==='string'?w.document.querySelector(sel):sel;if(!el)throw new Error(w.name_+' introuvable: '+sel);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));};
 const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')})();
 const pk=n=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
-const td=new Date().getDate();
+const td=JOUR;
 const mk=(late,early)=>({bankBalance:null,savingGoal:null,expenses:[{id:'f'+late,isFixed:true,tmplId:'t1',cat:'Logement',name:'Loyer',amount:700,status:'Payé',date:'4'},{id:'a'+late,isFixed:false,cat:'Alimentation',name:'Courses',amount:early,status:'Payé',date:'1'},{id:'b'+late,isFixed:false,cat:'Alimentation',name:'Courses fin',amount:late,status:'Payé',date:String(Math.min(28,td+1))}],incomes:[{id:'s',tmplId:'i1',name:'Salaire',amount:2000,status:'Reçu',date:'1'}],budgets:[{id:'bb',cat:'Alimentation',amount:900}]});
 const legacy={categories:['Logement','Alimentation','Autre'],templates:{expenses:[{tmplId:'t1',date:'4',cat:'Logement',name:'Loyer',amount:700}],incomes:[{tmplId:'i1',date:'1',name:'Salaire',amount:2000}],budgets:[{tmplId:'b1',cat:'Alimentation',amount:900}]},
  months:{[pk(3)]:mk(200,50),[pk(2)]:mk(300,60),[pk(1)]:mk(250,70),[nk]:{bankBalance:1000,savingGoal:null,expenses:[{id:'e1',tmplId:'t1',isFixed:true,date:'4',cat:'Logement',name:'Loyer',amount:700,status:'Payé'}],incomes:[{id:'s1',tmplId:'i1',isFixed:true,date:'1',name:'Salaire',amount:2000,status:'Reçu'}],budgets:[{id:'b',tmplId:'b1',cat:'Alimentation',amount:900}]}}};
