@@ -47,13 +47,13 @@ run(async () => {
 
   console.log('— Modifier et supprimer');
   const idPel = J(w, "U.savAcc.find(a=>a.type==='PEL').id");
-  await click(w, `#v-epargne [data-a=sav-acc][data-id="${idPel}"]`);
+  w.eval("UI.liv = null; render()"); await click(w, `#v-epargne [data-a=liv-open][data-id="${idPel}"]`); await click(w, `#v-epargne .bkh [data-a=sav-acc]`);
   ok('La fiche s’ouvre avec les conditions déjà dépliées', $q(w, '#dlg .sp-cond').open && $q(w, '#f_bank').value === 'Boursorama' && $q(w, '#f_access').value === 'bloque');
   $q(w, '#f_access').value = 'libre'; $q(w, '#f_access').dispatchEvent(new w.Event('change', { bubbles: true })); $q(w, '#f_bal').value = '12500'; await submit();
   ok('Modification : disponible, solde 12 500, historique du mois conservé', J(w, `(()=>{const a=U.savAcc.find(x=>x.id==='${idPel}');return a.access===undefined&&aBal(a)===12500&&a.bank==='Boursorama'})()`));
   w.eval("go('epargne'); savCondDialog()"); await wait(80);
   ok('Le bandeau suit : disponible 16 000 + 12 500 = 28 500, rien de bloqué', /28\s?500/.test(text(w, '#dlg .savstrip .kp')) && /rien de bloqué/.test(text(w, '#dlg .savstrip'))); D().close();
-  await click(w, `#v-epargne [data-a=sav-acc][data-id="${idPel}"]`); await click(w, '#dlg [data-del]'); await wait(150);
+  w.eval("UI.liv = null; render()"); await click(w, `#v-epargne [data-a=liv-open][data-id="${idPel}"]`); await click(w, `#v-epargne .bkh [data-a=sav-acc]`); await click(w, '#dlg [data-del]'); await wait(150);
   ok('Suppression d’un placement', J(w, 'U.savAcc.length') === 3);
   w.eval("U.savAcc.push({id:'old1',name:'Ancien',type:'Autre',rate:0,hist:{}}); render()"); await wait(80);
   ok('Un compte enregistré avant (sans banque ni conditions) s’affiche toujours', /AncienAutre/.test(text(w, '#v-epargne .scar')) && /Ancien/.test(text(w, '#v-epargne')));

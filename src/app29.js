@@ -139,8 +139,9 @@ const savHist = a => a.pf ? (a.days || []).map(x => ({ id: x.id, v: num(x.v) }))
 function savCard(a) {
   const pf = isPf(a), i = pf ? pfInfo(a) : null, prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0, bal = aBal(a), cap = num(a.cap);
   const lock = savAccess(a) !== 'libre' ? SAV_ACCESS[savAccess(a)][0] + (MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '') : '';
-  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' % par an' : 'Taux à renseigner');
-  return `<button class="scd" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'sav-acc'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(savHist(a), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(foot)}</small></span></button>`;
+  const full = lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : '');
+  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : taAvg(a) ? pcTxt(taAvg(a)) + ' par an' : 'Taux à renseigner'), day = pf ? '' : taDay(a);
+  return `<button class="scd" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'liv-open'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(savHist(a), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(day ? (full ? full + ' · ' + day : day + ' · ' + pcTxt(taAvg(a))) : foot)}</small></span></button>`;
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
@@ -148,21 +149,22 @@ function tiRow(t, star) {
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
-  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres));
+  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti), liv = !pea && !t && !UI.titres && accs().find(a => a.id === UI.liv && !isPf(a)); taLoad().then(ch => { if (ch && UI.view === 'epargne' && !$('ti-l')) render(); }); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres || liv));
   if (line) { V.innerHTML = vTitre(line.code ? tiOf(line.code) : null, pea, line); return; }
   if (t) { const h = holders(t.c)[0]; V.innerHTML = vTitre(t, h?.a, h?.l); return; }
   if (UI.titres) { vTitres(V); return; }
   if (pea) { V.innerHTML = vPea(pea); return; }
+  if (liv) { V.innerHTML = vLivret(liv); return; }
   const A = accs(), SB = savBankIds(), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current)), tot = r2(sum(A, a => aBal(a)) + bankInc);
   const c = curveHTML(savPoints(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: tot > 0 ? '' : 'Ajoute ton premier placement pour suivre ton épargne' });
   const fav = favs().map(tiOf).filter(Boolean), top = tiAll().filter(x => x.top), R = fav.length ? fav.slice(0, 6) : top.slice(0, 5), n = tiAll().length; hiNeed(R.map(x => x.c));
   const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
     return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
       <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}</div>${tot > 0 ? c.html : ''}
+  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}${taHead(A)}</div>${tot > 0 ? c.html : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('trend', 'Titres', 'ti-list')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
   <div class="scar" role="group" aria-label="Mes placements">${A.slice().sort((x, y) => aBal(y) - aBal(x)).map(savCard).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
-  <div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
+  ${taNextHTML(A)}<div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
   <div class="slc">${SB.length ? `<section class="card sl" aria-label="Comptes bancaires d’épargne">${secH('Comptes d’épargne', `<b class="num">${eur(bankInc)}</b>`)}${sbRows}</section>` : ''}
   ${goalsHTML()}</div></div>
   ${UI.simOpen ? simHTML(tot) : ''}`;
@@ -267,7 +269,9 @@ function savAction(a, id, v, b) {
     case 'sav-more': return savMenu();
     case 'sav-cond': return savCondDialog();
     case 'pea-open': UI.pea = id; UI.etf = UI.ti = null; UI.titres = false; return top();
-    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = null; return top();
+    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = UI.liv = null; return top();
+    case 'liv-open': UI.liv = id; UI.pea = UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'liv-plan': return taPlan(id, v);
     case 'pea-cash': return peaCash();
     case 'ti-list': UI.titres = true; UI.tq = ''; UI.tn = 30; return top();
     case 'ti-flt': UI.tf = v; UI.tn = 30; return render();

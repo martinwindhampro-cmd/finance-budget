@@ -12,7 +12,9 @@ const SAVT = {
   'Autre': { cap: 0, calc: 'd', pay: 'year', tax: 'pfu' } };
 const SCALC = { q: 'Par quinzaine (livrets réglementés)', d: 'Au jour le jour', m: 'Sur le solde de fin de mois' };
 const SPAY = { year: 'Une fois par an, au 31 décembre', month: 'Chaque mois' };
-const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'Imposable : prélèvement de 30 %' };
+const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'Imposable : prélèvement de 31,4 %' };
+// Livret A, LDDS, LEP : taux de l'État, avec sa date (app30.js) ; sinon le taux saisi
+const savRate = (c, k) => taLaw(c.type, k + '-01') || c.rate, savNet = c => c.tax !== 'pfu' ? 1 : c.type === 'PEL' ? .7 : 1 - TA_TAX.pfu;
 const savCfg = () => S.sav || null;
 function savDialog() {
   const c = savCfg() || {}, t0 = c.type || 'Livret A', d0 = Object.assign({}, SAVT[t0], c);
@@ -55,21 +57,21 @@ function savInterest() {
   const c = savCfg(); if (!c || !(c.rate > 0)) return null;
   const Y = nowK().slice(0, 4), first0 = Object.keys(S.months).filter(k => !isDraft(S.months[k])).sort()[0] || nowK();
   const K = []; for (let k = first0 > Y + '-01' ? first0 : Y + '-01'; k <= nowK(); k = kAdd(k, 1)) K.push(k);      // tous les mois, même jamais ouverts
-  const net = v => c.tax === 'pfu' ? v * 0.7 : v;
+  const net = v => v * savNet(c), rate = savRate(c, nowK());
   // mois écoulés : complets ; mois en cours : au prorata (jusqu'à aujourd'hui)
   let ytd = 0; const per = {};
-  K.forEach(k => { let v = savMonthInt(k, c.rate, c.calc); if (k === nowK()) v *= today() / dim(k); per[k] = v; ytd += v; });
+  K.forEach(k => { let v = savMonthInt(k, savRate(c, k), c.calc); if (k === nowK()) v *= today() / dim(k); per[k] = v; ytd += v; });
   const bal = calc(month(nowK()), nowK()).current, first = K[0];
   const rest = (() => { const now = new Date(), end = new Date(now.getFullYear(), 11, 31); return Math.max(0, (end - now) / 864e5) / 365; })();
-  const year = ytd + Math.max(0, bal) * c.rate / 100 * rest;
-  return { c, Y, ytd: net(ytd), year: net(year), brut: year, bal, first, per, net, partial: first && first > Y + '-01' };
+  const year = ytd + Math.max(0, bal) * rate / 100 * rest;
+  return { c, Y, ytd: net(ytd), year: net(year), brut: year, bal, rate, day: net(Math.max(0, bal) * rate / 36500), first, per, net, partial: first && first > Y + '-01' };
 }
 // Intérêts déjà enregistrés (lignes « Intérêts ») et prochain versement à noter
 function savDue(I) {
   const c = I.c, tracked = k => Object.keys(S.months).some(x => x <= k && !isDraft(S.months[x])), has = p => Object.values(S.months).some(m => m.incomes.some(i => i.int === p));
-  if (c.pay === 'month') { const pk = kAdd(nowK(), -1); if (tracked(pk) && !has(pk)) { const v = I.net(savMonthInt(pk, c.rate, c.calc)); return v >= 0.01 ? { p: pk, k: nowK(), day: '1', amt: v, label: 'Intérêts ' + mlab(pk).toLowerCase() } : null; } return null; }
+  if (c.pay === 'month') { const pk = kAdd(nowK(), -1); if (tracked(pk) && !has(pk)) { const v = I.net(savMonthInt(pk, savRate(c, pk), c.calc)); return v >= 0.01 ? { p: pk, k: nowK(), day: '1', amt: v, label: 'Intérêts ' + mlab(pk).toLowerCase() } : null; } return null; }
   const py = String(+I.Y - 1), dec = py + '-12';
-  if (nowK() <= I.Y + '-02' && tracked(dec) && !has(py)) { const v = I.net(Object.keys(S.months).filter(k => k.startsWith(py)).reduce((s, k) => s + savMonthInt(k, c.rate, c.calc), 0)); return v >= 0.01 ? { p: py, k: dec, day: '31', amt: v, label: 'Intérêts ' + py } : null; }
+  if (nowK() <= I.Y + '-02' && tracked(dec) && !has(py)) { const v = I.net(Object.keys(S.months).filter(k => k.startsWith(py)).reduce((s, k) => s + savMonthInt(k, savRate(c, k), c.calc), 0)); return v >= 0.01 ? { p: py, k: dec, day: '31', amt: v, label: 'Intérêts ' + py } : null; }
   return null;
 }
 function savIntHTML() {
@@ -80,7 +82,7 @@ function savIntHTML() {
   const I = savInterest(), due = I && savDue(I), capP = c.cap ? Math.min(100, Math.max(0, I.bal) / c.cap * 100) : 0;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="ch"><h2>💰 Intérêts ${I.Y}</h2><button class="lnk" data-a="sav-int">Modifier</button></div>
-    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${String(c.rate).replace('.', ',')} %</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de 30 %'}</p>
+    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${pcTxt(I.rate)}</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de ' + pcTxt(r2((1 - savNet(c)) * 100))} · <b class="num" style="color:var(--ok)">${taPlus(I.day)} aujourd’hui</b></p>
     <div class="savint">
       <span><small>Gagnés depuis le ${I.partial ? '1er ' + mlab(I.first).toLowerCase() : '1er janvier'}</small><b class="num">${eur(I.ytd)}</b></span>
       <span><small>Estimés sur ${I.Y}${c.tax === 'pfu' ? ' (net)' : ''}</small><b class="num">${eur(I.year)}</b></span>

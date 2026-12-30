@@ -50,6 +50,7 @@ label.fl small{font-weight:500;color:var(--mute)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar .in{flex:1 1 200px;width:auto}
+@media (max-width:700px){#ta_b table,#ta_b tbody,#ta_b tr,#ta_b td{display:block}#ta_b th{display:none}#ta_b tr{padding:12px 0;border-bottom:1px solid var(--line)}#ta_b td{border:0;padding:2px 0}#ta_b .acts{flex-wrap:wrap;margin-top:6px}}
 @media (max-width:700px){#tb table,#tb tbody,#tb tr,#tb td{display:block}#tb th{display:none}#tb tr{padding:10px 0;border-bottom:1px solid var(--line)}#tb td{border:0;padding:2px 0}#tb td:nth-child(2),#tb td:nth-child(3){display:inline-block;margin-right:14px}#tb td:nth-child(3)::before{content:'PEA : '}#tb .acts{flex-wrap:wrap;margin-top:6px}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .tile{background:var(--soft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}

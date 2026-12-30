@@ -18,8 +18,8 @@ A = H(('2025-02-01', 2.4), ('2025-08-01', 1.7), ('2026-02-01', 1.5), ('2026-08-0
 add('livret-a', '', 'Livret A', A, 'regle', 22950, tax='exo', src=SP)
 add('ldds', '', 'LDDS', A, 'regle', 12000, tax='exo', src=SP)
 add('lep', '', 'LEP', H(('2025-02-01', 3.5), ('2025-08-01', 2.7), ('2026-02-01', 2.5), ('2026-08-01', 2.5)), 'regle', 10000, tax='exo', src=SP, cond='Sous conditions de revenus')
-add('cel', '', 'CEL', H(('2026-08-01', 1.25)), 'regle', 15300, src=SP, ok=0)
-add('pel', '', 'PEL', [{'name': 'Ouvert en ' + y, 'r': H((y + '-01-01', v))} for y, v in (('2023', 2.0), ('2024', 2.25), ('2025', 1.75), ('2026', 2.0), ('2027', 2.5))], 'regle', 61200, ok=0, cond='Taux fixe selon l’année d’ouverture', src='https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055333267')
+add('cel', '', 'CEL', H(('2025-02-01', 1.5), ('2025-08-01', 1.25), ('2026-02-01', 1), ('2026-08-01', 1.25)), 'regle', 15300, tax='pel', src=SP)
+add('pel', '', 'PEL', [{'name': 'Ouvert ' + ('de 2018 à 2022' if y == '2018' else 'en ' + y), 'r': H((y + '-01-01', v))} for y, v in (('2018', 1.0), ('2023', 2.0), ('2024', 2.25), ('2025', 1.75), ('2026', 2.0), ('2027', 2.5))], 'regle', 61200, tax='pel', cond='Taux fixe selon l’année d’ouverture', src='https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055333267')
 for i, b, v, ok, c in (('ccf', 'CCF', 4, 1, 'Offre jusqu’au 31 janvier 2027'), ('cic', 'CIC', 3.75, 1, ''), ('cm', 'Crédit Mutuel', 3.75, 0, 'Varie selon la caisse'), ('ca', 'Crédit Agricole', 3, 0, 'Taux de Paris et Île-de-France, varie selon la caisse'), ('lcl', 'LCL', 2.7, 1, ''), ('ce', 'Caisse d’Épargne', 1.7, 0, 'Minimum, varie selon la caisse'), ('bp', 'Banque Populaire', 1.7, 0, 'Minimum, varie selon la banque régionale'), ('lbp', 'La Banque Postale', 1.7, 1, ''), ('sg', 'Société Générale', 1.7, 1, '')):
     add('jeune-' + i, b, 'Livret Jeune', H(('2026-12-01', v)), 'regle', 1600, tax='exo', src=LJ, ok=ok, cond=('12 à 25 ans. ' + c).strip())
 # --- Intérêts au jour le jour
@@ -31,7 +31,7 @@ add('revolut', 'Revolut', 'Compte épargne', [
     pl('Premium', (P0, [(1000, 2.5), (0, 1)]), (S, [(1000, 2.75), (0, 1)])), pl('Metal', (P0, [(0, 2.5)]), (S, [(0, 2.75)])),
     pl('Ultra', (P0, [(100000, 2.75), (0, 2.5)]), (S, [(100000, 3), (0, 2.75)]))], cap=5000000, calc='d', pay='d', src=RV,
     promo={'rate': 5.25, 'months': 4, 'max': 25000, 'cond': 'Nouveaux clients, compte épargne ouvert dans les 30 jours'})
-add('trade-republic', 'Trade Republic', 'Espèces rémunérées', 2.5, calc='d', pay='m', src='https://finance-heros.fr/compte-remunere-comparatif/', ok=0)
+add('trade-republic', 'Trade Republic', 'Espèces rémunérées', 2.5, calc='d', pay='m', src='https://finance-heros.fr/compte-remunere-comparatif/')
 add('bunq', 'bunq', 'Compte MassInterest', T((10000, 1.61), (0, 1.51)), cap=100000, calc='d', pay='w', ok=0)
 add('klarna', 'Klarna', 'Compte Flex', 2.2, cap=500000, calc='d', pay='m', src=RA, cond='Sans abonnement', ok=0)
 add('leabank', 'LeaBank (Raisin)', 'Livret', 2.8, cap=100000, calc='d', pay='m', src=RA, ok=0)
@@ -84,7 +84,6 @@ lcl-cerise|LCL|Livret Cerise|20000:0.4,0:0.35
 lcl-plus|LCL|Livret L+|0.35
 sg-plus|Société Générale|Livret Épargne Plus|0.4
 bred|BRED|Compte sur livret|0.2
-credit-nord|Crédit du Nord|Compte sur livret|0.15
 cm-ordinaire|Crédit Mutuel|Livret Ordinaire|0.15
 cm-orange|Crédit Mutuel|Livret Orange|0.1
 cm-fidelite|Crédit Mutuel|Livret Fidélité|0.1
@@ -94,7 +93,6 @@ coop-region|Banque Populaire|Livret Coopération pour ma région|0.15
 casden|Casden|Compte sur livret|0.1
 bpe|Louvre Banque Privée (BPE)|Livret BPE|0.1
 milleis|Milleis|Compte sur livret|0.1
-hsbc|HSBC|Compte sur livret|0.1
 ca-codebis|Crédit Agricole IDF|Livret CodeBis|0.05
 ce-b|Caisse d’Épargne|Livret B|0.05
 nef|La Nef|Livret NEF|15000:0.05,0:0.03'''

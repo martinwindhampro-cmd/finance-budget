@@ -12,7 +12,7 @@ run(async () => {
   console.log('— 1. PEA avec des espèces seulement');
   ev("userMut(() => { accs().push({ id: 'p', name: 'PEA Bourso', type: 'PEA', bank: 'Boursorama', rate: 0, hist: { [nowK()]: 50 } }, { id: 'l', name: 'Livret A', type: 'Livret A', bank: 'Boursorama', rate: 1.7, hist: { [shiftK(nowK(), -1)]: 900, [nowK()]: 1000 } }); }, false); go('epargne')"); await wait(60);
   ok('Total 1 050 €, une carte par placement', /1 050,00 €/.test(sp(text(A, '.savhero .v'))) && A.document.querySelectorAll('.scar .scd:not(.add)').length === 2 && V().includes('Prêts à être investis'), V());
-  ok('Livret : + 100 € ce mois', V().includes('+100,00 € ce mois'), V());
+  ok('Livret : intérêts du jour et taux sur la carte', /\+0,0[45] € aujourd’hui · 1,7 %/.test(V()), V());
   ok('Hors de l’onglet Épargne et sans titre : la feuille des cours n’est pas appelée', (ev("go('accueil')"), A.__urls.length = 0, ev('PX = null; pxAuto()'), !A.__urls.some(u => /google/.test(u)))); ev("go('epargne')"); await wait(80);
   await click(A, '[data-a="pea-open"]');
   ok('Écran du PEA : 50 € en espèces, invitation', /50,00 €/.test(V()) && V().includes('Disponibles pour acheter') && V().includes('Pas encore de titre'));
