@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`30 déc. · v52`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`30 déc. · v53`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v53 — sécurité** (`firestore.rules` **à republier**, `app1.js`, `shell.html`, `admin.html` ; 3 contrôles de règles ajoutés dans `tests/rules/attaques.js`) :
+> • **Invitation à usage unique** : rejoindre un compte exige que l'invitation passe à `accepted` dans la même opération (`getAfter`).
+> • **Compte supprimé** : `closedAccounts/{acc} {at}` posé par le propriétaire juste avant la suppression ; un compte ne peut plus être recréé sous le même identifiant. Aucune autre donnée, jamais relu.
+> • **Suppression du profil** : un compte pas encore chargé est lu puis supprimé (avant : ignoré).
+> • **Firebase 10.14.1** (empreintes calculées depuis le paquet npm, identique aux fichiers de gstatic). Tests de règles : `firebase-tools@14` avec Java 21 (la version suivante exige Java 25).
 > **v52 — aucune saisie perdue entre deux appareils** (`app1.js` envoi et fusion, `app2.js` `undo`, `app5.js`, `MIN_COMPAT` = 52 ; règles Firestore **inchangées** ; test `t65` ; `t9`, `t28`, `t58` ne dépendent plus de la date ; `fsmock.js` gère `win.__offline`) :
 > • **Avant** : un mois modifié hors ligne était réécrit en entier au retour du réseau et pouvait effacer les saisies d'un autre appareil. **Maintenant** : chaque envoi est une **transaction** (`sendKeys`) qui relit le serveur et fusionne (`mergeKey`) si la version a changé. **Ne jamais écrire un mois ou `meta` par `set`/`batch` sans relire** : passer par `mutate` ou `txMonth`.
 > • **File d'attente sur l'appareil** : `localStorage.out_{uid}_{compte}_{fenêtre}` = `{at, acc, k:{clé:{b, r, m}}}` (base, texte lu, ma version ; `m: null` = mois supprimé), écrite avant l'envoi, vidée une fois confirmée. Reprise à l'ouverture (`outResume`) ; comptes non affichés envoyés par `outFlush` (connexion, retour du réseau, chaque minute). La déconnexion garde le cache tant qu'elle n'est pas vide.
@@ -98,7 +103,7 @@
   - **Pas** de Cloud Functions, pas de Storage payant, pas de serveur, pas d'API payante, pas d'agrégateur bancaire.
   - Conséquence : pas de récupération automatique des opérations bancaires. Les vraies notifications passent par un **relais gratuit Cloudflare** (voir Notifications).
 - **Bibliothèques CDN** :
-  - Firebase *compat* 10.8.1 (`firebase-app`, `-auth`, `-firestore`) ;
+  - Firebase *compat* 10.14.1 (`firebase-app`, `-auth`, `-firestore`) ;
   - Chart.js 4.4.1 ;
   - SheetJS `xlsx` 0.20.3, chargé **à la demande** depuis cdn.sheetjs.com, uniquement pour lire un relevé Excel.
 - **PWA** : `manifest.webmanifest`, `sw.js` (cache `budget-v4` : réseau d'abord pour la page, cache d'abord pour les bibliothèques), icônes. L'app est **installée sur iPhone et PC**.
