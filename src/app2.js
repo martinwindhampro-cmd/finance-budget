@@ -275,14 +275,6 @@ function vAccueil() {
       <span style="font-size:calc(12*var(--u));${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${a - s >= 0 ? 'Reste ' + eur(a - s) : 'Dépassé de ' + eur(s - a)}${p > 85 && p <= 100 ? ' · ' + Math.round(p) + ' %' : ''}</span></div>`;
   }).join('') || '<p class="empty">Aucun budget. Crée une enveloppe (courses, loisirs…) dans Budgets.</p>';
 
-  // Répartition
-  const ct = Object.entries(catTotals(m)).sort((a, b) => b[1] - a[1]), tot = ct.reduce((s, x) => s + x[1], 0);
-  const top = ct.slice(0, 6), rest = ct.slice(6).reduce((s, x) => s + x[1], 0);
-  const parts = top.map(([n, v]) => [n, v, catInfo(n).col]).concat(rest > 0 ? [['Autres', rest, '#94A3B8']] : []);
-  const repHTML = tot > 0 ? `<div class="stack">${parts.map(([, v, col]) => `<i style="flex:${v};--c:${col}"></i>`).join('')}</div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:calc(13*var(--u))">${parts.map(([n, v, col]) => `<span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:${col}"></i>${esc(n)} <b class="num" style="margin-left:auto">${Math.round(v / tot * 100)} %</b></span>`).join('')}</div>`
-    : '<p class="empty">Rien de dépensé pour l\'instant.</p>';
-
   const al = alerts(k);
   const alertHTML = al.length ? `<div class="alert ${al[0].lvl === 'bad' ? 'bad' : ''}" role="status">${svg('warn')}<span>${esc(al[0].text)}${al.length > 1 ? ` <small>(+${al.length - 1} autre${al.length > 2 ? 's' : ''})</small>` : ''}</span><button class="lnk" data-a="${al.length > 1 ? 'alerts' : 'alertgo'}">Voir</button></div>` : '';
 
@@ -292,7 +284,8 @@ function vAccueil() {
       <p class="note">Salaire et charges fixes sont recopiés automatiquement chaque mois. Tu pourras tout modifier ensuite.</p></section>` : '';
 
   V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML()}
-  <div class="grid2">
+  <div class="grid2 hometop">
+    <div class="big">
     <section class="hero" aria-label="Reste à vivre" style="background:color-mix(in srgb,${ACC[active]?.color || '#4338CA'} 42%,#0B0A24)">
       <div class="deco"><i style="right:-60px;top:-80px;width:260px;height:260px;background:var(--hero-2);opacity:.55"></i><i style="right:70px;top:90px;width:120px;height:120px;background:var(--hero-3);opacity:.35"></i></div>
       <div style="display:flex;flex-direction:column;gap:6px">
@@ -311,10 +304,12 @@ function vAccueil() {
       </div>
       <button class="bk" data-a="bank">Solde au 1er : ${eur(c.init)} ${c.bankSet ? '(saisi)' : '(calculé)'} · modifier</button>
     </section>
-    <section class="card small" aria-label="Prochains prélèvements" style="display:flex;flex-direction:column;gap:2px">
+    <section class="card" aria-label="Prochains prélèvements" style="display:flex;flex-direction:column;gap:2px">
       <div class="ch"><h2>Prochains prélèvements</h2><button class="lnk" data-view="budgets">Échéancier</button></div>
       ${nextHTML}
     </section>
+    </div>
+    ${pieHomeHTML(k)}
   </div>
   ${tripCardHTML()}
   ${alertHTML}
@@ -325,7 +320,6 @@ function vAccueil() {
     </section>
     <div class="small" style="display:flex;flex-direction:column;gap:20px">
       <section class="card" aria-label="Budgets" style="display:flex;flex-direction:column;gap:16px"><div class="ch" style="margin:0"><h2>Budgets</h2><button class="lnk" data-view="budgets">Gérer</button></div>${budHTML}</section>
-      <section class="card" aria-label="Répartition" style="display:flex;flex-direction:column;gap:14px"><h2>Où part l'argent</h2>${repHTML}</section>
     </div>
   </div>`;
 }

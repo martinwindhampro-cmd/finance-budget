@@ -165,8 +165,6 @@ function vHistorique() {
     const prev = Object.keys(S.months).filter(k => +k.slice(0, 4) === UI.hy - 1 && +k.slice(5) <= last && !isDraft(S.months[k]));
     if (prev.length) { const pO = sum(prev, k => calc(S.months[k], k).outMine), d = pct(O - pO, pO); cmp = `${d > 0 ? '+' : ''}${Math.round(d)} % vs ${UI.hy - 1} (mêmes mois)`; }
   }
-  const ag = {}; R.forEach(r => Object.entries(catTotals(r.m)).forEach(([c, v]) => ag[c] = (ag[c] || 0) + v));
-  const T = Object.values(ag).reduce((s, v) => s + v, 0) || 1, cl = Object.entries(ag).sort((a, b) => b[1] - a[1]).slice(0, 8);
   V.innerHTML = head + `
   <div class="tiles htiles">
     <div class="kp"><span>Recettes moyennes</span><b>${eur0(I / n)}</b><small>par mois · ${eur0(I)} au total</small></div>
@@ -175,16 +173,13 @@ function vHistorique() {
     <div class="kp"><span>Mois le plus lourd</span><b>${MN[+worst.k.slice(5) - 1]}</b><small class="num">${eur0(worst.out)} dépensés</small></div>
     <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
   </div>
+  <div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
   <div class="grid2 insights">${compareHTML()}${forecastHTML()}</div>
   <section class="card"><div class="ch"><h2>Recettes et dépenses</h2></div><div class="cvh"><canvas id="c-hist"></canvas></div></section>
   <div class="grid2">
     <section class="card big" style="padding:12px 14px"><div class="tw"><table><thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Épargné</th><th>Solde fin</th></tr></thead><tbody>
       ${R.slice().reverse().map(r => `<tr class="go" data-a="gom" data-v="${r.k}" tabindex="0"><td><b>${mlab(r.k)}</b>${r.cur ? ' <small class="note">en cours</small>' : ''}</td><td style="color:var(--ok)">${eur0(r.inc)}</td><td>${eur0(r.out)}</td><td>${r.tx == null ? '—' : Math.round(r.tx) + ' %'}</td><td>${eur0(r.end)}${endMark(r)}</td></tr>`).join('')}
     </tbody></table></div><p class="note" style="padding:8px 12px">Clique sur un mois pour l'ouvrir.${R.some(r => r.src === 'real') ? ' <b>✓</b> = solde réel que tu as saisi au 1er du mois suivant ; l’écart est l’argent que tes opérations n’expliquent pas.' : ''} <b>≈</b> = calculé d'après tes opérations.</p>${missingMonths(R).length ? `<p class="note" style="padding:0 12px 10px;color:var(--warn,#B45309)">⚠ Aucun mois saisi pour ${missingMonths(R).map(k => mlab(k).toLowerCase()).join(', ')} : le solde calculé saute ces mois (saisis le solde réel pour recaler).</p>` : ''}</section>
-    <section class="card small" style="display:flex;flex-direction:column;gap:12px"><h2>Où part l'argent</h2>
-      ${cl.map(([c, v]) => `<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:calc(13*var(--u))"><span>${esc(c)}</span><span class="num"><b>${eur0(v)}</b> <span class="note">· ${eur0(v / n)}/mois</span></span></div><div class="bar"><i style="width:${v / T * 100}%;--c:${catInfo(c).col}"></i></div></div>`).join('') || '<p class="empty">Aucune dépense.</p>'}
-    </section>
-    ${incomeCardHTML(R.map(r => r.k)).replace('class="card"', 'class="card small"')}
   </div>`;
   $('v-historique').insertAdjacentHTML('beforeend', yearHTML());
   chart('c-hist', { type: 'bar', data: { labels: R.map(r => mshort(r.k)), datasets: [
@@ -232,7 +227,7 @@ function vParametres() {
   </section>`,
     fixes: () => `  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
-    <div class="tw"><table class="tpl"><thead><tr><th>Jour</th><th style="width:45%">Libellé</th>${isSavAcc() ? '' : '<th>Catégorie</th>'}<th>Montant</th><th></th></tr></thead><tbody>
+    <div class="tw"><table class="tpl"${isSavAcc() ? '' : ' style="min-width:560px"'}><thead><tr><th>Jour</th><th style="width:45%">Libellé</th>${isSavAcc() ? '' : '<th>Catégorie</th>'}<th>Montant</th><th></th></tr></thead><tbody>
     ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td>${isSavAcc() ? '' : `<td>${incXfer(t) ? '' : `<select data-f="icat" aria-label="Catégorie"><option value="">${INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}</td>`}<td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
     </tbody></table></div></section>
   <section class="card"><div class="ch"><h2>Charges fixes</h2><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">${subsBtnHTML()}<button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></span></div>

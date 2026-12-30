@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-5Hl9LeG7BwafNBeV8aUa1jwq1RWGbOkRtC8fEVvzX/Q=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-kPfRDEOw6nOvO7NrKEsjPmMv6DYbqtJHwS+KAFI1Vbg=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -313,6 +313,23 @@ dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));
 .catline>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .catline>small{flex:none;min-width:40px;text-align:right;color:var(--mute);font-size:calc(13*var(--u))}
 .catline>svg{flex:none;color:var(--mute)}
+/* Accueil : à côté du camembert sur grand écran ; sur téléphone, le camembert vient juste après le reste à vivre */
+.hometop>.big{display:flex;flex-direction:column;gap:20px}
+.hometop .hero{flex:none;width:100%}
+@media(max-width:900px){.hometop>.big{display:contents}.hometop .hero{order:1}.hometop>#pie-home{order:2;flex:1 1 100%}.hometop>.big>.card{order:3;flex:1 1 100%}}
+/* Camembert */
+.piebox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+.piew{position:relative;flex:0 1 200px;margin:0 auto}
+.pie{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.pie circle{fill:none;stroke-width:22;cursor:pointer;transition:stroke-width .15s}
+.pie circle:hover{stroke-width:25}
+.piec{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.piec b{font-size:calc(19*var(--u));font-weight:800}
+.piec small{color:var(--mute);font-size:calc(12*var(--u))}
+.piel{flex:1 1 230px;min-width:0}
+.catline>em{display:flex;color:var(--mute)}
+.catline>em.up{transform:rotate(180deg)}
+.piemore{padding-left:14px}
 .catlist{max-height:60vh;overflow:auto;display:flex;flex-direction:column}
 dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 #subs-dlg .subsbody{display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow:auto}
@@ -2097,14 +2114,6 @@ function vAccueil() {
       <span style="font-size:calc(12*var(--u));${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${a - s >= 0 ? 'Reste ' + eur(a - s) : 'Dépassé de ' + eur(s - a)}${p > 85 && p <= 100 ? ' · ' + Math.round(p) + ' %' : ''}</span></div>`;
   }).join('') || '<p class="empty">Aucun budget. Crée une enveloppe (courses, loisirs…) dans Budgets.</p>';
 
-  // Répartition
-  const ct = Object.entries(catTotals(m)).sort((a, b) => b[1] - a[1]), tot = ct.reduce((s, x) => s + x[1], 0);
-  const top = ct.slice(0, 6), rest = ct.slice(6).reduce((s, x) => s + x[1], 0);
-  const parts = top.map(([n, v]) => [n, v, catInfo(n).col]).concat(rest > 0 ? [['Autres', rest, '#94A3B8']] : []);
-  const repHTML = tot > 0 ? `<div class="stack">${parts.map(([, v, col]) => `<i style="flex:${v};--c:${col}"></i>`).join('')}</div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:calc(13*var(--u))">${parts.map(([n, v, col]) => `<span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:${col}"></i>${esc(n)} <b class="num" style="margin-left:auto">${Math.round(v / tot * 100)} %</b></span>`).join('')}</div>`
-    : '<p class="empty">Rien de dépensé pour l\'instant.</p>';
-
   const al = alerts(k);
   const alertHTML = al.length ? `<div class="alert ${al[0].lvl === 'bad' ? 'bad' : ''}" role="status">${svg('warn')}<span>${esc(al[0].text)}${al.length > 1 ? ` <small>(+${al.length - 1} autre${al.length > 2 ? 's' : ''})</small>` : ''}</span><button class="lnk" data-a="${al.length > 1 ? 'alerts' : 'alertgo'}">Voir</button></div>` : '';
 
@@ -2114,7 +2123,8 @@ function vAccueil() {
       <p class="note">Salaire et charges fixes sont recopiés automatiquement chaque mois. Tu pourras tout modifier ensuite.</p></section>` : '';
 
   V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML()}
-  <div class="grid2">
+  <div class="grid2 hometop">
+    <div class="big">
     <section class="hero" aria-label="Reste à vivre" style="background:color-mix(in srgb,${ACC[active]?.color || '#4338CA'} 42%,#0B0A24)">
       <div class="deco"><i style="right:-60px;top:-80px;width:260px;height:260px;background:var(--hero-2);opacity:.55"></i><i style="right:70px;top:90px;width:120px;height:120px;background:var(--hero-3);opacity:.35"></i></div>
       <div style="display:flex;flex-direction:column;gap:6px">
@@ -2133,10 +2143,12 @@ function vAccueil() {
       </div>
       <button class="bk" data-a="bank">Solde au 1er : ${eur(c.init)} ${c.bankSet ? '(saisi)' : '(calculé)'} · modifier</button>
     </section>
-    <section class="card small" aria-label="Prochains prélèvements" style="display:flex;flex-direction:column;gap:2px">
+    <section class="card" aria-label="Prochains prélèvements" style="display:flex;flex-direction:column;gap:2px">
       <div class="ch"><h2>Prochains prélèvements</h2><button class="lnk" data-view="budgets">Échéancier</button></div>
       ${nextHTML}
     </section>
+    </div>
+    ${pieHomeHTML(k)}
   </div>
   ${tripCardHTML()}
   ${alertHTML}
@@ -2147,7 +2159,6 @@ function vAccueil() {
     </section>
     <div class="small" style="display:flex;flex-direction:column;gap:20px">
       <section class="card" aria-label="Budgets" style="display:flex;flex-direction:column;gap:16px"><div class="ch" style="margin:0"><h2>Budgets</h2><button class="lnk" data-view="budgets">Gérer</button></div>${budHTML}</section>
-      <section class="card" aria-label="Répartition" style="display:flex;flex-direction:column;gap:14px"><h2>Où part l'argent</h2>${repHTML}</section>
     </div>
   </div>`;
 }
@@ -2444,8 +2455,6 @@ function vHistorique() {
     const prev = Object.keys(S.months).filter(k => +k.slice(0, 4) === UI.hy - 1 && +k.slice(5) <= last && !isDraft(S.months[k]));
     if (prev.length) { const pO = sum(prev, k => calc(S.months[k], k).outMine), d = pct(O - pO, pO); cmp = `${d > 0 ? '+' : ''}${Math.round(d)} % vs ${UI.hy - 1} (mêmes mois)`; }
   }
-  const ag = {}; R.forEach(r => Object.entries(catTotals(r.m)).forEach(([c, v]) => ag[c] = (ag[c] || 0) + v));
-  const T = Object.values(ag).reduce((s, v) => s + v, 0) || 1, cl = Object.entries(ag).sort((a, b) => b[1] - a[1]).slice(0, 8);
   V.innerHTML = head + `
   <div class="tiles htiles">
     <div class="kp"><span>Recettes moyennes</span><b>${eur0(I / n)}</b><small>par mois · ${eur0(I)} au total</small></div>
@@ -2454,16 +2463,13 @@ function vHistorique() {
     <div class="kp"><span>Mois le plus lourd</span><b>${MN[+worst.k.slice(5) - 1]}</b><small class="num">${eur0(worst.out)} dépensés</small></div>
     <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
   </div>
+  <div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
   <div class="grid2 insights">${compareHTML()}${forecastHTML()}</div>
   <section class="card"><div class="ch"><h2>Recettes et dépenses</h2></div><div class="cvh"><canvas id="c-hist"></canvas></div></section>
   <div class="grid2">
     <section class="card big" style="padding:12px 14px"><div class="tw"><table><thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Épargné</th><th>Solde fin</th></tr></thead><tbody>
       ${R.slice().reverse().map(r => `<tr class="go" data-a="gom" data-v="${r.k}" tabindex="0"><td><b>${mlab(r.k)}</b>${r.cur ? ' <small class="note">en cours</small>' : ''}</td><td style="color:var(--ok)">${eur0(r.inc)}</td><td>${eur0(r.out)}</td><td>${r.tx == null ? '—' : Math.round(r.tx) + ' %'}</td><td>${eur0(r.end)}${endMark(r)}</td></tr>`).join('')}
     </tbody></table></div><p class="note" style="padding:8px 12px">Clique sur un mois pour l'ouvrir.${R.some(r => r.src === 'real') ? ' <b>✓</b> = solde réel que tu as saisi au 1er du mois suivant ; l’écart est l’argent que tes opérations n’expliquent pas.' : ''} <b>≈</b> = calculé d'après tes opérations.</p>${missingMonths(R).length ? `<p class="note" style="padding:0 12px 10px;color:var(--warn,#B45309)">⚠ Aucun mois saisi pour ${missingMonths(R).map(k => mlab(k).toLowerCase()).join(', ')} : le solde calculé saute ces mois (saisis le solde réel pour recaler).</p>` : ''}</section>
-    <section class="card small" style="display:flex;flex-direction:column;gap:12px"><h2>Où part l'argent</h2>
-      ${cl.map(([c, v]) => `<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:calc(13*var(--u))"><span>${esc(c)}</span><span class="num"><b>${eur0(v)}</b> <span class="note">· ${eur0(v / n)}/mois</span></span></div><div class="bar"><i style="width:${v / T * 100}%;--c:${catInfo(c).col}"></i></div></div>`).join('') || '<p class="empty">Aucune dépense.</p>'}
-    </section>
-    ${incomeCardHTML(R.map(r => r.k)).replace('class="card"', 'class="card small"')}
   </div>`;
   $('v-historique').insertAdjacentHTML('beforeend', yearHTML());
   chart('c-hist', { type: 'bar', data: { labels: R.map(r => mshort(r.k)), datasets: [
@@ -2511,7 +2517,7 @@ function vParametres() {
   </section>`,
     fixes: () => `  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
-    <div class="tw"><table class="tpl"><thead><tr><th>Jour</th><th style="width:45%">Libellé</th>${isSavAcc() ? '' : '<th>Catégorie</th>'}<th>Montant</th><th></th></tr></thead><tbody>
+    <div class="tw"><table class="tpl"${isSavAcc() ? '' : ' style="min-width:560px"'}><thead><tr><th>Jour</th><th style="width:45%">Libellé</th>${isSavAcc() ? '' : '<th>Catégorie</th>'}<th>Montant</th><th></th></tr></thead><tbody>
     ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td>${isSavAcc() ? '' : `<td>${incXfer(t) ? '' : `<select data-f="icat" aria-label="Catégorie"><option value="">${INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}</td>`}<td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
     </tbody></table></div></section>
   <section class="card"><div class="ch"><h2>Charges fixes</h2><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">${subsBtnHTML()}<button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></span></div>
@@ -3436,7 +3442,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '30 déc. · v54';
+const APP_VERSION = '30 déc. · v55';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -7316,6 +7322,42 @@ function catSheet(t, c, keys) {
   if (!d.open) d.showModal();
 }
 
+/* ============================== CAMEMBERT DES DÉPENSES ==============================
+   Dessiné en SVG (pas de bibliothèque : marche hors ligne, suit le thème). Mêmes montants que partout (catTotals : ta part, charges fixes payées).
+   Six catégories au plus, puis « Le reste » ; toucher une part ou sa ligne ouvre le détail (catSheet).            */
+const PIE_MAX = 6, PIE_REST = 'color-mix(in srgb,var(--mute) 40%,var(--soft))';
+function outTotals(keys) {
+  const o = {}; keys.forEach(k => S.months[k] && Object.entries(catTotals(S.months[k])).forEach(([c, v]) => o[c] = (o[c] || 0) + v));
+  return Object.entries(o).sort((a, b) => b[1] - a[1]);
+}
+// Parts du cercle : [catégorie ou null pour « Le reste », montant, couleur]
+function pieParts(L) {
+  const top = L.length > PIE_MAX + 1 ? L.slice(0, PIE_MAX) : L, rest = L.slice(top.length);
+  return top.map(([c, v]) => [c, v, catInfo(c).col]).concat(rest.length ? [[null, rest.reduce((s, x) => s + x[1], 0), PIE_REST]] : []);
+}
+function pieSVG(parts, tot, keys) {
+  const R = 42, C = 2 * Math.PI * R, gap = parts.length > 1 ? 1.6 : 0; let at = 0;
+  return `<svg class="pie" viewBox="0 0 120 120" aria-hidden="true">${parts.map(([c, v, col]) => {
+    const len = v / tot * C, off = at; at += len;
+    return `<circle cx="60" cy="60" r="${R}" style="stroke:${col}" stroke-dasharray="${Math.max(0.6, len - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" data-a="${c == null ? 'pie-all' : 'cat-sheet'}" data-t="expenses" data-v="${esc(c ?? '')}" data-ks="${esc(keys.join(' '))}"><title>${esc(c ?? 'Le reste')} : ${pctTxt(v / tot * 100)}</title></circle>`; }).join('')}</svg>`;
+}
+function pieHTML(keys, cap) {
+  const L = outTotals(keys), tot = L.reduce((s, x) => s + x[1], 0);
+  if (!(tot > 0)) return '<p class="empty">Rien de dépensé pour l\'instant.</p>';
+  const parts = pieParts(L), rest = parts[parts.length - 1][0] == null ? L.slice(PIE_MAX) : [], line = ([c, v], col) => catLineHTML('expenses', c, v, v / tot * 100, col, keys);
+  return `<div class="piebox"><div class="piew">${pieSVG(parts, tot, keys)}<div class="piec"><b class="num">${eur0(tot)}</b><small>${esc(cap)}</small></div></div>
+    <div class="piel">${parts.filter(p => p[0] != null).map(p => line(p, p[2])).join('')}${rest.length ? `<button class="catline" data-a="pie-all" aria-expanded="${!!UI.pieAll}"><i style="--c:${PIE_REST}"></i><span>Le reste · ${rest.length} catégories</span><b class="num">${eur0(rest.reduce((s, x) => s + x[1], 0))}</b><small class="num">${pctTxt(rest.reduce((s, x) => s + x[1], 0) / tot * 100)}</small><em class="${UI.pieAll ? 'up' : ''}">${svg('down', 16)}</em></button>${UI.pieAll ? `<div class="piemore">${rest.map(x => line(x, catInfo(x[0]).col)).join('')}</div>` : ''}` : ''}</div></div>`;
+}
+// Accueil : le mois affiché
+const pieHomeHTML = k => `<section class="card small" id="pie-home" aria-label="Répartition des dépenses" style="display:flex;flex-direction:column;gap:12px"><div class="ch" style="margin:0"><h2>Où part l'argent</h2><button class="lnk" data-view="historique">Historique</button></div>${pieHTML([k], k === nowK() ? 'ce mois-ci' : mshort(k))}</section>`;
+// Historique : toute la période, ou un seul mois
+function pieHistHTML(R) {
+  const all = R.map(r => r.k), one = all.includes(UI.pieM) ? UI.pieM : '', keys = one ? [one] : all, n = all.length;
+  return `<section class="card" id="pie-hist" aria-label="Répartition des dépenses" style="display:flex;flex-direction:column;gap:12px"><div class="ch" style="margin:0"><h2>Où part l'argent</h2>
+    ${n > 1 ? `<select class="in" id="pie-m" aria-label="Mois affiché dans le camembert" style="width:auto;max-width:60%"><option value="">Les ${n} mois</option>${all.slice().reverse().map(k => `<option value="${k}"${k === one ? ' selected' : ''}>${mlab(k)}</option>`).join('')}</select>` : ''}</div>
+    ${pieHTML(keys, one ? mshort(one) : n > 1 ? 'sur ' + n + ' mois' : mshort(all[0]))}</section>`;
+}
+
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
 const ACOL = [['Indigo','#4338CA'],['Vert','#0F766E'],['Bleu','#0369A1'],['Violet','#6D28D9'],['Rose','#BE185D'],['Orange','#C2410C'],['Ardoise','#334155']];
@@ -7515,6 +7557,7 @@ document.addEventListener('click', ev => {
     case 'ic-edit': return incCatDialog(+b.dataset.i);
     case 'ic-add': return void incCatAdd($('newinc').value);
     case 'ic-sort': return void incSort();
+    case 'pie-all': UI.pieAll = !UI.pieAll; return render();
     case 'cat-sheet': return catSheet(t, b.dataset.v, b.dataset.ks.split(' '));
     case 'cat-edit': return categoryDialog(+b.dataset.i);
     case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);
@@ -7655,6 +7698,7 @@ document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.id === 'file') return importFile(el.files[0]);
   if (el.id === 'imgfile') return readImage(el.files[0]);
+  if (el.id === 'pie-m') { UI.pieM = el.value; return render(); }
   if (el.id === 'bkfile') return bankImport(el.files[0]);
   if (el.id === 'pn-site' && P) return paintPanel();
   if (el.dataset.pf === 'cmWho' && P) { P.d.cmWho = el.value; return paintPanel(); }

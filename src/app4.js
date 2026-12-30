@@ -13,6 +13,7 @@ document.addEventListener('click', ev => {
     case 'ic-edit': return incCatDialog(+b.dataset.i);
     case 'ic-add': return void incCatAdd($('newinc').value);
     case 'ic-sort': return void incSort();
+    case 'pie-all': UI.pieAll = !UI.pieAll; return render();
     case 'cat-sheet': return catSheet(t, b.dataset.v, b.dataset.ks.split(' '));
     case 'cat-edit': return categoryDialog(+b.dataset.i);
     case 'trip-new': case 'trip-open': case 'trip-list': case 'trip-edit': case 'trip-ext': case 'trip-link': case 'trip-copy': case 'trip-mine': case 'trip-unlink': case 'trip-extdel': case 'trip-paid': return void tripAction(a, b);
@@ -153,6 +154,7 @@ document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.id === 'file') return importFile(el.files[0]);
   if (el.id === 'imgfile') return readImage(el.files[0]);
+  if (el.id === 'pie-m') { UI.pieM = el.value; return render(); }
   if (el.id === 'bkfile') return bankImport(el.files[0]);
   if (el.id === 'pn-site' && P) return paintPanel();
   if (el.dataset.pf === 'cmWho' && P) { P.d.cmWho = el.value; return paintPanel(); }

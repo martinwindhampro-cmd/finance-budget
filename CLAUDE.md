@@ -1,7 +1,10 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`30 déc. · v54`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`30 déc. · v55`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v55 — camembert des dépenses** (`app27.js` nouveau ; `app2.js` accueil `.hometop`, `app3.js` Historique ; règles **inchangées** ; test `t67`) :
+> • SVG maison (`pieSVG`, sans bibliothèque), montants de `catTotals` ; 6 catégories + « Le reste » (dépliable, `UI.pieAll`). Toucher une part ou une ligne = `catSheet`. Accueil : mois affiché, juste après le reste à vivre sur téléphone (« Prochains prélèvements » vient ensuite). Historique : toute la période ou un mois (`#pie-m`, `UI.pieM`). Remplace les barres « Où part l'argent ».
+> • Aucun montant dans le SVG (le masquage des montants ne passe pas dans les `svg`).
 > **v54 — catégories de recettes** (`app26.js` nouveau, juste avant `app5.js` ; `app1.js` `mergeMeta`/`tplFields`, fiche et réglages dans `app3.js`, `app4.js`, `app12.js` `bkAdd` ; règles Firestore **inchangées**, `MIN_COMPAT` inchangé ; test `t66`) :
 > • **Recette** : champ `icat` (absent = « À classer »), jamais `cat` (réservé aux dépenses). Liste du compte `S.incCats` (absente = `DIC`). Toujours lire avec `incOf(x)` : virement entre mes comptes = aucune catégorie ; remboursement d'avance et intérêts reconnus sans réécrire les données.
 > • **Proposition** : `incAuto(nom)` = dernier choix pour ce nom, puis `INC_WORDS`. Utilisée à la saisie (jamais après un choix à la main), dans les recettes fixes et à l'ajout depuis le relevé. **Les anciennes recettes ne changent que par le bouton** « Classer N recettes » (`incSort`, annulable).
