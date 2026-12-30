@@ -63,12 +63,11 @@ function goalInfo(g) {
 }
 function goalsHTML() {
   const G = goals();
-  return `<section class="card" aria-label="Mes objectifs" style="display:flex;flex-direction:column;gap:14px">
-    <div class="ch" style="margin:0"><h2>Mes objectifs</h2><button class="btn sm" data-a="goal-new">${svg('plus', 16)} Objectif</button></div>
+  return `<section class="card sl" aria-label="Mes objectifs">
+    <div class="slh"><h2>Mes objectifs</h2><button class="lnk" data-a="goal-new">Ajouter</button></div>
     ${G.length ? `<div class="goals">${G.map(g => { const i = goalInfo(g);
       return `<div class="goal${i.done ? ' done' : ''}"><button class="goalb" data-a="goal-edit" data-id="${g.id}">
-        <span class="gemo">${esc(g.emo || '🎯')}</span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
-        <div class="bar"><i style="width:${i.p}%;--c:${i.done ? 'var(--ok)' : '#14B8A6'}"></i></div>
+        <span class="gring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle class="on" cx="28" cy="28" r="24" pathLength="100" stroke-dasharray="${Math.max(.01, i.p).toFixed(1)} 100"${i.p > 0 ? '' : ' stroke-opacity="0"'} transform="rotate(-90 28 28)"/></svg><i>${esc(g.emo || '🎯')}</i></span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
         <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Objectif atteint !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
         ${i.done ? '' : `<button class="btn sm" data-a="goal-add" data-id="${g.id}">+ Ajouter</button>`}</div></div>`; }).join('')}</div>`
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
