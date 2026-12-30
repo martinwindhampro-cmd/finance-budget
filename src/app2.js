@@ -20,7 +20,7 @@ const IP = {
   warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-  check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', dn: '<path d="M12 5v14M5 12l7 7 7-7"/>',
   out: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
   down: '<path d="M6 9l6 6 6-6"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>',
@@ -182,7 +182,7 @@ const MONTH_VIEWS = ['accueil','mouvements','budgets'];
 const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
-  UI.view = v;
+  UI.view = v; UI.pea = UI.etf = null;
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
   try { localStorage.setItem('bt', v); } catch (e) {}

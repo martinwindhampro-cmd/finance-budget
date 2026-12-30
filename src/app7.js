@@ -518,7 +518,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '30 déc. · v55';
+const APP_VERSION = '30 déc. · v56';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */

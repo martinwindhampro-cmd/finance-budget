@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-kPfRDEOw6nOvO7NrKEsjPmMv6DYbqtJHwS+KAFI1Vbg=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-KssuJ5w327bquR74pWRtnAU0ypuPmvcWeXs6giO8b4I=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -462,6 +462,25 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ptag.ok{background:var(--ok-s);color:var(--ok)}.ptag.warn{background:var(--warn-s);color:var(--warn)}.ptag.bad{background:var(--bad-s);color:var(--bad)}
 .pcap{padding-left:54px;font-size:calc(12*var(--u));color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .pnote{padding-left:54px;font-size:calc(12*var(--u));color:var(--mute);font-style:italic}
+.hero.bk{gap:16px;flex:none}.scard .pcard .rn{white-space:normal;overflow-wrap:anywhere}.hero.bk .t{display:flex}.hero.bk .v,.hero.bk .s{display:block}.savhero.bk{display:flex;flex-direction:column;align-items:stretch}
+.bkh{display:flex;align-items:center;gap:8px;margin:-8px -10px}.bkh h2{flex:1;min-width:0;margin:0;font-size:calc(17*var(--u));overflow-wrap:anywhere;color:#fff}.bkh .ib{background:none;border:0;color:#fff;width:44px;height:44px;flex:none}
+.hdelta{display:block;margin-top:4px;font-size:calc(14*var(--u));color:var(--sav-t)}.hdelta b{color:var(--sav-acc)}
+.curve{display:block;width:100%;height:110px}.curve .cf{fill:var(--sav-2)}.curve .cl{fill:none;stroke:var(--sav-acc);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.cper{display:flex;gap:4px;max-width:420px}.cper button{flex:1;min-height:44px;border:0;border-radius:12px;background:none;color:var(--sav-t);font:inherit;font-weight:800;font-size:calc(13*var(--u));cursor:pointer}.cper .on{background:var(--sav-acc);color:#0F3D3A}
+.cempty{margin:0;font-size:calc(13*var(--u));color:var(--sav-t)}
+.qacts{display:flex;gap:8px;max-width:460px}.qact{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#fff;font:inherit;font-weight:700;font-size:calc(12*var(--u));line-height:1.25;cursor:pointer;padding:0}.qact i{width:48px;height:48px;border-radius:50%;background:var(--sav-2);display:flex;align-items:center;justify-content:center}.qact:hover i{filter:brightness(1.15)}
+.bkk{display:flex;gap:10px;max-width:460px}.bkk>div{flex:1;min-width:0;background:var(--sav-2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.bkk span,.bkk small{font-size:calc(12*var(--u));font-weight:600;color:#C9F2EA}.bkk b{font-size:calc(17*var(--u))}
+.pv{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;padding-left:6px}.pv b{font-size:calc(15*var(--u))}
+.gain{font-size:calc(12*var(--u));font-weight:700;color:var(--mute)}.gain.pos{color:var(--ok)}.gain.neg{color:var(--bad)}.gain.go{color:var(--acc-t,var(--acc))}
+.scard>.pcard+.pcard{border-top:1px solid var(--line);border-radius:0}
+.ecode{flex:none;min-width:44px;height:44px;padding:0 4px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:calc(12*var(--u));font-weight:800;color:var(--ink);background:color-mix(in srgb,var(--c) 20%,var(--card))}
+.zleg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:calc(13*var(--u))}.zleg span{display:flex;align-items:center;gap:6px}.zleg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}.pempty p{margin:0;color:var(--ink2);font-size:calc(14*var(--u));max-width:420px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(14*var(--u))}.kv:last-child{border-bottom:0}.kv>span:first-child{color:var(--ink2)}.kv .gain{font-size:calc(14*var(--u))}
+.btn2{display:flex;gap:10px}.btn2>*{flex:1;min-height:48px;justify-content:center;text-align:center}
+.etfl{display:flex;flex-direction:column;gap:2px;max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:4px;flex:none}.etfl button{display:flex;align-items:center;gap:10px;min-height:44px;flex:none;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:calc(14*var(--u));text-align:left;padding:6px 8px;cursor:pointer}.etfl button:hover{background:var(--hov)}.etfl .on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}.etfl b{width:56px;flex:none;font-size:calc(12*var(--u))}.etfl span{flex:1;min-width:0}.etfl em{font-style:normal;font-weight:700;white-space:nowrap}
+.etfc{display:flex;align-items:center;gap:10px;min-height:44px;font-size:calc(14*var(--u))}.etfc input{width:20px;height:20px;flex:none}
+.savadd{align-self:flex-start;min-height:44px}.savlnk{align-self:flex-start;min-height:44px}.savmore summary{cursor:pointer;font-weight:700;min-height:28px}.savmore .tiles{margin:14px 0}.savmore .stack{margin-bottom:10px}
 .savstrip{margin-bottom:4px}
 .savgrid.sp{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 @media (max-width:900px){.savgrid.sp{grid-template-columns:minmax(0,1fr)}.savstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.savstrip .kp{padding:12px 14px}.savstrip .kp b{font-size:calc(20*var(--u))}}
@@ -1098,14 +1117,48 @@ let raw = {};                       // par clé : texte exact lu sur le serveur 
 let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
-let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null;
-function loadU(d) { if (userSaveTimer) return; const off0 = U.off || []; U = { savAcc: (d && d.savAcc) || [], savings: (d && d.savings) || null, savIncl: (d && d.savIncl) || {}, contacts: (d && d.contacts) || [], recvAcc: (d && d.recvAcc) || null, recvHide: (d && d.recvHide) || [], xfHide: (d && d.xfHide) || [], xfAcc: (d && d.xfAcc) || {}, goals: (d && d.goals) || [], off: Array.isArray(d && d.off) ? d.off : [] };
+let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null, Ubase = null, uFly = false;   // Ubase : dernière version du serveur intégrée
+const uShape = d => { d = d || {}; return { savAcc: d.savAcc || [], savings: d.savings || null, savIncl: d.savIncl || {}, contacts: d.contacts || [], recvAcc: d.recvAcc || null, recvHide: d.recvHide || [], xfHide: d.xfHide || [], xfAcc: d.xfAcc || {}, goals: d.goals || [], off: Array.isArray(d.off) ? d.off : [], savDays: Array.isArray(d.savDays) ? d.savDays : [] }; };
+const uSnap = d => { const o = sortKeys(JSON.parse(JSON.stringify(uShape(d)))); o.xfHide = o.xfHide.slice(-300); return o; };
+function loadU(d) { if (userSaveTimer || uFly) return; const off0 = U.off || []; U = uShape(d); Ubase = uSnap(U);
   if (loaded && JSON.stringify(off0) !== JSON.stringify(U.off)) setTimeout(render, 0);                  // fonctions changées sur un autre appareil
   publishDir(); }
-function saveUser() {
-  if (!currentUser) return; clearTimeout(userSaveTimer);
-  userSaveTimer = setTimeout(() => { userSaveTimer = null; userDoc().set({ savAcc: U.savAcc, savings: U.savings, savIncl: U.savIncl, contacts: U.contacts || [], recvAcc: U.recvAcc || null, recvHide: U.recvHide || [], xfHide: (U.xfHide || []).slice(-300), xfAcc: U.xfAcc || {}, goals: U.goals || [], off: U.off || [] }, { merge: true }).catch(e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')')); }, 600);
+function saveUser() { if (!currentUser) return; clearTimeout(userSaveTimer); userSaveTimer = setTimeout(sendUser, 600); }
+// Fusion du profil : deux appareils (ou un appareil resté hors ligne) ne s'effacent pas leurs placements, objectifs…
+const mergeMap = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b || {}, l || {}, r || {}, []); return o; };
+const both = (b = [], l = [], r = [], fn) => mergeList(b, l, r).map(x => { const f = L => L.find(y => y.id === x.id), B = f(b), L_ = f(l), R = f(r); return B && L_ && R && js(L_) !== js(B) && js(R) !== js(B) && js(L_) !== js(R) ? fn(B, L_, R) : x; });
+const mergeLine = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b, l, r, ['qty']); o.qty = Math.max(0, Math.round((num(r.qty) + num(l.qty) - num(b.qty)) * 1e4) / 1e4); return o; };
+function mergeAcc(b, l, r) {
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days']); o.hist = mergeMap(b.hist, l.hist, r.hist);
+  if (l.px || r.px) o.px = mergeMap(b.px, l.px, r.px); if (l.days || r.days) o.days = mergeList(b.days, l.days, r.days).sort((x, y) => x.id < y.id ? -1 : 1);
+  if (l.pf && r.pf) { const c0 = b.pf ? num(b.pf.cash) : histBal(b); o.pf = { cash: Math.round((num(r.pf.cash) + num(l.pf.cash) - c0) * 100) / 100, lines: both(b.pf?.lines, l.pf.lines, r.pf.lines, mergeLine) }; } else if (l.pf) o.pf = l.pf;
+  if (o.pf) o.hist[nowK()] = pfVal(o);
+  return o;
 }
+function mergeUser(b, l, r) {
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'xfAcc', 'contacts']);
+  o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = mergeList(b.goals, l.goals, r.goals); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
+  o.savDays = mergeList(b.savDays, l.savDays, r.savDays).sort((x, y) => x.id < y.id ? -1 : 1); o.savIncl = mergeMap(b.savIncl, l.savIncl, r.savIncl); o.xfAcc = mergeMap(b.xfAcc, l.xfAcc, r.xfAcc);
+  return sortKeys(o);
+}
+const uDiff = (o, b) => Object.fromEntries(Object.entries(o).filter(([k, v]) => js(v) !== js(b[k])));      // seulement ce qui a changé
+const uErr = e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')');
+// Envoi sans relire (hors ligne ou page qui se ferme) : Firestore le garde sur l'appareil jusqu'au retour du réseau
+function putUser(mine) { const p = uDiff(mine, Ubase || uSnap({})); Ubase = mine; return Object.keys(p).length ? userDoc().set(p, { merge: true }).catch(uErr) : null; }
+async function sendUser() {
+  clearTimeout(userSaveTimer); userSaveTimer = null; if (!currentUser) return;
+  if (uFly) { userSaveTimer = setTimeout(sendUser, 300); return; }
+  const mine = uSnap(U), b = Ubase || uSnap({}), who = currentUser.uid; if (!Object.keys(uDiff(mine, b)).length) return;
+  if (navigator.onLine === false) { userSaveTimer = setTimeout(sendUser, 5000); return; }        // envoyé avec relecture au retour du réseau (ou par flushUser si la page se ferme avant)
+  uFly = true;
+  try {
+    const out = await db.runTransaction(async t => { const s = await t.get(userDoc()), r = uSnap(s.exists ? dataOf(s) : {}), m = mergeUser(b, mine, r), p = uDiff(m, r); if (Object.keys(p).length) t.set(userDoc(), p, { merge: true }); return m; });
+    if (!currentUser || currentUser.uid !== who) return;
+    const cur = uSnap(U), same = js(cur) === js(out); Ubase = out; if (!same) { U = uShape(JSON.parse(js(mergeUser(mine, cur, out)))); if (loaded) render(); }   // ce que l'autre appareil avait ajouté
+  } catch (e) { if (currentUser && currentUser.uid === who) { if (['unavailable', 'aborted', 'deadline-exceeded', 'failed-precondition'].includes(e.code)) putUser(mine); else uErr(e); } }
+  finally { uFly = false; }
+}
+function flushUser() { if (userSaveTimer) { clearTimeout(userSaveTimer); userSaveTimer = null; if (currentUser) putUser(uSnap(U)); } else if (uFly && currentUser) { const b = Ubase; putUser(uSnap(U)); Ubase = b; } }
 const isSavAcc = (id = active) => ACC[id]?.kind === 'epargne';
 // La session affichée est-elle toujours celle de l'utilisateur connecté ? (autre onglet connecté avec un autre compte)
 const sameUser = () => !!currentUser && !!auth.currentUser && auth.currentUser.uid === currentUser.uid;
@@ -1355,8 +1408,8 @@ function outResume(id) {
   outSave(id, pending()); save();
 }
 function flush() { if (!saveTimer) return flying ? flying.p : Promise.resolve(); return pushCloud(); }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (sy.err) { sy.tries = 0; syncRetry(); } });
-addEventListener('pagehide', () => flush());
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flush(); flushUser(); } else if (sy.err) { sy.tries = 0; syncRetry(); } });
+addEventListener('pagehide', () => { flush(); flushUser(); });
 
 /* ---------- Réception ---------- */
 // Intègre une version distante d'une clé ; renvoie true si l'affichage doit changer
@@ -1388,7 +1441,7 @@ function stopAll() {
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
   ACC = {}; accIds = []; active = null; USER = null; INV = { in: [], out: [] }; ACT = {}; XF = { in: [], out: [] }; LINKS = []; PDEBTS = [];
-  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} };
+  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} }; Ubase = null; pxAutoAt = 0;
 }
 function showScreen(w) {
   $('auth-screen').hidden = w !== 'auth';
@@ -1412,7 +1465,7 @@ function openAccount(id) {
     S = normalize(o);
     Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); raw[k] = months[k]; });   // versions normalisées : pas de réécriture inutile
     if (meta) { base.meta = sent.meta = metaOf(S); raw.meta = meta; }
-    loaded = true; outResume(id);
+    loaded = true; outResume(id); setTimeout(pxAuto, 3000);
     // Ancienne épargne stockée dans le compte → déplacée vers l'utilisateur (une seule fois)
     if ((S.savAcc || []).length || S.savings) {
       const have = new Set(U.savAcc.map(a => a.id)); (S.savAcc || []).forEach(a => { if (!have.has(a.id)) U.savAcc.push(a); });
@@ -1829,7 +1882,7 @@ async function wipeDevice() {
 const within = (p, ms, other) => Promise.race([p, new Promise(r => setTimeout(() => r(other), ms))]);
 async function logout() {
   toast('Déconnexion…');
-  await within(flush(), 1500);
+  flushUser(); await within(flush(), 1500);
   // tout est-il bien arrivé sur le serveur ? Sinon (hors ligne) on garde la copie locale pour ne rien perdre
   const synced = !outList().length && db.waitForPendingWrites ? await within(db.waitForPendingWrites().then(() => true, () => false), 4000, false) : false;
   await within(pushForget(), 2500);          // cet appareil ne reçoit plus mes notifications
@@ -1859,7 +1912,7 @@ const IP = {
   warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-  check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', dn: '<path d="M12 5v14M5 12l7 7 7-7"/>',
   out: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
   down: '<path d="M6 9l6 6 6-6"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>',
@@ -2021,7 +2074,7 @@ const MONTH_VIEWS = ['accueil','mouvements','budgets'];
 const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
-  UI.view = v;
+  UI.view = v; UI.pea = UI.etf = null;
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
   try { localStorage.setItem('bt', v); } catch (e) {}
@@ -2293,7 +2346,7 @@ function vBudgets() {
 const AT = { 'Livret A': ['#14B8A6','bank'], 'LDDS': ['#10B981','sprout'], 'LEP': ['#84CC16','coin'], 'PEL': ['#6366F1','home'], 'PEA': ['#8B5CF6','trend'],
   'Assurance-vie': ['#0EA5E9','shield'], 'CTO': ['#A855F7','trend'], 'Crypto': ['#F59E0B','coin'], 'Autre': ['#94A3B8','tag'] };
 const accs = () => U.savAcc = U.savAcc || [];
-const aBal = (a, k = nowK()) => { const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
+const aBal = (a, k = nowK()) => { if (a.pf && k >= nowK()) return pfVal(a); const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
 const aLast = a => { const ks = Object.keys(a.hist || {}).sort(); return ks.length ? ks[ks.length - 1] : null; };
 const svD = () => ({ capital: 0, monthly: 200, mode: 'fix', salary: 0, salGrowth: 2, pct: 10, raise: 0, bonus: 0, rate: 4, infl: 2, years: 20, goal: 50000 });
 const sv = () => U.savings = Object.assign(svD(), U.savings || {});
@@ -2321,11 +2374,11 @@ const gmTxt = gm => { const y = Math.floor(gm / 12), mo = gm % 12; return [y ? y
 const savBankIds = () => accIds.filter(id => ACC[id] && isSavAcc(id));
 const savIncluded = id => U.savIncl[id] !== false;
 function vEpargne() {
+  if (hasEtf()) pxAuto();
+  const pea = curPea(), etf = curEtf(); if (pea) { $('v-epargne').innerHTML = etf ? vEtf(pea, etf) : vPea(pea); return; }
   const V = $('v-epargne'), A = accs(), p = sv(), m = month(nowK());
   const SB = savBankIds(), simple = sum(A, a => aBal(a)), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current));
-  const tot = simple + bankInc, it = sum(A, a => aBal(a) * num(a.rate) / 100);
-  const G = goals(), gs = sum(G, g => num(g.saved)), gt = sum(G, g => num(g.target));
-  const keys = [...new Set(A.flatMap(a => Object.keys(a.hist || {})))].sort();
+  const tot = simple + bankInc;
   // Répartition de l'épargne totale
   const BC = ['#38BDF8', '#FBBF24', '#F472B6', '#A3E635'];
   const parts = SB.filter(savIncluded).map((id, i) => [ACC[id].name, num(ACC[id].summary?.current), BC[i % BC.length]])
@@ -2336,44 +2389,28 @@ function vEpargne() {
   const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
     return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
       <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
+  const crv = curveHTML(savPoints(tot), UI.savP || '6M', 'sav-per'), INV = A.filter(isInvest), LIV = A.filter(a => !isInvest(a)), multi = new Set(A.map(savBank)).size > 1;
   V.innerHTML = `
-  <section class="hero sav savhero" aria-label="Épargne totale">
-    <div class="deco"><i style="right:-50px;top:-70px;width:220px;height:220px;background:var(--sav-2);opacity:.6"></i></div>
-    <div class="sh-l">
-      <span class="t">Épargne totale ${tip('épargne totale', 'Épargne totale', 'Tes comptes d\'épargne simples + les comptes Épargne que tu as choisi de compter.' + eq(parts.map(x => [esc(x[0]), eur(x[1])]), ['= Total', eur(tot)]), 'dn rt')}</span>
-      <span class="v num">${eur(tot)}</span>
-      <div class="sh-meta">
-        <span>Prévue ce mois <b class="num">${eur(num(m.savingGoal))}</b> <button class="lnk" data-a="saving" style="color:inherit">modifier</button></span>
-        ${it > 0 ? `<span>Intérêts estimés <b class="num">≈ ${eur0(it)} / an</b></span>` : ''}
-        ${G.length ? `<span>Objectifs <b class="num">${eur0(gs)}</b> sur ${eur0(gt)}</span>` : ''}
-      </div>
-    </div>
-    <div class="sh-r">
-      ${tot > 0 ? `<span class="t" style="font-size:calc(13*var(--u))">Répartition</span>
-      <div class="stack" style="height:12px;background:rgba(255,255,255,.15)">${top.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div>
-      <div class="sleg">${top.map(x => `<span><i style="--c:${x[2]}"></i><em>${esc(x[0])}</em><b class="num">${eur0(x[1])}</b><small>${Math.round(x[1] / tot * 100)} %</small></span>`).join('')}</div>`
-      : '<p style="color:var(--sav-t);font-size:calc(14*var(--u));margin:0">Ajoute un compte d\'épargne ci-dessous pour suivre ton épargne.</p>'}
-    </div>
+  <section class="hero sav bk savhero" aria-label="Épargne totale">
+    <div><span class="t">Total de mon épargne ${tip('épargne totale', 'Épargne totale', 'Tes placements + les comptes bancaires d’épargne que tu as choisi de compter.' + eq(parts.map(x => [esc(x[0]), eur(x[1])]), ['= Total', eur(tot)]), 'dn rt')}</span>
+      <span class="v num">${eur(tot)}</span>${deltaHTML(crv)}</div>
+    ${tot > 0 ? crv.html : '<p class="cempty">Ajoute un placement ci-dessous pour suivre ton épargne.</p>'}
+    <div class="qacts">${actBtn('up', 'Verser', 'sav-in')}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('check', 'Mettre à jour', 'sav-bal')}${actBtn('trend', 'Simuler', 'sim-go')}</div>
+    <div class="sh-meta"><span>Prévue ce mois <b class="num">${eur(num(m.savingGoal))}</b> <button class="lnk" data-a="saving" style="color:inherit">modifier</button></span></div>
   </section>
 
-  ${savStripHTML(A, bankInc)}
-  <div class="savgrid sp">
-    <section class="card scard" aria-label="Mes placements d'épargne">
-      <div class="ch"><h2>Mes placements ${tip('mes placements', 'Mes placements', 'Un solde que tu mets à jour toi-même de temps en temps (Livret A, PEL, PEA, assurance-vie…), avec sa banque et ses conditions. Personnels, visibles par toi seul.', 'rt')}</h2><button class="btn sm" data-a="sav-new">${svg('plus', 16)} Ajouter</button></div>
-      ${savPlacementsHTML(A)}
-      ${A.length ? `<div class="sfoot"><button class="lnk" data-a="sav-bal">Mettre à jour mes soldes</button><b class="num">${eur(simple)}</b></div>` : ''}
-    </section>
-    <section class="card scard" aria-label="Comptes Épargne">
-      <div class="ch"><h2>Comptes bancaires d’épargne ${tip('comptes épargne', 'Comptes bancaires d’épargne', 'Les comptes du sélecteur dont le type est « Épargne », partagés ou non. Leur solde suit les versements et retraits saisis dedans. « Compté / Ignoré » : choisis ceux qui entrent dans ton épargne totale (utile pour un compte joint).', 'rt')}</h2><button class="btn sm" data-a="acc-new-sav">${svg('plus', 16)} Ajouter</button></div>
-      ${sbRows || '<p class="empty">Un vrai compte d’épargne (livret, compte joint épargne…) dont tu saisis les versements : il apparaît ici avec sa banque et compte dans ton épargne totale.</p>'}
-      ${SB.length ? `<div class="sfoot"><span>Total compté</span><b class="num">${eur(bankInc)}</b></div>` : ''}
-    </section>
-  </div>
+  ${A.length ? `${savSectionHTML('Investissements', INV, multi)}${savSectionHTML('Livrets et épargne', LIV, multi)}
+  <button class="btn savadd" data-a="sav-new">${svg('plus', 16)} Ajouter un placement</button>` : `<section class="card scard" aria-label="Mes placements">${savPlacementsHTML()}</section>`}
+  ${SB.length ? `<section class="card scard" aria-label="Comptes bancaires d’épargne">
+      <div class="ch"><h2>Comptes bancaires d’épargne ${tip('comptes épargne', 'Comptes bancaires d’épargne', 'Les comptes du sélecteur dont le type est « Épargne », partagés ou non. Leur solde suit les versements et retraits saisis dedans. « Compté / Ignoré » : choisis ceux qui entrent dans ton épargne totale (utile pour un compte joint).', 'rt')}</h2><b class="num">${eur(bankInc)}</b></div>
+      ${sbRows}</section>` : ''}
+  <button class="lnk savlnk" data-a="acc-new-sav">+ Compte bancaire d’épargne (avec ses versements)</button>
+  ${A.length ? `<details class="card savmore"${UI.savMore ? ' open' : ''}><summary>Disponible, bloqué et intérêts</summary>${savStripHTML(A, bankInc)}${tot > 0 ? `<div class="stack">${top.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${top.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${Math.round(x[1] / tot * 100)} %</b></span>`).join('')}</div>` : ''}</details>` : ''}
 
   ${goalsHTML()}
 
   ${!UI.simOpen ? `<button class="card simbtn" data-a="sim-open"><span class="ico" style="--c:#14B8A6">${svg('trend')}</span><span class="rt"><span class="rn">Simulateur d'épargne</span><span class="rs">${p.mode === 'pct' ? num(p.pct) + ' % du salaire' : eur0(sim.d1) + ' / mois'} à ${String(num(p.rate)).replace('.', ',')} % pendant ${Math.round(num(p.years))} ans → <b class="num" style="color:var(--ink)">${eur0(sim.cap)}</b></span></span><span class="btn sm">Ouvrir</span></button>`
-    : `<section class="card" aria-label="Simulateur d'épargne" style="display:flex;flex-wrap:wrap;gap:28px">
+    : `<section class="card" id="sim-card" aria-label="Simulateur d'épargne" style="display:flex;flex-wrap:wrap;gap:28px">
     <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:16px">
       <div class="ch" style="margin:0"><h2>Simulateur</h2><button class="lnk" data-a="sim-open">Réduire</button></div>
       <div class="seg" role="group" aria-label="Mode de versement"><button class="${p.mode === 'fix' ? 'on' : ''}" data-a="svmode" data-v="fix">Montant fixe</button><button class="${p.mode === 'pct' ? 'on' : ''}" data-a="svmode" data-v="pct">% du salaire</button></div>
@@ -2391,12 +2428,9 @@ function vEpargne() {
       <p class="note" style="font-size:calc(12*var(--u))">Simulation indicative : intérêts composés chaque mois, « prudent / dynamique » = rendement −2 / +2 points. Ce n'est pas un conseil financier.</p>
     </div>
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px" id="sv-res"></div>
-  </section>`}
-
-  ${keys.length > 1 ? `<section class="card"><div class="ch"><h2>Évolution de mes comptes simples</h2></div><div class="cvh"><canvas id="c-acc"></canvas></div></section>` : ''}`;
+  </section>`}`;
+  V.querySelector('.savmore')?.addEventListener('toggle', e => { UI.savMore = e.target.open; });
   if (UI.simOpen) svResults();
-  if (keys.length > 1) chart('c-acc', { type: 'bar', data: { labels: keys.map(mshort), datasets: A.map(a => ({ label: a.name, data: keys.map(k => aBal(a, k)), backgroundColor: (AT[a.type] || AT.Autre)[0], borderRadius: 4 })) },
-    options: chartOpts({ scales: { x: { stacked: true, ticks: { color: cssv('--mute') }, grid: { display: false } }, y: { stacked: true, ticks: { color: cssv('--mute'), callback: v => Math.round(v).toLocaleString('fr-FR') + ' €' }, grid: { color: cssv('--line') }, border: { display: false } } } }) });
 }
 function svRange(f, l, min, max, step, u) {
   const v = sv()[f];
@@ -2820,11 +2854,11 @@ function budgetDialog(id, cat) {
 function accountDialog(id) { return savProductDialog(id); }
 function balancesDialog() {
   const A = accs();
-  formDialog({ title: 'Mes soldes · ' + mlab(nowK()), intro: 'Saisis le solde actuel de chaque compte. L\'historique mois par mois est conservé.',
-    fields: A.map(a => ({ id: a.id, label: esc(a.name), type: 'num', value: aBal(a) })),
-    onSave: v => userMut(() => { accs().forEach(a => { if (v[a.id] != null) { a.hist = a.hist || {}; a.hist[nowK()] = v[a.id]; } }); }, 'Soldes mis à jour') });
+  formDialog({ title: 'Mes soldes · ' + mlab(nowK()), intro: A.length ? 'Saisis le solde actuel de chaque compte. L\'historique mois par mois est conservé.' : 'Ajoute d’abord un placement.',
+    fields: A.map(a => ({ id: a.id, label: esc(a.name) + (a.pf ? ' (espèces)' : ''), type: 'num', value: a.pf ? pfOf(a).cash : aBal(a) })),
+    onSave: v => userMut(() => { accs().forEach(a => { if (v[a.id] != null) setBal(a, v[a.id]); }); }, 'Soldes mis à jour') });
 }
-function userMut(fn, msg) { fn(); saveUser(); render(); if (msg) toast(msg);
+function userMut(fn, msg) { fn(); savRecord(); saveUser(); render(); if (msg) toast(msg);
 }
 function alertsDialog() {
   const L = alerts(nowK()), d = $('dlg');
@@ -3442,7 +3476,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '30 déc. · v55';
+const APP_VERSION = '30 déc. · v56';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -6525,12 +6559,12 @@ const placeYear = a => aBal(a) * num(a.rate) / 100;           // intérêts d'un
 const savBank = a => String(a.bank || '').trim();
 
 // Étiquettes des conditions d'un placement (disponibilité, échéance, impôt, ouverture)
-function savTags(a) {
+function savTags(a, short) {
   const ac = savAccess(a), [lab, cls] = SAV_ACCESS[ac], T = [];
   const when = MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '';
   T.push([ac === 'libre' ? lab : ac === 'preavis' ? lab + (num(a.notice) ? ' · ' + Math.round(num(a.notice)) + ' j' : '') + when : lab + when, cls]);
-  if (SAV_TAX[a.tax]) T.push([SAV_TAX[a.tax], '']);
-  if (MONTH_OK(a.opened)) T.push(['Ouvert en ' + mlab(a.opened).toLowerCase(), '']);
+  if (!short && SAV_TAX[a.tax]) T.push([SAV_TAX[a.tax], '']);
+  if (!short && MONTH_OK(a.opened)) T.push(['Ouvert en ' + mlab(a.opened).toLowerCase(), '']);
   if (MONTH_OK(a.until) && ac === 'libre') T.push(['Échéance ' + mlab(a.until).toLowerCase(), 'warn']);
   return T.map(([t, c]) => `<span class="ptag ${c}">${esc(t)}</span>`).join('');
 }
@@ -6540,21 +6574,13 @@ function savCapHTML(a) {
   const b = aBal(a), p = Math.min(100, b / cap * 100), full = b >= cap;
   return `<span class="pcap"><span class="bar"><i style="width:${p}%;--c:${full ? 'var(--warn)' : (AT[a.type] || AT.Autre)[0]}"></i></span><span>${full ? 'Plafond atteint' : 'Il reste ' + eur0(cap - b) + ' avant le plafond'} <span class="num">(${eur0(cap)})</span></span></span>`;
 }
-function savCard(a) {
-  const [col, ic] = AT[a.type] || AT.Autre, lk = aLast(a), it = placeYear(a);
-  const sub = [a.type !== a.name ? a.type : '', num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' %' : '', it > 0 ? '≈ ' + eur0(it) + ' / an' : ''].filter(Boolean).join(' · ');
-  return `<button class="pcard" data-a="sav-acc" data-id="${esc(a.id)}"><span class="pt"><span class="ico" style="--c:${col}">${svg(ic)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc(sub || 'Taux non renseigné')}${lk ? ' · màj ' + esc(mshort(lk)) : ''}</span></span><b class="num">${eur(aBal(a))}</b></span>
-    <span class="ptags">${savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</button>`;
-}
 // Les placements regroupés par banque (la plus grosse d'abord)
 function savByBank(A) {
   const g = new Map(); A.forEach(a => { const b = savBank(a) || 'Sans banque'; if (!g.has(b)) g.set(b, []); g.get(b).push(a); });
   return [...g.entries()].map(([bank, L]) => ({ bank, L: L.sort((x, y) => aBal(y) - aBal(x)), tot: sum(L, aBal) })).sort((x, y) => (x.bank === 'Sans banque') - (y.bank === 'Sans banque') || y.tot - x.tot);
 }
-function savPlacementsHTML(A) {
-  if (!A.length) return `<p class="empty">Livret A, PEL, assurance-vie, PEA… Ajoute chaque placement avec sa banque et ses conditions : tu vois d’un coup d’œil ce qui est disponible, ce qui est bloqué et ce que ça te rapporte.</p><div style="text-align:center;padding-bottom:6px"><button class="btn p" data-a="sav-new">${svg('plus', 16)} Ajouter mon premier placement</button></div>`;
-  const G = savByBank(A);
-  return G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><small>${g.L.length} placement${g.L.length > 1 ? 's' : ''}</small><em class="num">${eur(g.tot)}</em></div>${g.L.map(savCard).join('')}`).join('');
+function savPlacementsHTML() {
+  return `<p class="empty">Livret A, PEL, assurance-vie, PEA… Ajoute chaque placement avec sa banque et ses conditions : tu vois d’un coup d’œil ce que tu as, et comment ça évolue.</p><div style="text-align:center;padding-bottom:6px"><button class="btn p" data-a="sav-new">${svg('plus', 16)} Ajouter mon premier placement</button></div>`;
 }
 // Bandeau : disponible / bloqué / intérêts / prochaine échéance
 function savStripHTML(A, bankInc) {
@@ -6578,7 +6604,7 @@ function savProductDialog(id) {
     <div class="fl"><span>Type de placement</span><div class="chips" role="group" aria-label="Type de placement">${Object.keys(AT).map(t => `<button type="button" class="chip${t === type ? ' on' : ''}" data-spt="${esc(t)}" aria-pressed="${t === type}">${esc(t)}</button>`).join('')}</div><small id="sp-hint">${esc(pre().hint || '')} <i>Repères indicatifs, vérifie auprès de ta banque.</i></small></div>
     <label class="fl">Nom<input class="in" id="f_name" maxlength="60" value="${esc(a ? a.name : '')}" placeholder="ex. Livret A Boursorama"></label>
     <label class="fl">Banque<input class="in" id="f_bank" list="sp-banks" maxlength="40" autocomplete="off" value="${esc(a ? a.bank || '' : '')}" placeholder="ex. Boursorama"><datalist id="sp-banks">${SAV_BANKS.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
-    <div class="row2"><label class="fl">Solde actuel<input class="in" id="f_bal" inputmode="decimal" value="${esc(fmtIn(a ? aBal(a) : ''))}" placeholder="0,00"></label>
+    <div class="row2"><label class="fl">${a && a.pf ? 'Espèces' : 'Solde actuel'}<input class="in" id="f_bal" inputmode="decimal" value="${esc(fmtIn(a ? (a.pf ? pfOf(a).cash : aBal(a)) : ''))}" placeholder="0,00"></label>
     <label class="fl">Taux annuel (%)<input class="in" id="f_rate" inputmode="decimal" value="${esc(fmtIn(a ? a.rate : ''))}" placeholder="ex. 1,7"></label></div>
     <details class="sp-cond"${a ? ' open' : ''}><summary>Conditions de ce placement</summary>
       <label class="fl">Disponibilité${sel('f_access', [['libre', 'Disponible à tout moment'], ['preavis', 'Sur préavis'], ['bloque', 'Bloqué (jusqu’à une date)']], savAccessOf(a, pre()))}</label>
@@ -6607,7 +6633,7 @@ function savProductDialog(id) {
     const acc = g('#f_access'), until = g('#f_until'), opened = g('#f_opened'), cap = g('#f_cap') === '' ? 0 : parseAmt(g('#f_cap')), notice_ = g('#f_notice') === '' ? 0 : Math.round(parseAmt(g('#f_notice')));
     userMut(() => {
       const x = a ? accs().find(y => y.id === id) : (accs().push({ id: uid(), hist: {} }), accs()[accs().length - 1]);
-      x.name = g('#f_name') || type; x.type = type; x.rate = rate; x.hist = x.hist || {}; x.hist[nowK()] = bal;
+      x.name = g('#f_name') || type; x.type = type; x.rate = rate; setBal(x, bal);
       const set = (k, val) => { if (val) x[k] = val; else delete x[k]; };
       set('bank', g('#f_bank')); set('access', acc !== 'libre' ? acc : ''); set('notice', acc === 'preavis' && notice_ > 0 ? notice_ : 0);
       set('until', MONTH_OK(until) ? until : ''); set('opened', MONTH_OK(opened) ? opened : ''); set('cap', cap > 0 ? cap : 0); set('tax', g('#f_tax')); set('note', g('#f_note'));
@@ -7358,6 +7384,276 @@ function pieHistHTML(R) {
     ${pieHTML(keys, one ? mshort(one) : n > 1 ? 'sur ' + n + ' mois' : mshort(all[0]))}</section>`;
 }
 
+/* ============================== ÉPARGNE FAÇON APPLICATION BANCAIRE + PEA ==============================
+   Un placement PEA ou CTO peut contenir des espèces et des ETF : a.pf = { cash, lines:[{ id, code, name, zone, qty, pru, man:{p,t} }] }.
+   Cours : feuille Google publique (GOOGLEFINANCE, codes et prix seulement), relue par chaque appareil ; copie dans localStorage.etfPx.
+   Le dernier cours connu est aussi gardé dans a.px (profil) : il reste affiché si la feuille ne répond plus. Le plus récent gagne, cours saisi à la main compris.
+   a.days et U.savDays = [{ id:'AAAA-MM-JJ', v }] : valeur du placement et total de l'épargne, jour après jour (courbes).      */
+const PX_SHEET = '1Hsm4OqlQrJi9k9YuGeGIJSiHxc9-3L2ovAbibsNdBz8', PX_TTL = 10 * 60e3, PX_CODE = /^[A-Z0-9]{2,8}$/, SAV_DAYS = 800;
+// Noms courts et zones des ETF courants du PEA. Un code ajouté dans la feuille apparaît dans la liste même s'il n'est pas ici.
+const ETFS = {
+  WPEA: ['iShares MSCI World PEA', 'Monde', 'IE0002XZSHO1'], DCAM: ['Amundi PEA Monde', 'Monde', 'FR001400U5Q4'], CW8: ['Amundi MSCI World', 'Monde', 'LU1681043599'], EWLD: ['Amundi MSCI World (distribuant)', 'Monde'], GPEA: ['Amundi PEA Global (ACWI)', 'Monde', 'FR0014017NX3'],
+  PE500: ['Amundi PEA S&P 500 Screened', 'États-Unis'], PSP5: ['Amundi PEA S&P 500', 'États-Unis', 'FR0011871128'], ESE: ['BNP Easy S&P 500', 'États-Unis', 'FR0011550185'], PUST: ['Amundi PEA Nasdaq-100', 'États-Unis', 'FR0011871110'], PANX: ['Amundi PEA US Tech', 'États-Unis'], RS2K: ['Amundi Russell 2000', 'États-Unis', 'LU1681038672'],
+  PCEU: ['Amundi PEA MSCI Europe', 'Europe'], ETZ: ['BNP Easy Stoxx Europe 600', 'Europe', 'FR0011550193'], C50: ['Amundi Euro Stoxx 50', 'Europe'], MSE: ['Amundi Euro Stoxx 50 II', 'Europe'], CAC: ['Amundi CAC 40', 'Europe'], E40: ['BNP Easy CAC 40 ESG', 'Europe'],
+  PAEEM: ['Amundi PEA Émergents', 'Émergents', 'FR0013412020'], PLEM: ['Amundi PEA Émergents EMEA', 'Émergents'], PAASI: ['Amundi PEA Asie émergente', 'Émergents'], PINR: ['Amundi PEA Inde', 'Émergents'], PTPXE: ['Amundi PEA Japon', 'Japon'] };
+const ZONES = { 'Monde': '#6366F1', 'États-Unis': '#0EA5E9', 'Europe': '#0F9F8C', 'Émergents': '#D97706', 'Japon': '#DB2777', 'Autre': '#64748B' };
+const r2 = v => Math.round(num(v) * 100) / 100, r4 = v => Math.round(num(v) * 1e4) / 1e4;
+const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 4 }), pxTxt = p => num(p).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 });
+const parts_ = q => qtyTxt(q) + ' part' + (num(q) >= 2 ? 's' : ''), pc1 = v => Math.abs(num(v)).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+const nowISO = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return todayISO() + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+const isoDay = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const dayTxt = s => { const d = isoDay(s); return (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
+const atTxt = t => (String(t).slice(0, 10) === todayISO() ? 'aujourd’hui' : 'le ' + dayTxt(t)) + (String(t)[10] === 'T' ? ' à ' + String(t).slice(11, 16).replace(':', ' h ') : '');
+
+/* ---------- Cours ---------- */
+let PX = (() => { try { const x = JSON.parse(localStorage.getItem('etfPx') || 'null'); return x && x.rows && typeof x.rows === 'object' ? x : null; } catch (e) { return null; } })(), pxBusy = null, pxErr = false;
+function pxCsv(s) {
+  const R = []; let row = [], c = '', q = false;
+  for (let i = 0; i < s.length; i++) { const h = s[i];
+    if (q) { if (h === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; }
+    else if (h === '"') q = true; else if (h === ',') { row.push(c); c = ''; } else if (h === '\n') { row.push(c); R.push(row); row = []; c = ''; } else if (h !== '\r') c += h; }
+  if (c || row.length) { row.push(c); R.push(row); } return R;
+}
+// Feuille : code, cours, heure (« m » + minutes depuis le 30/12/1899, heure de Paris), nom, clôture de la veille
+function pxParse(txt) {
+  const out = {};
+  pxCsv(String(txt || '')).forEach(([code, p, t, n, c]) => {
+    code = String(code || '').trim(); const v = parseAmt(p), m = /^m(\d{7,9})$/.exec(String(t || '').trim());
+    if (!PX_CODE.test(code) || !(v > 0) || !m) return;
+    out[code] = { p: v, t: new Date(Date.UTC(1899, 11, 30) + +m[1] * 60e3).toISOString().slice(0, 16), n: unmark(String(n || '')).slice(0, 80), c: Math.max(0, parseAmt(c)) };
+  });
+  return out;
+}
+function pxLoad(force) {
+  if (!force && PX && Date.now() - PX.at < PX_TTL) return Promise.resolve(false);
+  if (pxBusy) return pxBusy;
+  const base = 'https://docs.google.com/spreadsheets/d/' + PX_SHEET, urls = [base + '/gviz/tq?tqx=out:csv&headers=1&range=A1:E60', base + '/export?format=csv'];
+  const tryU = i => Promise.resolve().then(() => fetch(urls[i], { credentials: 'omit', cache: 'no-store' })).then(r => { if (!r.ok) throw 0; return r.text(); }).then(s => { const rows = pxParse(s); if (!Object.keys(rows).length) throw 0; return rows; }).catch(e => { if (i + 1 < urls.length) return tryU(i + 1); throw e; });
+  return pxBusy = tryU(0).then(rows => { PX = { at: Date.now(), rows: Object.assign({}, PX && PX.rows, rows) }; pxErr = false; try { localStorage.setItem('etfPx', JSON.stringify(PX)); } catch (e) {} return true; })
+    .catch(() => { pxErr = true; return false; }).finally(() => { pxBusy = null; });
+}
+const pxLive = code => (PX && PX.rows[code]) || null;
+// Cours d'une ligne : le plus récent entre la feuille, le dernier gardé dans le profil et celui saisi à la main ; à défaut, le prix d'achat
+function pxOf(a, l) {
+  const L = [pxLive(l.code), a.px && a.px[l.code], l.man && { ...l.man, man: 1 }].filter(x => x && num(x.p) > 0 && x.t).sort((x, y) => x.t < y.t ? 1 : x.t > y.t ? -1 : 0);
+  return L[0] || { p: num(l.pru), t: '', none: 1 };
+}
+
+/* ---------- Contenu d'un PEA ---------- */
+const isPf = a => !!a.pf || a.type === 'PEA' || a.type === 'CTO';
+const histBal = (a, k = nowK()) => { const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
+const pfOf = a => a.pf ? { cash: num(a.pf.cash), lines: a.pf.lines || [] } : { cash: histBal(a), lines: [] };   // pas encore rempli : le solde saisi = des espèces
+const pfEdit = a => { if (!a.pf) a.pf = { cash: histBal(a), lines: [] }; a.pf.lines = a.pf.lines || []; return a.pf; };
+const lineVal = (a, l) => r2(num(l.qty) * pxOf(a, l).p), lineGain = (a, l) => r2(lineVal(a, l) - num(l.qty) * num(l.pru)), linePct = (a, l) => { const c = num(l.qty) * num(l.pru); return c > 0 ? lineGain(a, l) / c * 100 : 0; };
+const pfVal = a => { const p = pfOf(a); return r2(p.cash + sum(p.lines, l => lineVal(a, l))); };
+function pfInfo(a) {
+  const p = pfOf(a), cost = sum(p.lines, l => num(l.qty) * num(l.pru)), gain = r2(sum(p.lines, l => lineGain(a, l)));
+  // variation de la dernière séance : seulement les lignes dont le cours vient de la feuille
+  let day = 0, ref = 0, times = [];
+  p.lines.forEach(l => { const x = pxOf(a, l), v = pxLive(l.code); if (x.t) times.push(x.t); if (v && v.c > 0 && x.t === v.t && !x.man) { day += num(l.qty) * (v.p - v.c); ref += num(l.qty) * v.c; } });
+  times.sort(); const last = times[times.length - 1] || '';
+  return { ...p, val: pfVal(a), cost: r2(cost), gain, gainPct: cost > 0 ? gain / cost * 100 : 0, day: r2(day), dayPct: ref > 0 ? day / ref * 100 : 0, hasDay: ref > 0, first: times[0] || '', last, isToday: last.slice(0, 10) === todayISO() };
+}
+const oldDays = t => t ? Math.round((isoDay(todayISO()) - isoDay(t)) / 864e5) : 0;
+const pxNote = i => !i.lines.length ? 'Tout est en espèces, rien n’est investi' : !i.last ? 'Cours pas encore reçus : valeur au prix d’achat' : 'Cours relevé ' + atTxt(i.first) + (oldDays(i.first) > 5 ? ' ⚠ pas à jour' : '');
+
+/* ---------- Valeur du jour (courbes) ---------- */
+const savTotal = () => { const SB = savBankIds().filter(savIncluded); return SB.some(id => !ACC[id].summary) ? null : r2(sum(accs(), a => aBal(a)) + sum(SB, id => num(ACC[id].summary.current))); };
+const setDay = (L, v) => { const d = todayISO(); L = (Array.isArray(L) ? L : []).filter(x => x.id !== d); L.push({ id: d, v }); return L.sort((x, y) => x.id < y.id ? -1 : 1).slice(-SAV_DAYS); };
+const lastV = L => { const x = Array.isArray(L) && L[L.length - 1]; return x && x.id === todayISO() ? num(x.v) : null; };
+function savRecord() {      // note les valeurs du jour dans U ; dit si quelque chose a changé
+  let ch = false;
+  accs().forEach(a => { if (!a.pf) return; const v = pfVal(a);
+    if (a.pf.lines.length || a.days) if (lastV(a.days) !== v) { a.days = setDay(a.days, v); ch = true; }
+    if (num((a.hist || {})[nowK()]) !== v || !(nowK() in (a.hist || {}))) { a.hist = a.hist || {}; a.hist[nowK()] = v; ch = true; }
+    a.pf.lines.forEach(l => { const x = pxLive(l.code), o = a.px && a.px[l.code]; if (x && (!o || o.t < x.t)) { a.px = Object.assign({}, a.px, { [l.code]: { p: x.p, t: x.t } }); ch = true; } }); });
+  const t = savTotal(); if (t != null && (t > 0 || (U.savDays || []).length) && lastV(U.savDays) !== t) { U.savDays = setDay(U.savDays, t); ch = true; }
+  return ch;
+}
+const hasEtf = () => accs().some(a => a.pf && (a.pf.lines || []).length);
+let pxAutoAt = 0;
+// Sans rien faire : cours relus à l'ouverture, au retour dans l'appli et toutes les 10 min ; valeur du jour gardée (au plus un envoi par demi-heure et par appareil)
+function pxAuto() {
+  if (!currentUser || !loaded || !Ubase || document.visibilityState === 'hidden') return Promise.resolve();
+  return (hasEtf() ? pxLoad() : Promise.resolve(false)).then(ch => {
+    if (!currentUser || !loaded) return;
+    if (ch && UI.view === 'epargne') render();
+    if (Date.now() - pxAutoAt > 30 * 60e3 && (accs().length || savBankIds().length)) { pxAutoAt = Date.now(); if (savRecord()) saveUser(); }
+  });
+}
+setInterval(pxAuto, 60e3); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(pxAuto, 1500); });
+
+/* ---------- Courbe : pts = [{ id:'AAAA-MM-JJ', v }] du plus ancien au plus récent ---------- */
+const PERS = [['1M', '1 M', 1], ['6M', '6 M', 6], ['1A', '1 an', 12], ['T', 'Tout', 0]];
+function curveHTML(pts, per, act) {
+  const now = new Date(), n = (PERS.find(x => x[0] === per) || PERS[1])[2], from = n ? new Date(now.getFullYear(), now.getMonth() - n, now.getDate()) : null;
+  const all = pts.map(p => ({ x: +isoDay(p.id), v: num(p.v), id: p.id })), inP = from ? all.filter(p => p.x >= +from) : all, before = from ? all.filter(p => p.x < +from).pop() : null;
+  const L = before && inP.length && inP[0].x > +from ? [{ ...before, x: +from }, ...inP] : inP;
+  const chips = `<div class="cper" role="group" aria-label="Période de la courbe">${PERS.map(([k, l]) => `<button class="${k === per ? 'on' : ''}" aria-pressed="${k === per}" data-a="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (L.length < 2 || L[0].x === L[L.length - 1].x) return { ok: false, html: `<p class="cempty">La courbe se remplit jour après jour, à chaque ouverture de l’appli.</p>` };
+  const x0 = L[0].x, dx = L[L.length - 1].x - x0, vs = L.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pt = p => ((p.x - x0) / dx * 350).toFixed(1) + ' ' + (hi > lo ? 100 - (p.v - lo) / (hi - lo) * 88 : 56).toFixed(1);
+  const line = 'M' + L.map(pt).join(' L'), d = r2(L[L.length - 1].v - L[0].v);
+  return { ok: true, d, base: L[0].v, since: before ? dayTxt(from.getFullYear() + '-' + String(from.getMonth() + 1).padStart(2, '0') + '-' + String(from.getDate()).padStart(2, '0')) : dayTxt(L[0].id),
+    html: `<svg class="curve" viewBox="0 0 350 110" preserveAspectRatio="none" role="img" aria-label="Courbe d’évolution"><path class="cf" d="${line} L350 110 L0 110 Z"/><path class="cl" d="${line}"/></svg>${chips}` };
+}
+// Total de l'épargne : un point par fin de mois (soldes saisis), puis un point par jour. Avec un compte bancaire d'épargne, seulement les jours notés (son passé n'est pas connu ici)
+function savPoints(tot) {
+  const D = (U.savDays || []).filter(x => x.id < todayISO()), d0 = D.length ? D[0].id : todayISO(), A = accs(), M = [];
+  if (!savBankIds().some(savIncluded)) [...new Set(A.flatMap(a => Object.keys(a.hist || {})))].sort().forEach(k => { const id = k + '-' + String(dim(k)).padStart(2, '0'); if (id < d0) M.push({ id, v: r2(sum(A, a => histBal(a, k))) }); });
+  return [...M, ...D, { id: todayISO(), v: tot }];
+}
+const deltaHTML = c => c.ok ? `<span class="hdelta"><b class="num">${c.d < 0 ? '▼' : c.d > 0 ? '▲' : ''} ${sgn(c.d)}</b> depuis le ${esc(c.since)}</span>` : '';
+const gainHTML = (g, p) => `<span class="gain ${g < 0 ? 'neg' : g > 0 ? 'pos' : ''} num">${g < 0 ? '▼ ' : g > 0 ? '▲ ' : ''}${sgn(g)} (${pc1(p)})</span>`;
+const actBtn = (i, t, a, x = '') => `<button class="qact" data-a="${a}" ${x}><i>${svg(i, 20)}</i><span>${t}</span></button>`;
+
+/* ---------- Accueil Épargne ---------- */
+const INV_TYPES = ['PEA', 'CTO', 'Assurance-vie', 'Crypto'];
+const isInvest = a => !!a.pf || INV_TYPES.includes(a.type);
+function savRow(a, multi) {
+  const [col, ic] = AT[a.type] || AT.Autre, pf = isPf(a), i = pf ? pfInfo(a) : null, bank = savBank(a), prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0;
+  const sub = pf ? (i.lines.length ? i.lines.length + ' ETF · ' + eur(i.cash) + ' d’espèces' : 'Espèces · aucun ETF') : [num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' %' : '', a.type !== a.name ? a.type : ''].filter(Boolean).join(' · ') || 'Taux non renseigné';
+  const right = pf ? (i.lines.length ? gainHTML(i.gain, i.gainPct) : '<span class="gain go">Ouvrir</span>') : ch ? `<span class="gain ${ch > 0 ? 'pos' : ''} num">${sgn(ch)} ce mois</span>` : '';
+  const tags = savAccess(a) !== 'libre' || MONTH_OK(a.until) ? `<span class="ptags">${savTags(a, 1)}</span>` : '', cap = num(a.cap) > 0 && aBal(a) >= num(a.cap) * .8 && !pf ? savCapHTML(a) : '';
+  return `<button class="pcard" data-a="${pf ? 'pea-open' : 'sav-acc'}" data-id="${esc(a.id)}"><span class="pt"><span class="ico" style="--c:${col}">${svg(ic)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${!multi && bank && !a.name.includes(bank) ? esc(bank) + ' · ' : ''}${esc(sub)}</span></span><span class="pv"><b class="num">${eur(aBal(a))}</b>${right}</span></span>
+    ${tags}${cap}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</button>`;
+}
+function savSectionHTML(title, L, multi) {
+  if (!L.length) return '';
+  const G = savByBank(L);
+  return `<section class="card scard" aria-label="${title}"><div class="ch"><h2>${title}</h2><b class="num">${eur(sum(L, a => aBal(a)))}</b></div>
+    ${G.map(g => `${multi ? `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><small>${g.L.length} placement${g.L.length > 1 ? 's' : ''}</small><em class="num">${eur(g.tot)}</em></div>` : ''}${g.L.map(a => savRow(a, multi)).join('')}`).join('')}</section>`;
+}
+// Verser / retirer : change le solde du placement (les espèces pour un PEA). Aucun mouvement n'est créé dans un compte.
+function savMoveDialog(sign, id) {
+  const A = accs(); if (!A.length) return accountDialog(null);
+  const lab = a => a.name + (savBank(a) && !a.name.includes(savBank(a)) ? ' · ' + savBank(a) : ''), names = []; A.forEach(a => { let n = lab(a), i = 2; while (names.includes(n)) n = lab(a) + ' (' + i++ + ')'; names.push(n); });
+  const one = id ? A.findIndex(a => a.id === id) : -1;
+  formDialog({ title: sign > 0 ? 'Verser' : 'Retirer', intro: 'Met à jour le solde du placement. Aucun mouvement n’est ajouté à ton compte courant.', ok: sign > 0 ? 'Verser' : 'Retirer',
+    fields: [{ id: 'a', label: 'Placement', type: 'select', options: one >= 0 ? [names[one]] : names, value: names[Math.max(0, one)] }, { id: 'v', label: 'Montant', type: 'num', ph: 'ex. 50' }],
+    onSave: v => {
+      const a = A[names.indexOf(v.a)], x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; }
+      const have = a.pf ? pfOf(a).cash : aBal(a); if (sign < 0 && x > have) { toast('Il n’y a que ' + eur(have) + (isPf(a) ? ' d’espèces' : '') + ' sur ce placement'); return false; }
+      userMut(() => { const y = accs().find(z => z.id === a.id); if (y) setBal(y, r2(have + sign * x)); }, (sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x));
+    } });
+}
+// Solde saisi : pour un PEA rempli, ce sont les espèces (la valeur des ETF se calcule toute seule)
+function setBal(a, v) { a.hist = a.hist || {}; if (a.pf) a.pf.cash = r2(v); a.hist[nowK()] = a.pf ? pfVal(a) : v; }
+
+/* ---------- Écran d'un PEA ---------- */
+function vPea(a) {
+  const i = pfInfo(a), pts = [...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], c = i.lines.length ? curveHTML(pts, UI.savP || '6M', 'sav-per') : { html: '' }, inv = r2(i.val - i.cash);
+  const z = {}; i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
+  const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, ZONES[k]]).concat(i.cash > 0 ? [['Espèces', i.cash, '#94A3B8']] : []);
+  const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${g < 0 ? '−' : g > 0 ? '+' : ''}${pc1(p)}</small></div>`;
+  return `<section class="hero sav bk" aria-label="${esc(a.name)}">
+    <div class="bkh"><button class="ib" data-a="pea-back" aria-label="Retour à l’épargne">${svg('left', 22)}</button><h2>${esc(a.name)}</h2><button class="ib" data-a="sav-acc" data-id="${esc(a.id)}" aria-label="Conditions du placement">${svg('gear', 20)}</button></div>
+    <div><span class="t">Valeur ${a.type === 'PEA' ? 'du PEA' : 'du compte'}</span><span class="v num">${eur(i.val)}</span><span class="s">${esc(pxNote(i))}</span></div>
+    ${i.lines.length ? `<div class="bkk">${kp('Gain depuis l’achat', i.gain, i.gainPct)}${i.hasDay ? kp(i.isToday ? 'Aujourd’hui' : 'Dernière séance', i.day, i.dayPct) : ''}</div>${c.html}` : ''}
+    <div class="qacts">${actBtn('plus', 'Ajouter un ETF', 'etf-new')}${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('coin', 'Espèces', 'pea-cash')}</div>
+  </section>
+  ${pxErr && i.lines.length ? '<p class="note">Les cours ne répondent pas pour le moment : dernier cours connu affiché. Nouvel essai automatique.</p>' : ''}
+  <section class="card scard" aria-label="Contenu"><div class="ch"><h2>${i.lines.length ? 'Mes ETF' : 'Contenu'}</h2>${inv > 0 ? `<b class="num">${eur(inv)}</b>` : ''}</div>
+    ${i.lines.slice().sort((x, y) => lineVal(a, y) - lineVal(a, x)).map(l => `<button class="pcard" data-a="etf-open" data-id="${esc(l.id)}"><span class="pt"><span class="ecode" style="--c:${ZONES[l.zone] || ZONES.Autre}">${esc(l.code || 'ETF')}</span><span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${parts_(l.qty)} · <span class="num">${pxTxt(pxOf(a, l).p)}</span></span></span><span class="pv"><b class="num">${eur(lineVal(a, l))}</b>${gainHTML(lineGain(a, l), linePct(a, l))}</span></span></button>`).join('')}
+    <button class="pcard" data-a="pea-cash"><span class="pt"><span class="ecode" style="--c:#64748B">€</span><span class="rt"><span class="rn">Espèces</span><span class="rs">Disponibles pour acheter</span></span><span class="pv"><b class="num">${eur(i.cash)}</b></span></span></button></section>
+  ${i.lines.length ? `<section class="card" aria-label="Répartition" style="display:flex;flex-direction:column;gap:12px"><div class="ch" style="margin:0"><h2>Répartition</h2></div><div class="stack">${Z.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${Z.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${pctTxt(x[1] / i.val * 100)}</b></span>`).join('')}</div></section>`
+    : `<section class="card pempty"><span class="ico" style="--c:#8B5CF6">${svg('trend')}</span><h2>Pas encore d’ETF</h2><p>Après ton premier achat chez ta banque, ajoute l’ETF ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="etf-new">Ajouter un ETF</button></section>`}`;
+}
+/* ---------- Fiche d'un ETF ---------- */
+function vEtf(a, l) {
+  const x = pxOf(a, l), g = lineGain(a, l), kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, live = pxLive(l.code), day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null;
+  return `<section class="hero sav bk" aria-label="${esc(l.name)}">
+    <div class="bkh"><button class="ib" data-a="etf-back" aria-label="Retour au placement">${svg('left', 22)}</button><h2>${esc(l.name)}</h2><span></span></div>
+    <div><span class="t">${esc(l.code || 'ETF')} · une part</span><span class="v num">${pxTxt(x.p)}</span><span class="s">${x.none ? 'Pas encore de cours : prix d’achat affiché' : (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : '')}</span>${day != null ? `<span class="hdelta"><b>${day < 0 ? '▼ −' : day > 0 ? '▲ +' : ''}${pc1(day)}</b> ${x.t.slice(0, 10) === todayISO() ? 'aujourd’hui' : 'à la dernière séance'}</span>` : ''}</div>
+  </section>
+  <section class="card">${kv('Nombre de parts', qtyTxt(l.qty))}${kv('Prix moyen d’achat', pxTxt(l.pru))}${kv('Coût total', eur(num(l.qty) * num(l.pru)))}${kv('Valeur', eur(lineVal(a, l)))}<div class="kv"><span>Gain</span>${gainHTML(g, linePct(a, l))}</div></section>
+  <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button><button class="btn" data-a="etf-sell">J’ai vendu</button></div>
+  <div class="btn2"><button class="lnk" data-a="etf-px">Saisir le cours à la main</button><button class="lnk" data-a="etf-edit">Corriger ou supprimer</button></div>`;
+}
+const curPea = () => accs().find(a => a.id === UI.pea), curEtf = () => (curPea()?.pf?.lines || []).find(l => l.id === UI.etf);
+function pfMut(fn, msg) { const id = UI.pea, e = UI.etf; userMut(() => { const a = accs().find(x => x.id === id); if (a) fn(pfEdit(a), (a.pf.lines || []).find(l => l.id === e), a); }, msg); }
+
+/* ---------- Ajouter un ETF ---------- */
+let etfSel = null;
+function etfList(q) {
+  const N = s => norm_(s), w = N(q || ''), codes = [...Object.keys(ETFS), ...Object.keys(PX ? PX.rows : {}).filter(c => !ETFS[c])];
+  return codes.map(c => ({ code: c, name: ETFS[c] ? ETFS[c][0] : (pxLive(c).n || c), zone: ETFS[c] ? ETFS[c][1] : 'Autre', isin: ETFS[c] && ETFS[c][2] || '', px: pxLive(c) })).filter(x => !w || N([x.code, x.name, x.isin, x.zone, x.px ? x.px.n : ''].join(' ')).includes(w));
+}
+const norm_ = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function etfDialog() {
+  const a = curPea(); if (!a) return; const d = $('dlg'); d.onclick = null; etfSel = null;
+  d.innerHTML = `<form class="dw" id="etf-dlg"><div class="dh"><h2>Ajouter un ETF</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+    <label class="fl">1. Choisis ton ETF<input class="in" id="etf-q" type="search" autocomplete="off" placeholder="Nom, code ou ISIN"></label><div id="etf-l" class="etfl"></div>
+    <label class="fl" id="etf-nl" hidden>Nom de l’ETF<input class="in" id="etf-n" maxlength="60" placeholder="ex. mon ETF"><small>Pas de cours automatique pour lui : tu le saisiras dans sa fiche.</small></label>
+    <div class="row2"><label class="fl">2. Nombre de parts<input class="in" id="etf-qt" inputmode="decimal" placeholder="ex. 6"></label><label class="fl">Prix moyen d’achat (€)<input class="in" id="etf-pr" inputmode="decimal" placeholder="ex. 7,25"></label></div>
+    <label class="etfc"><input type="checkbox" id="etf-c" checked> <span>Payé avec les espèces du ${a.type === 'PEA' ? 'PEA' : 'compte'} <small class="num">(${eur(pfOf(a).cash)})</small></span></label><p class="note" id="etf-s"></p>
+    <div class="dact"><button class="btn p">Ajouter</button></div></form>`;
+  const q = s => d.querySelector(s), val = s => parseAmt(q(s).value);
+  const list = () => { const L = etfList(q('#etf-q').value), other = `<button type="button" data-etf="" class="${etfSel === '' ? 'on' : ''}"><b>Autre</b><span>Il n’est pas dans la liste</span></button>`;
+    q('#etf-l').innerHTML = L.map(x => `<button type="button" data-etf="${esc(x.code)}" class="${etfSel === x.code ? 'on' : ''}" aria-pressed="${etfSel === x.code}"><b>${esc(x.code)}</b><span>${esc(x.name)}</span><em class="num">${x.px ? pxTxt(x.px.p) : ''}</em></button>`).join('') + other; };
+  const calc_ = () => { const c = r2(val('#etf-qt') * val('#etf-pr')), left = r2(pfOf(a).cash - c); q('#etf-s').innerHTML = c > 0 ? `Coût : <b class="num">${eur(c)}</b>${q('#etf-c').checked ? left >= 0 ? ` · il restera <b class="num">${eur(left)}</b> d’espèces` : ' · <b>plus que tes espèces</b> : verse d’abord, ou décoche si tu l’avais déjà' : ''}` : ''; };
+  list(); pxLoad().then(() => { if (d.open && q('#etf-l')) list(); });
+  q('[data-x]').onclick = () => d.close(); q('#etf-q').oninput = list; ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_;
+  q('#etf-l').onclick = e => { const b = e.target.closest('[data-etf]'); if (!b) return; etfSel = b.dataset.etf; q('#etf-nl').hidden = etfSel !== ''; list(); if (etfSel === '') q('#etf-n').focus(); };
+  q('form').onsubmit = e => {
+    e.preventDefault(); if (etfSel === null) return toast('Choisis un ETF dans la liste');
+    const qty = r4(val('#etf-qt')), pru = r4(val('#etf-pr')), x = etfSel ? etfList('').find(y => y.code === etfSel) : { code: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked;
+    if (!x.name) return toast('Donne un nom à cet ETF'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
+    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
+    pfMut(p => { const l = x.code && p.lines.find(y => y.code === x.code); if (pay) p.cash = r2(p.cash - cost); if (l) addTo(l, qty, pru); else p.lines.push({ id: uid(), code: x.code, name: x.name, zone: x.zone, qty, pru }); }, x.name + ' ajouté');
+    d.close();
+  };
+  d.showModal(); q('#etf-q').focus();
+}
+const addTo = (l, q, p) => { const n = r4(num(l.qty) + q); l.pru = r4((num(l.qty) * num(l.pru) + q * p) / n); l.qty = n; };
+function etfTrade(sign) {
+  const a = curPea(), l = curEtf(); if (!l) return; const x = pxOf(a, l);
+  formDialog({ title: (sign > 0 ? 'Achat · ' : 'Vente · ') + l.name, intro: sign > 0 ? `Espèces disponibles : <b class="num">${eur(pfOf(a).cash)}</b>` : `Tu as ${parts_(l.qty)}. L’argent de la vente va dans les espèces.`,
+    fields: [{ id: 'q', label: 'Nombre de parts', type: 'num', ph: 'ex. 2' }, { id: 'p', label: 'Prix par part', value: String(r4(x.p)).replace('.', ','), hint: sign > 0 ? 'Le prix réellement payé, frais compris si tu veux un gain exact.' : '' }], ok: sign > 0 ? 'Enregistrer l’achat' : 'Enregistrer la vente',
+    onSave: v => {
+      const q = r4(v.q), p = r4(parseAmt(v.p)), c = r2(q * p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; }
+      if (sign > 0 && c > pfOf(a).cash) { toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord sur le placement'); return false; }
+      if (sign < 0 && q > num(l.qty)) { toast('Tu n’as que ' + parts_(l.qty)); return false; }
+      const all = sign < 0 && q >= num(l.qty);
+      pfMut((pf, y) => { if (!y) return; pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = r4(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
+    } });
+}
+function etfEdit() {
+  const l = curEtf(); if (!l) return;
+  formDialog({ title: 'Corriger · ' + l.name, intro: 'Pour réparer une erreur de saisie. Les espèces ne changent pas.',
+    fields: [{ id: 'q', label: 'Nombre de parts', value: String(num(l.qty)).replace('.', ',') }, { id: 'p', label: 'Prix moyen d’achat', value: String(num(l.pru)).replace('.', ',') }],
+    onDelete: () => ask('Retirer ' + l.name + ' de la liste ? Les espèces ne changent pas. Si tu l’as vendu, utilise plutôt « J’ai vendu ».', { ok: 'Retirer', danger: 1 }).then(y => y && pfMut((pf, z) => { pf.lines = pf.lines.filter(w => w !== z); UI.etf = null; }, 'ETF retiré')),
+    onSave: v => { const q = r4(parseAmt(v.q)), p = r4(parseAmt(v.p)); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
+}
+function etfPrice() {
+  const a = curPea(), l = curEtf(); if (!l) return;
+  formDialog({ title: 'Cours de ' + l.name, intro: l.code && (pxLive(l.code) || ETFS[l.code]) ? 'Il sera remplacé dès qu’un cours automatique plus récent arrive.' : 'Cet ETF n’a pas de cours automatique : mets-le à jour de temps en temps.',
+    fields: [{ id: 'p', label: 'Prix d’une part', value: String(r4(pxOf(a, l).p)).replace('.', ',') }],
+    onSave: v => { const p = r4(parseAmt(v.p)); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
+}
+function peaCash() {
+  const a = curPea(); if (!a) return;
+  formDialog({ title: 'Espèces', intro: 'L’argent pas encore investi, tel que ta banque l’affiche.', fields: [{ id: 'v', label: 'Espèces disponibles', type: 'num', value: pfOf(a).cash }],
+    onSave: v => { if (v.v == null || v.v < 0) { toast('Saisis un montant'); return false; } pfMut(pf => { pf.cash = r2(v.v); }, 'Espèces mises à jour'); } });
+}
+function savAction(a, id, v) {
+  const top = () => { render(); scrollTo({ top: 0 }); };
+  switch (a) {
+    case 'sav-per': UI.savP = v; return render();
+    case 'sav-in': return savMoveDialog(1, id);
+    case 'sav-out': return savMoveDialog(-1, id);
+    case 'pea-open': UI.pea = id; UI.etf = null; return top();
+    case 'pea-back': UI.pea = UI.etf = null; return top();
+    case 'pea-cash': return peaCash();
+    case 'etf-new': return etfDialog();
+    case 'etf-open': UI.etf = id; return top();
+    case 'etf-back': UI.etf = null; return top();
+    case 'etf-buy': return etfTrade(1);
+    case 'etf-sell': return etfTrade(-1);
+    case 'etf-edit': return etfEdit();
+    case 'etf-px': return etfPrice();
+  }
+}
+
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
 const ACOL = [['Indigo','#4338CA'],['Vert','#0F766E'],['Bleu','#0369A1'],['Violet','#6D28D9'],['Rose','#BE185D'],['Orange','#C2410C'],['Ardoise','#334155']];
@@ -7627,6 +7923,8 @@ document.addEventListener('click', ev => {
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
     case 'showpaid': UI.showPaid = true; return render();
     // Épargne
+    case 'sav-per': case 'sav-in': case 'sav-out': case 'pea-open': case 'pea-back': case 'pea-cash': case 'etf-new': case 'etf-open': case 'etf-back': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(b.dataset.a, id, b.dataset.v);
+    case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
     case 'sav-new': return accountDialog(null);
     case 'sav-bal': return balancesDialog();

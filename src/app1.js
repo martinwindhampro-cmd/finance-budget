@@ -394,14 +394,48 @@ let raw = {};                       // par clé : texte exact lu sur le serveur 
 let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
-let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null;
-function loadU(d) { if (userSaveTimer) return; const off0 = U.off || []; U = { savAcc: (d && d.savAcc) || [], savings: (d && d.savings) || null, savIncl: (d && d.savIncl) || {}, contacts: (d && d.contacts) || [], recvAcc: (d && d.recvAcc) || null, recvHide: (d && d.recvHide) || [], xfHide: (d && d.xfHide) || [], xfAcc: (d && d.xfAcc) || {}, goals: (d && d.goals) || [], off: Array.isArray(d && d.off) ? d.off : [] };
+let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null, Ubase = null, uFly = false;   // Ubase : dernière version du serveur intégrée
+const uShape = d => { d = d || {}; return { savAcc: d.savAcc || [], savings: d.savings || null, savIncl: d.savIncl || {}, contacts: d.contacts || [], recvAcc: d.recvAcc || null, recvHide: d.recvHide || [], xfHide: d.xfHide || [], xfAcc: d.xfAcc || {}, goals: d.goals || [], off: Array.isArray(d.off) ? d.off : [], savDays: Array.isArray(d.savDays) ? d.savDays : [] }; };
+const uSnap = d => { const o = sortKeys(JSON.parse(JSON.stringify(uShape(d)))); o.xfHide = o.xfHide.slice(-300); return o; };
+function loadU(d) { if (userSaveTimer || uFly) return; const off0 = U.off || []; U = uShape(d); Ubase = uSnap(U);
   if (loaded && JSON.stringify(off0) !== JSON.stringify(U.off)) setTimeout(render, 0);                  // fonctions changées sur un autre appareil
   publishDir(); }
-function saveUser() {
-  if (!currentUser) return; clearTimeout(userSaveTimer);
-  userSaveTimer = setTimeout(() => { userSaveTimer = null; userDoc().set({ savAcc: U.savAcc, savings: U.savings, savIncl: U.savIncl, contacts: U.contacts || [], recvAcc: U.recvAcc || null, recvHide: U.recvHide || [], xfHide: (U.xfHide || []).slice(-300), xfAcc: U.xfAcc || {}, goals: U.goals || [], off: U.off || [] }, { merge: true }).catch(e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')')); }, 600);
+function saveUser() { if (!currentUser) return; clearTimeout(userSaveTimer); userSaveTimer = setTimeout(sendUser, 600); }
+// Fusion du profil : deux appareils (ou un appareil resté hors ligne) ne s'effacent pas leurs placements, objectifs…
+const mergeMap = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b || {}, l || {}, r || {}, []); return o; };
+const both = (b = [], l = [], r = [], fn) => mergeList(b, l, r).map(x => { const f = L => L.find(y => y.id === x.id), B = f(b), L_ = f(l), R = f(r); return B && L_ && R && js(L_) !== js(B) && js(R) !== js(B) && js(L_) !== js(R) ? fn(B, L_, R) : x; });
+const mergeLine = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b, l, r, ['qty']); o.qty = Math.max(0, Math.round((num(r.qty) + num(l.qty) - num(b.qty)) * 1e4) / 1e4); return o; };
+function mergeAcc(b, l, r) {
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days']); o.hist = mergeMap(b.hist, l.hist, r.hist);
+  if (l.px || r.px) o.px = mergeMap(b.px, l.px, r.px); if (l.days || r.days) o.days = mergeList(b.days, l.days, r.days).sort((x, y) => x.id < y.id ? -1 : 1);
+  if (l.pf && r.pf) { const c0 = b.pf ? num(b.pf.cash) : histBal(b); o.pf = { cash: Math.round((num(r.pf.cash) + num(l.pf.cash) - c0) * 100) / 100, lines: both(b.pf?.lines, l.pf.lines, r.pf.lines, mergeLine) }; } else if (l.pf) o.pf = l.pf;
+  if (o.pf) o.hist[nowK()] = pfVal(o);
+  return o;
 }
+function mergeUser(b, l, r) {
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'xfAcc', 'contacts']);
+  o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = mergeList(b.goals, l.goals, r.goals); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
+  o.savDays = mergeList(b.savDays, l.savDays, r.savDays).sort((x, y) => x.id < y.id ? -1 : 1); o.savIncl = mergeMap(b.savIncl, l.savIncl, r.savIncl); o.xfAcc = mergeMap(b.xfAcc, l.xfAcc, r.xfAcc);
+  return sortKeys(o);
+}
+const uDiff = (o, b) => Object.fromEntries(Object.entries(o).filter(([k, v]) => js(v) !== js(b[k])));      // seulement ce qui a changé
+const uErr = e => toast('⚠ Épargne non enregistrée (' + (e.code || 'erreur') + ')');
+// Envoi sans relire (hors ligne ou page qui se ferme) : Firestore le garde sur l'appareil jusqu'au retour du réseau
+function putUser(mine) { const p = uDiff(mine, Ubase || uSnap({})); Ubase = mine; return Object.keys(p).length ? userDoc().set(p, { merge: true }).catch(uErr) : null; }
+async function sendUser() {
+  clearTimeout(userSaveTimer); userSaveTimer = null; if (!currentUser) return;
+  if (uFly) { userSaveTimer = setTimeout(sendUser, 300); return; }
+  const mine = uSnap(U), b = Ubase || uSnap({}), who = currentUser.uid; if (!Object.keys(uDiff(mine, b)).length) return;
+  if (navigator.onLine === false) { userSaveTimer = setTimeout(sendUser, 5000); return; }        // envoyé avec relecture au retour du réseau (ou par flushUser si la page se ferme avant)
+  uFly = true;
+  try {
+    const out = await db.runTransaction(async t => { const s = await t.get(userDoc()), r = uSnap(s.exists ? dataOf(s) : {}), m = mergeUser(b, mine, r), p = uDiff(m, r); if (Object.keys(p).length) t.set(userDoc(), p, { merge: true }); return m; });
+    if (!currentUser || currentUser.uid !== who) return;
+    const cur = uSnap(U), same = js(cur) === js(out); Ubase = out; if (!same) { U = uShape(JSON.parse(js(mergeUser(mine, cur, out)))); if (loaded) render(); }   // ce que l'autre appareil avait ajouté
+  } catch (e) { if (currentUser && currentUser.uid === who) { if (['unavailable', 'aborted', 'deadline-exceeded', 'failed-precondition'].includes(e.code)) putUser(mine); else uErr(e); } }
+  finally { uFly = false; }
+}
+function flushUser() { if (userSaveTimer) { clearTimeout(userSaveTimer); userSaveTimer = null; if (currentUser) putUser(uSnap(U)); } else if (uFly && currentUser) { const b = Ubase; putUser(uSnap(U)); Ubase = b; } }
 const isSavAcc = (id = active) => ACC[id]?.kind === 'epargne';
 // La session affichée est-elle toujours celle de l'utilisateur connecté ? (autre onglet connecté avec un autre compte)
 const sameUser = () => !!currentUser && !!auth.currentUser && auth.currentUser.uid === currentUser.uid;
@@ -651,8 +685,8 @@ function outResume(id) {
   outSave(id, pending()); save();
 }
 function flush() { if (!saveTimer) return flying ? flying.p : Promise.resolve(); return pushCloud(); }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (sy.err) { sy.tries = 0; syncRetry(); } });
-addEventListener('pagehide', () => flush());
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flush(); flushUser(); } else if (sy.err) { sy.tries = 0; syncRetry(); } });
+addEventListener('pagehide', () => { flush(); flushUser(); });
 
 /* ---------- Réception ---------- */
 // Intègre une version distante d'une clé ; renvoie true si l'affichage doit changer
@@ -684,7 +718,7 @@ function stopAll() {
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
   ACC = {}; accIds = []; active = null; USER = null; INV = { in: [], out: [] }; ACT = {}; XF = { in: [], out: [] }; LINKS = []; PDEBTS = [];
-  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} };
+  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} }; Ubase = null; pxAutoAt = 0;
 }
 function showScreen(w) {
   $('auth-screen').hidden = w !== 'auth';
@@ -708,7 +742,7 @@ function openAccount(id) {
     S = normalize(o);
     Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); raw[k] = months[k]; });   // versions normalisées : pas de réécriture inutile
     if (meta) { base.meta = sent.meta = metaOf(S); raw.meta = meta; }
-    loaded = true; outResume(id);
+    loaded = true; outResume(id); setTimeout(pxAuto, 3000);
     // Ancienne épargne stockée dans le compte → déplacée vers l'utilisateur (une seule fois)
     if ((S.savAcc || []).length || S.savings) {
       const have = new Set(U.savAcc.map(a => a.id)); (S.savAcc || []).forEach(a => { if (!have.has(a.id)) U.savAcc.push(a); });
@@ -1125,7 +1159,7 @@ async function wipeDevice() {
 const within = (p, ms, other) => Promise.race([p, new Promise(r => setTimeout(() => r(other), ms))]);
 async function logout() {
   toast('Déconnexion…');
-  await within(flush(), 1500);
+  flushUser(); await within(flush(), 1500);
   // tout est-il bien arrivé sur le serveur ? Sinon (hors ligne) on garde la copie locale pour ne rien perdre
   const synced = !outList().length && db.waitForPendingWrites ? await within(db.waitForPendingWrites().then(() => true, () => false), 4000, false) : false;
   await within(pushForget(), 2500);          // cet appareil ne reçoit plus mes notifications

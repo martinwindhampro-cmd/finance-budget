@@ -83,6 +83,8 @@ document.addEventListener('click', ev => {
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
     case 'showpaid': UI.showPaid = true; return render();
     // Épargne
+    case 'sav-per': case 'sav-in': case 'sav-out': case 'pea-open': case 'pea-back': case 'pea-cash': case 'etf-new': case 'etf-open': case 'etf-back': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(b.dataset.a, id, b.dataset.v);
+    case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
     case 'sav-new': return accountDialog(null);
     case 'sav-bal': return balancesDialog();
