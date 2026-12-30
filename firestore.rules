@@ -57,15 +57,18 @@ service cloud.firestore {
         && onlyMyEmailEntry();
     }
     // Invité : s'ajouter lui-même, avec un email confirmé et une invitation en attente envoyée par un membre ACTUEL
+    // L'invitation doit passer à « acceptée » dans la MÊME opération : elle ne sert qu'une fois (sinon un membre retiré pourrait revenir seul)
     function joinUpdate(acc) {
-      let inv = get(/databases/$(database)/documents/invites/$(acc + '_' + myEmail())).data;
+      let path = /databases/$(database)/documents/invites/$(acc + '_' + myEmail());
+      let inv = get(path).data;
       return verified()
         && !(me() in resource.data.members)
         && changed().hasOnly(['members', 'memberEmails'])
         && request.resource.data.members == resource.data.members.concat([me()])
         && onlyMyEmailEntry()
         && inv.status == 'pending' && inv.acc == acc && inv.to == myEmail()
-        && inv.from in resource.data.members;
+        && inv.from in resource.data.members
+        && getAfter(path).data.status == 'accepted';
     }
 
     match /accounts/{acc} {
@@ -75,7 +78,8 @@ service cloud.firestore {
         && request.resource.data.members == [me()]
         && request.resource.data.get('memberEmails', {}).keys().hasOnly([me()])
         && myEntryOk()
-        && validColor(request.resource.data.get('color', ''));
+        && validColor(request.resource.data.get('color', ''))
+        && !exists(/databases/$(database)/documents/closedAccounts/$(acc));          // un compte supprimé ne peut pas être recréé sous le même identifiant
       allow update: if signedIn()
         && (!('color' in changed()) || validColor(request.resource.data.get('color', '')))
         && (ownerUpdate() || memberUpdate() || joinUpdate(acc));
@@ -101,6 +105,11 @@ service cloud.firestore {
           && (!('createdAt' in request.resource.data) || request.resource.data.createdAt <= request.time.toMillis() + 86400000);
         allow update, delete: if isOwner(acc);
       }
+    }
+
+    // Comptes supprimés : une trace vide (date seulement), posée par le propriétaire juste avant la suppression. Personne ne la lit ni ne l'efface.
+    match /closedAccounts/{acc} {
+      allow create: if isOwner(acc) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is number;
     }
 
     // ---------------------------------------------------------------- Invitations à rejoindre un compte

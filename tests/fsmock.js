@@ -42,6 +42,7 @@ module.exports = function install(win, shared, user) {
   function canWrite(p, before, after) {
     const u = me(); if (!u) return false;
     if (p.startsWith('admins/')) return false;
+    if (p.startsWith('closedAccounts/')) return !before && !!after && S.store.get('accounts/' + p.split('/')[1])?.owner === u.uid;
     if (p.startsWith('reports/')) {
       const mineSlot = new RegExp('^' + u.uid + '_[0-4]$').test(p.split('/')[1]);
       if (after === undefined) return isAdmin(u) || mineSlot;
@@ -95,7 +96,7 @@ module.exports = function install(win, shared, user) {
     }
     const a = accOf(p); if (!a) return false;
     if (p === 'accounts/' + a) {
-      if (!before) return after.owner === u.uid && JSON.stringify(after.members) === JSON.stringify([u.uid]);
+      if (!before) return !S.store.has('closedAccounts/' + a) && after.owner === u.uid && JSON.stringify(after.members) === JSON.stringify([u.uid]);
       if ((before.members || []).includes(u.uid)) return true;
       const inv = S.store.get('invites/' + a + '_' + u.email.toLowerCase());
       return !!(after && inv && inv.status === 'pending' && u.emailVerified);

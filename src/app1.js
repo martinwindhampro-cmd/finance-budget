@@ -851,6 +851,7 @@ async function deleteAccountData(id) {
   for (const c of ['months', 'statements', 'activity', 'backups']) await deleteCol(accDoc(id).collection(c));   // relevés bancaires compris
   const inv = await db.collection('invites').where('acc', '==', id).where('from', '==', currentUser.uid).get().catch(() => ({ docs: [] }));
   await Promise.all(inv.docs.map(d => d.ref.delete()));
+  await db.collection('closedAccounts').doc(id).set({ at: Date.now() }).catch(() => {});       // empêche de recréer ce compte sous le même identifiant (règles v53)
   await accDoc(id).delete();
   await userDoc().update({ accounts: FV.arrayRemove(id) });
 }
@@ -1088,6 +1089,9 @@ const deleteAccount = () => pwdDialog({ title: 'Supprimer mon profil', danger: t
   action: async () => {
     const u = currentUser.uid, ids = accIds.slice(), info = Object.assign({}, ACC);
     stopAccount(); outList().forEach(o => outDrop(o.key));
+    for (const id of ids.filter(x => !info[x])) {                     // compte pas encore chargé : on le lit, sinon ses données resteraient en base
+      try { const d = await accDoc(id).get({ source: 'server' }); if (d.exists) ACC[id] = info[id] = dataOf(d); } catch (e) { if (e.code !== 'permission-denied') throw e; }
+    }
     for (const id of ids) { const a = info[id]; if (!a) continue; if ((a.members || []).length > 1) await leaveAccount(id); else await deleteAccountData(id); }
     stopAll();
     await deleteCol(userDoc(u).collection('backups')).catch(() => {});

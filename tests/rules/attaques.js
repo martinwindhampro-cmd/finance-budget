@@ -100,6 +100,18 @@ test('✔ inviter puis rejoindre un compte (email confirmé)', async () => {
   await yes(as('bruno').collection('invites').doc(id).set(inv));
   await yes(join('paul', id));
 });
+test('⛔ membre retiré qui revient avec une invitation non consommée', async () => {
+  await base(); const [id, inv] = invite('joint', 'alice', 'paul'); await put('invites', id, inv);
+  await no(as('paul').collection('accounts').doc('joint').update({ members: FV.arrayUnion('uP'), 'memberEmails.uP': 'paul@test.fr' }));
+});
+test('⛔ recréer un compte supprimé pour lire ce qui en resterait', async () => {
+  await base(); await yes(as('alice').collection('closedAccounts').doc('joint').set({ at: 1 })); await yes(as('alice').collection('accounts').doc('joint').delete());
+  await no(as('bruno').collection('accounts').doc('joint').set(account({ owner: 'uB', members: ['uB'], memberEmails: { uB: 'bruno@test.fr' } })));
+});
+test('⛔ marquer comme supprimé le compte d’un autre, ou effacer la marque', async () => {
+  await base(); await no(as('bruno').collection('closedAccounts').doc('joint').set({ at: 1 })); await no(as('mallory').collection('closedAccounts').doc('nouveau').set({ at: 1 }));
+  await yes(as('alice').collection('closedAccounts').doc('joint').set({ at: 1 })); await no(as('alice').collection('closedAccounts').doc('joint').delete());
+});
 test('⛔ rejoindre sans email confirmé', async () => {
   await base(); const [id, inv] = invite('joint', 'alice', 'paul'); await put('invites', id, inv);
   const db = as('paul', false), b = db.batch();

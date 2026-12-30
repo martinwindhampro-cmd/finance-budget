@@ -114,6 +114,6 @@ shared.store.set('users/uA/data/budget',{budgetData:JSON.stringify(legacy)});
   ok('B quitte : plus membre, A garde le compte',shared.store.get('accounts/'+jointId).members.join()==='uA'&&!ev(B,`accIds.includes('${jointId}')`)&&ev(B,`active!=='${jointId}'`));
   // A supprime le joint
   ev(A,`openAccount('${jointId}')`); await wait(150); await ev(A,`deleteAccountData('${jointId}')`); await wait(300);
-  ok('A supprime le joint : tout est effacé',![...shared.store.keys()].some(k=>k.includes(jointId)&&!k.startsWith('invites/'))&&!ev(A,`accIds.includes('${jointId}')`));
+  ok('A supprime le joint : tout est effacé',![...shared.store.keys()].some(k=>k.includes(jointId)&&!k.startsWith('invites/')&&!k.startsWith('closedAccounts/'))&&!ev(A,`accIds.includes('${jointId}')`));
   console.log('Erreurs JS :',errs.length?errs:'aucune');console.log(fails?fails+' échec(s)':'TOUT EST OK');process.exit(0);
 })().catch(e=>{console.error('CRASH',e);process.exit(1)});
