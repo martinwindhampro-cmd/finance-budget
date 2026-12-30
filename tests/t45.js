@@ -32,9 +32,9 @@ run(async () => {
   console.log('— Affichage par banque');
   w.eval("go('epargne')"); await wait(100);
   const V = text(w, '#v-epargne'), groups = [...w.document.querySelectorAll('#v-epargne .pgroup')].map(g => g.textContent.replace(/\s+/g, ' ').trim());
-  ok('Regroupés par banque, la plus grosse d’abord (Boursorama 17 000, Linxea 8 000, Crédit Agricole 3 000)', groups.length === 3 && /^Boursorama.*2 placements.*17\s?000/.test(groups[0]) && /^Linxea/.test(groups[1]) && /^Crédit Agricole/.test(groups[2]), groups.join(' | '));
-  ok('Conditions visibles sur les fiches (bloqué jusqu’en, sans impôt, flat tax)', /Bloqué jusqu’en/.test(V) && /Sans impôt/.test(V) && /Flat tax 30 %/.test(V) && /Ouvert en mars 2022/.test(V));
-  ok('Plafond : « il reste 17 950 € » sur le Livret A', /Il reste 17\s?950\s?€ avant le plafond/.test(V), V.match(/Il reste[^(]*/)?.[0]);
+  ok('Investissements puis livrets, regroupés par banque, la plus grosse d’abord', groups.length === 3 && /^Linxea/.test(groups[0]) && /^Boursorama.*2 placements.*17\s?000/.test(groups[1]) && /^Crédit Agricole/.test(groups[2]), groups.join(' | '));
+  ok('Sur la liste : seulement ce qui bloque ; le reste est dans la fiche', /Bloqué jusqu’en/.test(V) && !/Sans impôt/.test(V) && /Flat tax 30 %/.test(w.eval('savTags(U.savAcc[1])')) && /Ouvert en mars 2022/.test(w.eval('savTags(U.savAcc[1])')));
+  ok('Plafond : affiché seulement quand on s’en approche (80 %)', !/avant le plafond/.test(V) && w.eval("savRow({ ...U.savAcc[0], hist: { [nowK()]: 20000 } })").replace(/\s/g, ' ').includes('Il reste 2 950 € avant le plafond'));
   const T = [...w.document.querySelectorAll('#v-epargne .savstrip .kp')].map(k => k.textContent.replace(/\s+/g, ' ').trim());
   ok('Disponible = 5 000 + 3 000 + 8 000 = 16 000', /16\s?000/.test(T[0]), T[0]);
   ok('Bloqué = 12 000 (PEL)', /12\s?000/.test(T[1]) && /1 placement/.test(T[1]), T[1]);

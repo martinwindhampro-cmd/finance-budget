@@ -20,12 +20,12 @@ const placeYear = a => aBal(a) * num(a.rate) / 100;           // intérêts d'un
 const savBank = a => String(a.bank || '').trim();
 
 // Étiquettes des conditions d'un placement (disponibilité, échéance, impôt, ouverture)
-function savTags(a) {
+function savTags(a, short) {
   const ac = savAccess(a), [lab, cls] = SAV_ACCESS[ac], T = [];
   const when = MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '';
   T.push([ac === 'libre' ? lab : ac === 'preavis' ? lab + (num(a.notice) ? ' · ' + Math.round(num(a.notice)) + ' j' : '') + when : lab + when, cls]);
-  if (SAV_TAX[a.tax]) T.push([SAV_TAX[a.tax], '']);
-  if (MONTH_OK(a.opened)) T.push(['Ouvert en ' + mlab(a.opened).toLowerCase(), '']);
+  if (!short && SAV_TAX[a.tax]) T.push([SAV_TAX[a.tax], '']);
+  if (!short && MONTH_OK(a.opened)) T.push(['Ouvert en ' + mlab(a.opened).toLowerCase(), '']);
   if (MONTH_OK(a.until) && ac === 'libre') T.push(['Échéance ' + mlab(a.until).toLowerCase(), 'warn']);
   return T.map(([t, c]) => `<span class="ptag ${c}">${esc(t)}</span>`).join('');
 }
@@ -35,21 +35,13 @@ function savCapHTML(a) {
   const b = aBal(a), p = Math.min(100, b / cap * 100), full = b >= cap;
   return `<span class="pcap"><span class="bar"><i style="width:${p}%;--c:${full ? 'var(--warn)' : (AT[a.type] || AT.Autre)[0]}"></i></span><span>${full ? 'Plafond atteint' : 'Il reste ' + eur0(cap - b) + ' avant le plafond'} <span class="num">(${eur0(cap)})</span></span></span>`;
 }
-function savCard(a) {
-  const [col, ic] = AT[a.type] || AT.Autre, lk = aLast(a), it = placeYear(a);
-  const sub = [a.type !== a.name ? a.type : '', num(a.rate) ? String(num(a.rate)).replace('.', ',') + ' %' : '', it > 0 ? '≈ ' + eur0(it) + ' / an' : ''].filter(Boolean).join(' · ');
-  return `<button class="pcard" data-a="sav-acc" data-id="${esc(a.id)}"><span class="pt"><span class="ico" style="--c:${col}">${svg(ic)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc(sub || 'Taux non renseigné')}${lk ? ' · màj ' + esc(mshort(lk)) : ''}</span></span><b class="num">${eur(aBal(a))}</b></span>
-    <span class="ptags">${savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</button>`;
-}
 // Les placements regroupés par banque (la plus grosse d'abord)
 function savByBank(A) {
   const g = new Map(); A.forEach(a => { const b = savBank(a) || 'Sans banque'; if (!g.has(b)) g.set(b, []); g.get(b).push(a); });
   return [...g.entries()].map(([bank, L]) => ({ bank, L: L.sort((x, y) => aBal(y) - aBal(x)), tot: sum(L, aBal) })).sort((x, y) => (x.bank === 'Sans banque') - (y.bank === 'Sans banque') || y.tot - x.tot);
 }
-function savPlacementsHTML(A) {
-  if (!A.length) return `<p class="empty">Livret A, PEL, assurance-vie, PEA… Ajoute chaque placement avec sa banque et ses conditions : tu vois d’un coup d’œil ce qui est disponible, ce qui est bloqué et ce que ça te rapporte.</p><div style="text-align:center;padding-bottom:6px"><button class="btn p" data-a="sav-new">${svg('plus', 16)} Ajouter mon premier placement</button></div>`;
-  const G = savByBank(A);
-  return G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><small>${g.L.length} placement${g.L.length > 1 ? 's' : ''}</small><em class="num">${eur(g.tot)}</em></div>${g.L.map(savCard).join('')}`).join('');
+function savPlacementsHTML() {
+  return `<p class="empty">Livret A, PEL, assurance-vie, PEA… Ajoute chaque placement avec sa banque et ses conditions : tu vois d’un coup d’œil ce que tu as, et comment ça évolue.</p><div style="text-align:center;padding-bottom:6px"><button class="btn p" data-a="sav-new">${svg('plus', 16)} Ajouter mon premier placement</button></div>`;
 }
 // Bandeau : disponible / bloqué / intérêts / prochaine échéance
 function savStripHTML(A, bankInc) {
@@ -73,7 +65,7 @@ function savProductDialog(id) {
     <div class="fl"><span>Type de placement</span><div class="chips" role="group" aria-label="Type de placement">${Object.keys(AT).map(t => `<button type="button" class="chip${t === type ? ' on' : ''}" data-spt="${esc(t)}" aria-pressed="${t === type}">${esc(t)}</button>`).join('')}</div><small id="sp-hint">${esc(pre().hint || '')} <i>Repères indicatifs, vérifie auprès de ta banque.</i></small></div>
     <label class="fl">Nom<input class="in" id="f_name" maxlength="60" value="${esc(a ? a.name : '')}" placeholder="ex. Livret A Boursorama"></label>
     <label class="fl">Banque<input class="in" id="f_bank" list="sp-banks" maxlength="40" autocomplete="off" value="${esc(a ? a.bank || '' : '')}" placeholder="ex. Boursorama"><datalist id="sp-banks">${SAV_BANKS.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
-    <div class="row2"><label class="fl">Solde actuel<input class="in" id="f_bal" inputmode="decimal" value="${esc(fmtIn(a ? aBal(a) : ''))}" placeholder="0,00"></label>
+    <div class="row2"><label class="fl">${a && a.pf ? 'Espèces' : 'Solde actuel'}<input class="in" id="f_bal" inputmode="decimal" value="${esc(fmtIn(a ? (a.pf ? pfOf(a).cash : aBal(a)) : ''))}" placeholder="0,00"></label>
     <label class="fl">Taux annuel (%)<input class="in" id="f_rate" inputmode="decimal" value="${esc(fmtIn(a ? a.rate : ''))}" placeholder="ex. 1,7"></label></div>
     <details class="sp-cond"${a ? ' open' : ''}><summary>Conditions de ce placement</summary>
       <label class="fl">Disponibilité${sel('f_access', [['libre', 'Disponible à tout moment'], ['preavis', 'Sur préavis'], ['bloque', 'Bloqué (jusqu’à une date)']], savAccessOf(a, pre()))}</label>
@@ -102,7 +94,7 @@ function savProductDialog(id) {
     const acc = g('#f_access'), until = g('#f_until'), opened = g('#f_opened'), cap = g('#f_cap') === '' ? 0 : parseAmt(g('#f_cap')), notice_ = g('#f_notice') === '' ? 0 : Math.round(parseAmt(g('#f_notice')));
     userMut(() => {
       const x = a ? accs().find(y => y.id === id) : (accs().push({ id: uid(), hist: {} }), accs()[accs().length - 1]);
-      x.name = g('#f_name') || type; x.type = type; x.rate = rate; x.hist = x.hist || {}; x.hist[nowK()] = bal;
+      x.name = g('#f_name') || type; x.type = type; x.rate = rate; setBal(x, bal);
       const set = (k, val) => { if (val) x[k] = val; else delete x[k]; };
       set('bank', g('#f_bank')); set('access', acc !== 'libre' ? acc : ''); set('notice', acc === 'preavis' && notice_ > 0 ? notice_ : 0);
       set('until', MONTH_OK(until) ? until : ''); set('opened', MONTH_OK(opened) ? opened : ''); set('cap', cap > 0 ? cap : 0); set('tax', g('#f_tax')); set('note', g('#f_note'));
