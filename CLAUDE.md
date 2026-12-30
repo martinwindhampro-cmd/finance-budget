@@ -1,7 +1,13 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`13 déc. · v51`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`30 déc. · v52`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v52 — aucune saisie perdue entre deux appareils** (`app1.js` envoi et fusion, `app2.js` `undo`, `app5.js`, `MIN_COMPAT` = 52 ; règles Firestore **inchangées** ; test `t65` ; `t9`, `t28`, `t58` ne dépendent plus de la date ; `fsmock.js` gère `win.__offline`) :
+> • **Avant** : un mois modifié hors ligne était réécrit en entier au retour du réseau et pouvait effacer les saisies d'un autre appareil. **Maintenant** : chaque envoi est une **transaction** (`sendKeys`) qui relit le serveur et fusionne (`mergeKey`) si la version a changé. **Ne jamais écrire un mois ou `meta` par `set`/`batch` sans relire** : passer par `mutate` ou `txMonth`.
+> • **File d'attente sur l'appareil** : `localStorage.out_{uid}_{compte}_{fenêtre}` = `{at, acc, k:{clé:{b, r, m}}}` (base, texte lu, ma version ; `m: null` = mois supprimé), écrite avant l'envoi, vidée une fois confirmée. Reprise à l'ouverture (`outResume`) ; comptes non affichés envoyés par `outFlush` (connexion, retour du réseau, chaque minute). La déconnexion garde le cache tant qu'elle n'est pas vide.
+> • **Un seul envoi à la fois** (`flying`) ; ce qui arrive du serveur pendant ce temps attend dans `late`.
+> • **Fusion** : tous les champs d'un mois et des réglages sont comparés (`pickRest`, dont le pointage `rec`) ; un mois créé séparément sur deux appareils ne double plus les charges fixes (`twins`, même `tmplId`). Même mouvement modifié des deux côtés : la version du serveur gagne.
+> • « Annuler » n'est plus proposé après la réception d'une modification d'un autre appareil (il l'effacerait).
 > **v51 — lot 3 « côté administrateur »** (`app25.js` nouveau, `app7.js` carte « Un souci ? », `admin.js` ; `firestore.rules` **à republier** ; tests `t63`, `t64`, 5 contrôles de règles) :
 > • **Signaler un problème** : `reports/{uid}_{0..4}` `{text, diag, email, v, at}` — la personne **crée** seulement (5 places, jamais relu ni réécrit), l'administrateur lit et efface (« Traité »). Le diagnostic joint est `diagText()` (ni montants ni noms) : ne rien y ajouter de personnel. La suppression de profil efface ses signalements (`reportsWipe`).
 > • **Admin « À traiter »** : compteurs suggestions + problèmes sur le tableau de bord et les onglets (`badges()`).

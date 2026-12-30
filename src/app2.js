@@ -130,7 +130,7 @@ function mutate(fn, msg) {
   if (msg !== false) { toast(msg || 'Enregistré', { undo: true }); logActivity(msg || 'Modification'); }
 }
 function undo() {
-  if (!undoSnap) return;
+  if (!undoSnap) return toast('Annulation impossible : un autre appareil a modifié ces données entre-temps');
   const s = undoSnap; undoSnap = null;
   S = normalize(JSON.parse(s)); save(); render(); toast('Annulé'); logActivity('A annulé sa dernière modification');
 }

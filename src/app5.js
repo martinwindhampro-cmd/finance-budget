@@ -171,7 +171,7 @@ document.addEventListener('click', ev => {
     case 'acc-leave': return ask('Quitter « ' + accName() + ' » ? Tu n’y auras plus accès (les autres membres le gardent).', { ok: 'Quitter', danger: 1 }).then(yes => yes && leaveAccount(active).then(() => toast('Tu as quitté le compte')).catch(fail));
     case 'acc-del': { const n = accName(); if (accIds.length < 2) return toast('C\'est ton seul compte : crée-en un autre avant de le supprimer.');
       return ask('Supprimer définitivement « ' + n + ' », ses mouvements et ses sauvegardes' + (isShared() ? ' (pour TOUS les membres)' : '') + ' ?\nTape SUPPRIMER pour confirmer.', { ok: 'Supprimer définitivement', danger: 1, type: 'SUPPRIMER' }).then(yes => { if (!yes) return;
-        const old = active; flush(); return deleteAccountData(old).then(() => toast('Compte « ' + n + ' » supprimé')).catch(fail); }); }
+        const old = active; return within(flush(), 4000).then(() => deleteAccountData(old)).then(() => toast('Compte « ' + n + ' » supprimé')).catch(fail); }); }
   }
 });
 document.addEventListener('change', ev => {

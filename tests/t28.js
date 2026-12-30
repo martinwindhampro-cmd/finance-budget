@@ -3,9 +3,11 @@ const src=fs.readFileSync(process.argv[2],'utf8').replace(/<script src=[^>]*><\/
 const shared={store:new Map(),listeners:new Set(),seq:0};
 shared.notify=()=>setTimeout(()=>shared.listeners.forEach(L=>{if(!L.win.document){shared.listeners.delete(L);return}try{L.fire()}catch(e){console.error('listener',e)}}),3);
 const errs=[];
+// Horloge fixée au 15 décembre 2026 : les versements du scénario sont datés de 2026, le calcul « depuis janvier » dépend de l'année
+const DECAL=new Date(2026,11,15,12)-new Date();const fixe=w=>w.eval(`(()=>{const R=Date,d=${DECAL};window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+d)}static now(){return R.now()+d}}})()`);
 function client(name){
   const dom=new JSDOM(src,{runScripts:'dangerously',url:'https://x.test/'+name,pretendToBeVisual:true,beforeParse(w){
-    install(w,shared);
+    fixe(w);install(w,shared);
     w.Chart=class{destroy(){}};w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
     w.scrollTo=()=>{};w.fetch=u=>Promise.resolve({ok:true,json:()=>Promise.resolve({amount:1,base:'EUR',date:'2026-10-12',rates:{USD:1.1181,GBP:0.84478,JPY:177.33}})});w.Element.prototype.scrollTo=()=>{};w.matchMedia=()=>({matches:false,addEventListener(){}});w.confirm=()=>true;w.alert=()=>{};w.prompt=()=>'SUPPRIMER';
   }});
@@ -26,7 +28,7 @@ const ev=(w,js)=>w.eval(js), D=w=>w.document.getElementById('dlg');
   ok('Livret A pré-rempli : quinzaines, 31 décembre, net d\'impôt, plafond 22 950',/quinzaine/.test(A.document.getElementById('f_calc').value)&&/31 décembre/.test(A.document.getElementById('f_pay').value)&&/Net/.test(A.document.getElementById('f_tax').value)&&/22950/.test(A.document.getElementById('f_cap').value));
   A.document.getElementById('f_rate').value='1,5'; D(A).querySelector('form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(200); ev(A,'render()');
   // calcul indépendant par quinzaines : 1000 jusqu'au versement (compte à partir de la quinzaine suivante), retrait retiré dès sa quinzaine
-  const nk=new Date(), mi=nk.getMonth(), dimN=new Date(nk.getFullYear(),mi+1,0).getDate(), td=nk.getDate(), full=Math.max(0,mi-6);   // mois complets après juin (juillet = 6)
+  const nk=new Date(Date.now()+DECAL), mi=nk.getMonth(), dimN=new Date(nk.getFullYear(),mi+1,0).getDate(), td=nk.getDate(), full=Math.max(0,mi-6);   // mois complets après juin (juillet = 6)
   const bases=4*1000 + 1000+1500 + 4*1500 + 1500+1300 + 2*1300*full, cur=2*1300*td/dimN;
   const expYtd=Math.round((bases+cur)*0.015/24*100)/100;
   const I=ev(A,'savInterest()'); console.log('ytd',I.ytd.toFixed(4),'attendu',expYtd,'année',I.year.toFixed(2));

@@ -117,6 +117,7 @@ module.exports = function install(win, shared, user) {
   }
   function write(ops) {             // ops: [{type, path, data, opt}]
     if (S.fail) return P.reject(err(S.fail));   // panne simulée par un test (ex. 'unavailable')
+    if (win.__offline) return P.reject(err('unavailable'));   // cet appareil seulement est sans réseau (win.__offline = true ; false puis shared.notify() au retour)
     const staged = new Map();
     const get = p => staged.has(p) ? staged.get(p) : S.store.get(p);
     const entry = LOG && me() ? { t: 'w', u: { uid: me().uid, email: me().email }, sync: syncDiff(), ok: true,
@@ -145,7 +146,7 @@ module.exports = function install(win, shared, user) {
       update: data => write([{ type: 'update', path: p, data }]),
       delete: () => write([{ type: 'delete', path: p }]),
       onSnapshot(a, b, c) { const cb = typeof a === 'function' ? a : b, eb = typeof a === 'function' ? b : c;
-        const L = { win, fire() { const d = S.store.get(p); logRead({ t: 'g', path: p, ok: d === undefined || !!canRead(p, d), exists: d !== undefined });
+        const L = { win, fire() { if (win.__offline) return; const d = S.store.get(p); logRead({ t: 'g', path: p, ok: d === undefined || !!canRead(p, d), exists: d !== undefined });
             if (!canRead(p, d)) { if (this.last !== '§denied') { this.last = '§denied'; eb && eb(err('permission-denied')); } return; }
             const j = JSON.stringify(d === undefined ? null : d); if (j === this.last) return; this.last = j; cb(snapDoc(p)); } };
         S.listeners.add(L); setTimeout(() => L.fire(), 0); return () => S.listeners.delete(L); } };
@@ -167,7 +168,7 @@ module.exports = function install(win, shared, user) {
       limit: n => colRef(p, filters, ord, n),
       get: () => { const a = accOf(p), no = a && p !== 'accounts' && !canRead(p + '/x', {}); logRead({ t: 'q', path: p, filters, ord, lim, ok: !no }); if (no) return P.reject(err('permission-denied')); const docs = run(); return P.resolve({ docs, empty: !docs.length, size: docs.length }); },
       onSnapshot(a, b, c) { const cb = typeof a === 'function' ? a : b, eb = typeof a === 'function' ? b : c;
-        const L = { win, prev: new Map(), fire() {
+        const L = { win, prev: new Map(), fire() { if (win.__offline) return;
             const acc = accOf(p); logRead({ t: 'q', path: p, filters, ord, lim, ok: !(acc && !canRead(p + '/x', {})) }); if (acc && !canRead(p + '/x', {})) { if (!this.denied) { this.denied = 1; eb && eb(err('permission-denied')); } return; }
             const docs = run(), now = new Map(docs.map(s => [s.id, JSON.stringify(s.data())]));
             const ch = [];
@@ -181,7 +182,7 @@ module.exports = function install(win, shared, user) {
     async runTransaction(fn) {
       for (let attempt = 0; attempt < 5; attempt++) {
         const ops = [], reads = new Map();
-        const tx = { get: async r => { const d = S.store.get(r.path); if (d !== undefined && !canRead(r.path, d)) throw err('permission-denied'); reads.set(r.path, JSON.stringify(d)); return snapDoc(r.path); },
+        const tx = { get: async r => { if (win.__offline || S.fail === 'unavailable') throw err('unavailable'); const d = S.store.get(r.path); if (d !== undefined && !canRead(r.path, d)) throw err('permission-denied'); reads.set(r.path, JSON.stringify(d)); return snapDoc(r.path); },
           set: (r, data, opt) => { ops.push({ type: 'set', path: r.path, data, opt }); return tx; },
           update: (r, data) => { ops.push({ type: 'update', path: r.path, data }); return tx; },
           delete: r => { ops.push({ type: 'delete', path: r.path }); return tx; } };
