@@ -104,14 +104,14 @@ function cfSave() {
 async function mbSave(C, t, A, { s, auto, dup, twin }) {
   const tid = t.tmplId, P0 = mbMembers(C), had = p => t.mb?.parts.find(x => x.u === p.u), L = mbLinked(C, tid), say = [];
   const parts = P0.map((p, i) => { const h = had(p); if (mine(p.u)) return { u: p.u, e: p.e, amt: A[i] };
-    if (!A[i]) return { u: p.u, e: p.e, amt: 0 }; if (h && !h.no && Math.abs(num(h.amt) - A[i]) < .005) return { u: p.u, e: p.e, amt: h.amt };
-    if (!h || h.ask !== A[i]) say.push(p); return { u: p.u, e: p.e, amt: h ? num(h.amt) : 0, ask: A[i] }; });
+    if (!A[i]) return { u: p.u, e: p.e, amt: 0 }; const nx = h?.nx ? { nx: 1 } : {}; if (h && !h.no && Math.abs(num(h.amt) - A[i]) < .005) return { u: p.u, e: p.e, amt: h.amt, ...nx };
+    if (!h || h.ask !== A[i]) say.push(p); return { u: p.u, e: p.e, amt: h ? num(h.amt) : 0, ask: A[i], ...nx }; });
   if (L && A[0] > 0 && s.keep && !L.t.nc === auto) await mbSetPay(C, tid, A[0]);
   else { let skip = L ? await mbCut(L.acc, L.t.tmplId) : false; if (twin) skip = await mbCut(twin.acc, twin.t.tmplId) || skip; if (A[0] > 0) await mbPay(C, t, A[0], s.acc, s.tid, dup, auto, skip); }
   await mbEdit(C, tid, x => { x.mb = { tot: num(x.amount), by: currentUser.uid, parts, ...(auto ? {} : { na: 1 }) }; });
   shfixOf(C, tid).filter(x => mine(x.from)).forEach(x => shfixDrop(x.id));      // ancienne demande (avant la v66) : remplacée
   say.forEach(p => pushTo(p.e, meName() + ' te propose de partager une charge : ' + t.name, mbKey(C, tid))); return say.map(p => shortName(p.e));
 }
-const mbEnd = (C, t) => ask('Arrêter ? « ' + t.name + ' » comptera de nouveau dans les statistiques de ce compte. Chacun choisira ensuite s’il garde son virement.', { ok: 'Arrêter', danger: 1 }).then(y => y && mbEdit(C, t.tmplId, x => { delete x.mb; delete x.share; }).then(() => toast('Arrêté')).catch(mbErr));
+const mbEnd = (C, t) => ask('Arrêter ? « ' + t.name + ' » comptera de nouveau dans les statistiques de ce compte. Chacun choisira ensuite s’il garde son virement.', { ok: 'Arrêter', danger: 1 }).then(y => y && mbEdit(C, t.tmplId, x => { delete x.mb; delete x.share; }).then(() => mbDrop(C, t.tmplId + '|')).then(() => toast('Arrêté')).catch(mbErr));
 // Charge d'un compte commun comptée à moitié ici, sans rien chez les membres (« ½ » ou « Partagée » d'avant la v70)
 const mbHalf = t => mbCan(t) && !t.mb && (t.isDivided || t.share != null) && !shfixOf(active, t.tmplId).length;

@@ -87,28 +87,29 @@ const mbAsks = () => mbAll().filter(({ t }) => num(mbMe(t)?.ask) > 0);
 function mbOrphans() {
   return allAccs().flatMap(a => (shfTpl(a).expenses || []).filter(t => String(t.shf).startsWith('mb|')).map(t => ({ acc: a, t, C: t.shf.split('|')[1], tid: t.shf.split('|')[2] }))).filter(x => { if (!myAcc(x.C) || (x.C !== active && !ACC[x.C].meta)) return false; const c = mbTpl(x.C, x.tid), p = mbMe(c); return !c || !p || (!num(p.amt) && !num(p.ask)); });
 }
-const mbCount = () => mbAsks().length + mbOrphans().length;
+const mbCount = () => mbAsks().length + mbOrphans().length + mbGaps().length;
 function mbAskHTML() {
-  return mbAsks().map(({ acc, t }) => { const p = mbMe(t); return `<div class="row mbask" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${num(p.amt) > 0 ? `Ta part passerait de ${eur(p.amt)} à ${eur(p.ask)} ${mbPer(t)}` : `Ta part : ${eur(p.ask)} sur ${eur(num(t.amount))} ${mbPer(t)}`}</span></span>
+  return mbGapHTML() + mbAsks().map(({ acc, t }) => { const p = mbMe(t); return `<div class="row mbask" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${num(p.amt) > 0 ? `Ta part passerait de ${eur(p.amt)} à ${eur(p.ask)} ${mbPer(t)}` : `Ta part : ${eur(p.ask)} sur ${eur(num(t.amount))} ${mbPer(t)}`}</span></span>
       <span class="chips"><button class="btn sm p" data-a="mb-yes" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Voir et accepter</button><button class="btn sm" data-a="mb-no" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Refuser</button></span></div>`; }).join('')
     + mbOrphans().map(({ acc, t, C }) => `<div class="row mborph" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> n’est plus partagée sur ${esc(ACC[C].name)}</span><span class="rs" style="white-space:normal">${t.nc ? 'Ta part' : 'Ton virement'} de ${eur(mbAmt(t))} ${mbPer(t)} continue</span></span>
       <span class="chips"><button class="btn sm p" data-a="mb-stop" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">L’arrêter</button><button class="btn sm" data-a="mb-keep" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Le garder</button></span></div>`).join('');
 }
-function mbAskDialog(C, tid) {
-  const t = mbTpl(C, tid), p = mbMe(t); if (!p || !(num(p.ask) > 0)) return toast('Déjà traité ✓');
+function mbAskDialog(C, tid, redo) {      // redo : part déjà acceptée, mais mon virement a disparu (app39)
+  const t = mbTpl(C, tid), p0 = mbMe(t), p = p0 && redo ? { ...p0, ask: num(p0.ask) || num(p0.amt) } : p0; if (!p || !(num(p.ask) > 0)) return toast('Déjà traité ✓');
   const L = mbLinked(C, tid), src = L ? [] : mbSources(C, t, p.ask), W = L ? null : mbTwin(C, t), D = L ? [] : mbDups(C, p.ask); if (!L && !src.length) return toast('Ajoute d’abord un compte courant à toi');
-  formDialog({ title: '👥 ' + t.name, ok: 'Accepter', delLabel: 'Refuser',
+  formDialog({ title: '👥 ' + t.name, ok: redo ? 'Recréer' : 'Accepter', delLabel: redo ? 'Ne plus participer' : 'Refuser',
     intro: `<b>${eur(num(t.amount))}</b> ${mbPer(t)}, prélevés sur « ${esc(ACC[C].name)} ». ${L ? `Ta part passe de ${eur(mbAmt(L.t))} à <b>${eur(p.ask)}</b>.` : `Ta part : <b>${eur(p.ask)}</b>. Elle compte dans tes dépenses (${esc(t.cat || 'Autre')}).`}`,
     fields: [...(L ? [] : [{ id: 'src', label: 'Payée depuis', type: 'select', options: src.map(x => x.l), value: src[0].l }, { id: 'how', label: 'Virement vers ' + esc(ACC[C].name), type: 'select', options: [MB_AUTO, MB_HAND], value: t.mb.na ? MB_HAND : MB_AUTO, hint: 'Si tu le notes toi-même, laisse-le sans catégorie : ta part ne comptera qu’une fois.' }]), ...mbTwinField(W), ...mbDupField(D)],
-    onDelete: () => mbNo(C, tid), onSave: v => { const s = src.find(x => x.l === v.src); mbYes(C, tid, s, mbDupOf(D, v.dup), v.how !== MB_HAND, v.rep === FX_YES ? W : null).catch(mbErr); } });
+    onDelete: () => redo ? mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = 0; delete q.ask; q.no = Date.now(); } }).then(() => mbDrop(C, mbpKey(tid, currentUser.uid))).then(() => render()).catch(mbErr) : mbNo(C, tid), onSave: v => { const s = src.find(x => x.l === v.src); mbYes(C, tid, s, mbDupOf(D, v.dup), v.how !== MB_HAND, v.rep === FX_YES ? W : null).catch(mbErr); } });
 }
 const MB_AUTO = 'Automatique', MB_HAND = 'Je le note moi-même';
 let mbBusy = false;
 async function mbYes(C, tid, s, dup, auto = true, twin) {
-  const t = mbTpl(C, tid), p = mbMe(t), amt = num(p?.ask); if (!(amt > 0) || mbBusy) return; mbBusy = true;
+  const t = mbTpl(C, tid), p = mbMe(t), amt = num(p?.ask) || (mbLinked(C, tid) ? 0 : num(p?.amt)); if (!(amt > 0) || mbBusy) return; mbBusy = true;
   try {
-    if (mbLinked(C, tid)) await mbSetPay(C, tid, amt); else { const skip = twin ? await mbCut(twin.acc, twin.t.tmplId) : false; await mbPay(C, t, amt, s.acc, auto ? s.tid : null, auto ? dup : null, auto, skip); }
-    await mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = amt; if (num(q.ask) === amt) delete q.ask; delete q.no; } });
+    const had = mbLinked(C, tid);
+    if (had) await mbSetPay(C, tid, amt); else { await mbDrop(C, mbpKey(tid, currentUser.uid)); const skip = twin ? await mbCut(twin.acc, twin.t.tmplId) : false; await mbPay(C, t, amt, s.acc, auto ? s.tid : null, auto ? dup : null, auto, skip); }
+    await mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = amt; if (num(q.ask) === amt) delete q.ask; delete q.no; if (!had) { if (auto) delete q.nx; else q.nx = 1; } } });
     t.mb.parts.filter(x => !mine(x.u)).forEach(x => pushTo(x.e, meName() + ' a accepté sa part : ' + t.name, 'f')); toast('✓ ' + t.name + ' : ' + eur(amt) + ' ' + mbPer(t));
   } finally { mbBusy = false; render(); }
 }
@@ -148,5 +149,5 @@ function mbUndone() {
 }
 /* ---------- Affichage ---------- */
 const mbRowTxt = x => { const t = S.templates.expenses.find(y => y.tmplId === x.tmplId && y.mb), n = t && mbNames(t), rest = num(x.share); return (n ? 'payé par ' + esc(n) : 'payé par les membres') + (rest > 0 ? ' · ' + eur(rest) + ' sur ce compte' : ''); };
-const mbTag = t => t.mb ? t.mb.parts.filter(p => num(p.amt) || p.ask || p.no).map(p => `<span class="xtag">👥 ${mine(p.u) ? 'Moi' : esc(shortName(p.e))} ${eur(num(p.ask || p.amt))} ${p.ask ? '⏳' : p.no ? '✕' : '✓'}</span>`).join('') : '';
+const mbTag = t => t.mb ? t.mb.parts.filter(p => num(p.amt) || p.ask || p.no).map(p => `<span class="xtag">👥 ${mine(p.u) ? 'Moi' : esc(shortName(p.e))} ${eur(num(p.ask || p.amt))} ${p.ask ? '⏳' : p.no ? '✕' : '✓'}</span>`).join('') + mbGapTag(t) : '';
 const mbCan = t => isShared() && !isSavAcc() && !!t && !t.xfer;

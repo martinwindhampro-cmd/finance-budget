@@ -166,7 +166,7 @@ function rowHTML(x, type, k, opt = {}) {
   const name = x.name || (inc ? 'Recette' : x.cat);
   const sav = isSavAcc(), by = x.by && isShared() ? 'par ' + esc(x.by === currentUser?.email ? 'moi' : x.by.split('@')[0]) : '';
   const meta = [x.mb && x.share != null ? '<b class="half">👥 ' + mbRowTxt(x) + '</b>' : '', x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' ? (x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') : incOf(x) ? esc(incOf(x)) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc && x.isFixed ? '<b class="half">👥 ma part, sans virement auto</b>' : x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.mb ? '' : x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
-  const amount = inc ? '+' + eur(num(x.amount)) : minus(x.share != null ? num(x.amount) : eff(x));   // dépense commune : le montant réellement payé
+  const amount = inc ? '+' + eur(num(x.amount)) : minus(shown(x));   // dépense commune : le montant réellement payé
   let pill = '';
   if (opt.pill !== false && (st !== 'ok' || x.isFixed)) {
     const [cls, txt] = st === 'ok' ? ['ok', inc ? 'Reçu' : 'Payé'] : st === 'late' || st === 'due' ? ['warn', inc ? 'En attente' : 'À payer'] : ['', inc ? 'En attente' : SIMPLE() ? 'À payer' : 'Prévu'];
@@ -244,7 +244,7 @@ function vAccueil() {
       ['= Solde actuel', eur(c.current)], c.bankSet ? 'Solde du 1er saisi par toi.' : 'Solde du 1er calculé depuis le mois précédent. Si ta banque affiche autre chose, clique sur « Solde au 1er » pour recaler.'), 'rt');
   const unpaid = m.expenses.filter(e => e.status !== 'Payé');
   const rapTip = tip('reste à payer', 'Reste à payer', 'Tout ce qui est encore « À payer » ou « Prévu » ce mois-ci.' + eq(
-      unpaid.slice(0, 6).map(e => [esc(e.name || e.cat) + (e.date ? ` (${e.date})` : ''), eur(eff(e))]).concat(unpaid.length > 6 ? [[`+ ${unpaid.length - 6} autres`, eur(sum(unpaid.slice(6), eff))]] : []),
+      unpaid.slice(0, 6).map(e => [esc(e.name || e.cat) + (e.date ? ` (${e.date})` : ''), eur(shown(e))]).concat(unpaid.length > 6 ? [[`+ ${unpaid.length - 6} autres`, eur(sum(unpaid.slice(6), shown))]] : []),
       ['= Reste à payer', eur(c.outPlan)]));
   const vr = c.vr, isNow = k === nowK(), fin = finRange(c);
   const finTip = tip('fin de mois estimée', 'Fin de mois estimée', c.past
@@ -261,7 +261,7 @@ function vAccueil() {
   const nextHTML = next.map(e => {
     const d = parseInt(e.date);
     const when = d ? shortDay(k, d) + (isCur ? (d === today() ? " · aujourd'hui" : ` · dans ${d - today()} j`) : '') : 'sans date';
-    return `<div class="row"><button class="rowb" data-a="open" data-t="expenses" data-id="${e.id}">${ico(e, 'expenses')}<span class="rt"><span class="rn">${esc(e.name || e.cat)}</span><span class="rs">${when}</span></span><span class="ra num">${minus(eff(e))}</span></button></div>`;
+    return `<div class="row"><button class="rowb" data-a="open" data-t="expenses" data-id="${e.id}">${ico(e, 'expenses')}<span class="rt"><span class="rn">${esc(e.name || e.cat)}</span><span class="rs">${when}</span></span><span class="ra num">${minus(shown(e))}</span></button></div>`;
   }).join('') || `<p class="empty">${S.templates.expenses.length ? 'Toutes les charges fixes sont réglées.' : 'Aucune charge fixe. Ajoute-les avec « + Ajouter » et « Répéter chaque mois ».'}</p>`;
 
   // Derniers mouvements
@@ -411,7 +411,7 @@ function vBudgets() {
   const sel = UI.calDay ? sorted.filter(e => parseInt(e.date) === UI.calDay) : null;
   const todo = (sel || sorted).filter(e => e.status !== 'Payé'), done = (sel || sorted).filter(e => e.status === 'Payé');
   const line = e => rowHTML(e, 'expenses', k, { sub: e.date ? shortDay(k, parseInt(e.date)) : 'sans date' });
-  const paidTot = sum(fixed.filter(e => e.status === 'Payé'), eff), todoTot = sum(fixed.filter(e => e.status !== 'Payé'), eff);
+  const paidTot = sum(fixed.filter(e => e.status === 'Payé'), shown), todoTot = sum(fixed.filter(e => e.status !== 'Payé'), shown);
 
   V.innerHTML = `
   <section class="card" aria-label="Répartition des recettes" style="display:flex;flex-direction:column;gap:14px">

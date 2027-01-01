@@ -50,13 +50,13 @@ function searchScopeHTML() {
 function searchAllHTML(q) {
   const R = searchAll(q, UI.flt), all = R.flatMap(r => r.items), n = all.length;
   if (!n) return `<p class="empty">Aucun résultat pour « ${esc(UI.q)} », tous mois confondus.</p>`;
-  const out = sum(all.filter(i => i[1] === 'expenses' && (isSavAcc() || !xferPlain(i[0]))).map(i => i[0]), eff), inc = sum(all.filter(i => i[1] === 'incomes' && (isSavAcc() || !incPlain(i[0]))).map(i => i[0])), tr = isSavAcc() ? 0 : sum(all.filter(i => i[1] === 'expenses' ? xferPlain(i[0]) : incPlain(i[0])).map(i => i[0]));
-  let shown = 0;
+  const out = sum(all.filter(i => i[1] === 'expenses' && (isSavAcc() || !xferPlain(i[0]))).map(i => i[0]), e => e.mb ? shown(e) : eff(e)), inc = sum(all.filter(i => i[1] === 'incomes' && (isSavAcc() || !incPlain(i[0]))).map(i => i[0])), tr = isSavAcc() ? 0 : sum(all.filter(i => i[1] === 'expenses' ? xferPlain(i[0]) : incPlain(i[0])).map(i => i[0]));
+  let nb = 0;
   return `<p class="qtotal"><b>${n} résultat${n > 1 ? 's' : ''}</b>${out ? ' · dépenses <b class="num">' + eur(out) + '</b>' : ''}${inc ? ' · recettes <b class="num">' + eur(inc) + '</b>' : ''}${tr ? ' · transferts <b class="num">' + eur(tr) + '</b>' : ''}</p>`
     + R.map(r => {
-      if (shown >= 200) return '';
-      const items = r.items.slice(0, 200 - shown); shown += items.length;
-      return `<div class="lbl">${mlab(r.k)}</div>` + items.map(([x, t]) => `<button class="row rowb grow-row" data-a="g-open" data-k="${esc(r.k)}" data-t="${t}" data-id="${esc(x.id)}">${ico(x, t)}<span class="rt"><span class="rn">${esc(x.name || x.cat)}</span><span class="rs">${x.date ? 'le ' + esc(x.date) + ' · ' : ''}${esc(t === 'incomes' ? incOf(x) || 'Recette' : x.cat)}${x.fx ? ' · ' + esc(fxFmt(x.fx.amt, x.fx.cur)) : ''}</span></span><b class="num" style="${t === 'incomes' ? 'color:var(--ok)' : ''}">${t === 'incomes' ? '+' : '−'}${eur(eff(x))}</b></button>`).join('');
+      if (nb >= 200) return '';
+      const items = r.items.slice(0, 200 - nb); nb += items.length;
+      return `<div class="lbl">${mlab(r.k)}</div>` + items.map(([x, t]) => `<button class="row rowb grow-row" data-a="g-open" data-k="${esc(r.k)}" data-t="${t}" data-id="${esc(x.id)}">${ico(x, t)}<span class="rt"><span class="rn">${esc(x.name || x.cat)}</span><span class="rs">${x.date ? 'le ' + esc(x.date) + ' · ' : ''}${esc(t === 'incomes' ? incOf(x) || 'Recette' : x.cat)}${x.fx ? ' · ' + esc(fxFmt(x.fx.amt, x.fx.cur)) : ''}</span></span><b class="num" style="${t === 'incomes' ? 'color:var(--ok)' : ''}">${t === 'incomes' ? '+' : '−'}${eur(t === 'incomes' ? eff(x) : shown(x))}</b></button>`).join('');
     }).join('') + (n > 200 ? '<p class="note">200 premiers résultats affichés : précise la recherche.</p>' : '');
 }
 

@@ -32,6 +32,7 @@ async function savTick(force) {
   if (tickBusy || !currentUser || !loaded || !Ubase || navigator.onLine === false || (!force && Date.now() - tickAt < 60e3)) return; tickBusy = true; tickAt = Date.now();
   try {
     if (goalsAuto()) userMut(() => {});
+    await mbTidy();
     // Compte d'épargne pas ouvert depuis le mois dernier : son solde affiché (summary) est remis à jour
     for (const id of savAccIds().filter(x => x !== active && ACC[x].summary?.k !== nowK())) {
       if (!accFresh(id)) { tickAt = 0; continue; } const s = inAcc(id, summaryOf); if (s) await accDoc(id).update({ summary: s });
