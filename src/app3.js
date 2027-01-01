@@ -85,7 +85,7 @@ function hRows() {
     // (avant : toujours le calcul, qui pouvait contredire le solde réel saisi au 1er du mois suivant)
     const k1 = shiftK(k, 1), nx = S.months[k1], real = !cur && !!nx && nx.bankBalance != null;
     const end = cur ? c.est : chainBalance(k1), gap = real ? end - c.est : 0;
-    return { k, m, inc: c.incAll, out: c.outMine, sav: c.saving, net: c.incAll - c.outMine, tx: c.incAll > 0 ? (c.incAll - c.outMine) / c.incAll * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
+    return { k, m, inc: c.incMine, out: c.outMine, sav: c.saving, net: c.incMine - c.outMine, tx: c.incMine > 0 ? (c.incMine - c.outMine) / c.incMine * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
 }
 // Petit repère sous « Solde fin » : réel (✓), calculé (≈), estimé (mois en cours) et écart avec les opérations saisies
 const endMark = r => r.src === 'real' ? ` <small class="note" title="Solde réel saisi au 1er du mois suivant">✓</small>${r.gap ? `<br><small class="note num" style="color:${r.gap > 0 ? 'var(--ok)' : 'var(--bad)'}">écart ${r.gap > 0 ? '+' : '−'}${eur0(Math.abs(r.gap))}</small>` : ''}` : ` <small class="note" title="${r.src === 'est' ? 'Estimation : le mois n’est pas fini' : 'Calculé d’après tes opérations'}">≈</small>`;
@@ -118,7 +118,7 @@ function vHistorique() {
     <div class="kp"><span>Mois le plus lourd</span><b>${MN[+worst.k.slice(5) - 1]}</b><small class="num">${eur0(worst.out)} dépensés</small></div>
     <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
   </div>
-  <div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
+  ${isSavAcc() || !R.some(r => r.m.expenses.some(xferPlain) || r.m.incomes.some(incPlain)) ? '' : '<p class="note">Les simples transferts entre tes comptes ne comptent ni en recettes ni en dépenses. Pour qu’un virement compte, donne-lui une catégorie.</p>'}<div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
   <div class="grid2 insights">${compareHTML()}${forecastHTML()}</div>
   <section class="card"><div class="ch"><h2>Recettes et dépenses</h2></div><div class="cvh"><canvas id="c-hist"></canvas></div></section>
   <div class="grid2">
@@ -173,7 +173,7 @@ function vParametres() {
     fixes: () => `${shfixWrongHTML()}  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
     <div class="tw"><table class="tpl"${isSavAcc() ? '' : ' style="min-width:560px"'}><thead><tr><th>Jour</th><th style="width:45%">Libellé</th>${isSavAcc() ? '' : '<th>Catégorie</th>'}<th>Montant</th><th></th></tr></thead><tbody>
-    ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td>${isSavAcc() ? '' : `<td>${incXfer(t) ? '' : `<select data-f="icat" aria-label="Catégorie"><option value="">${INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}</td>`}<td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
+    ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td>${isSavAcc() ? '' : `<td>${`<select data-f="icat" aria-label="Catégorie"><option value="">${incXfer(t) ? 'Simple transfert' : INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}</td>`}<td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
     </tbody></table></div></section>
   <section class="card"><div class="ch"><h2>Charges fixes</h2><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">${subsBtnHTML()}<button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></span></div>
     <div class="tw"><table class="tpl" style="min-width:760px"><thead><tr><th>Jour</th><th></th><th>Libellé</th><th>Catégorie</th><th>Montant</th><th>Fréquence</th><th>Partage</th><th>Site web (logo)</th><th></th></tr></thead><tbody>
@@ -292,7 +292,7 @@ function paintPanel() {
     ${ex && !d.xfer ? compPanelHTML() : ''}
     <label class="fl">Libellé<input class="in" id="pn-n" list="pn-dl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses' : 'ex. Salaire'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     ${ex ? `<div class="fl">Catégorie<div class="chips">${(d.xfer ? ['Virement', ...S.categories.filter(c => c !== 'Virement')] : S.categories).map(c => `<button class="chip cat${c === d.cat ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
-      ${P.addCat ? `<span style="display:flex;gap:8px"><input class="in" id="pn-nc" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>` : ''}</div>` : P.type === 'incomes' && !sav && !incXfer(d) ? incChipsHTML(d) : ''}
+      ${P.addCat ? `<span style="display:flex;gap:8px"><input class="in" id="pn-nc" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>` : ''}</div>` : P.type === 'incomes' && !sav ? incChipsHTML(d) : ''}
     ${sav ? '' : `<div class="fl">Icône
       <div class="seg" role="group" aria-label="Icône"><button class="${P.icon === 'cat' ? 'on' : ''}" data-p="icon" data-v="cat">${ex ? 'Catégorie' : 'Par défaut'}</button><button class="${P.icon === 'site' ? 'on' : ''}" data-p="icon" data-v="site">Logo du site</button><button class="${P.icon === 'img' ? 'on' : ''}" data-p="icon" data-v="img">Mon image</button></div>
       ${P.icon === 'site' ? `<span style="display:flex;gap:10px;align-items:center">${ico({ cat: d.cat, site: cleanSite(d.site) }, P.type)}<input class="in" id="pn-site" value="${esc(d.site || '')}" data-pf="site" placeholder="Site web, ex. monfournisseur.fr" style="font-weight:500"></span><small>L'icône est fournie par le site lui-même (service d'icônes de Google).</small>` : ''}
@@ -381,7 +381,7 @@ function savePanel() {
     const m = month(k);
     const clean = { name: d.name.trim() || (t === 'incomes' ? 'Recette' : d.cat), amount: Math.round(amt * 100) / 100, date: day(d.date), status: d.status };
     if (t === 'expenses') Object.assign(clean, isSavAcc() ? { cat: 'Autre', isDivided: false } : { cat: d.cat, isDivided: !!d.isDivided });
-    const incC = t === 'incomes' && !isSavAcc() && !(xf?.kind === 'acc'); if (incC && d.icat) clean.icat = d.icat;
+    const incC = t === 'incomes' && !isSavAcc(); if (incC && d.icat) clean.icat = d.icat;
     const setIcon = x => { delete x.site; delete x.img; if (icon === 'site' && cleanSite(d.site)) x.site = cleanSite(d.site); if (icon === 'img' && d.img) x.img = d.img; };
     if (fx) clean.fx = fx;
     let x;

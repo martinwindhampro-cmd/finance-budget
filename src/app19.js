@@ -22,7 +22,7 @@ function yearReview(y) {
   keys.forEach(k => {
     const m = S.months[k], t = catTotals(m), mo = Object.values(t).reduce((a, b) => a + b, 0);
     Object.entries(t).forEach(([c, v]) => cats[c] = (cats[c] || 0) + v);
-    out += mo; inc += sum(m.incomes.filter(i => i.status === 'Reçu' && !i.xfer));
+    out += mo; inc += sum(m.incomes.filter(i => i.status === 'Reçu' && !incPlain(i)));
     if (!worst || mo > worst.v) worst = { k, v: mo };
     m.expenses.filter(e => !e.isFixed && !xferPlain(e) && !e.nc && eff(e) > 0).forEach(e => {
       if (!biggest || eff(e) > biggest.amount) biggest = { name: e.name || e.cat, amount: eff(e), k };

@@ -57,7 +57,7 @@ const oldDays = t => t ? Math.round((isoDay(todayISO()) - isoDay(t)) / 864e5) : 
 const pxNote = i => !i.lines.length ? 'Tout est en espèces, rien n’est investi' : !i.last ? 'Cours pas encore reçus : valeur au prix d’achat' : 'Cours relevé ' + atTxt(i.first) + (oldDays(i.first) > 5 ? ' ⚠ pas à jour' : '');
 
 /* ---------- Valeur du jour (courbes) ---------- */
-const savTotal = () => { const SB = savBankIds().filter(savIncluded); return SB.some(id => !ACC[id].summary) ? null : r2(sum(accs(), a => aBal(a)) + sum(SB, id => num(ACC[id].summary.current))); };
+const savTotal = () => { const SB = savCountIds(); return SB.some(id => !ACC[id].summary) ? null : r2(sum(accs(), a => aBal(a)) + sum(SB, id => num(ACC[id].summary.current))); };
 const setDay = (L, v) => { const d = todayISO(); L = (Array.isArray(L) ? L : []).filter(x => x.id !== d); L.push({ id: d, v }); return L.sort((x, y) => x.id < y.id ? -1 : 1).slice(-SAV_DAYS); };
 const lastV = L => { const x = Array.isArray(L) && L[L.length - 1]; return x && x.id === todayISO() ? num(x.v) : null; };
 function savRecord() {      // note les valeurs du jour dans U ; dit si quelque chose a changé
@@ -78,7 +78,7 @@ function pxAuto() {
   return (hasEtf() || (U.fav || []).length || UI.view === 'epargne' ? pxLoad() : Promise.resolve(false)).then(ch => {
     if (!currentUser || !loaded) return;
     if (ch && UI.view === 'epargne') render();
-    if (Date.now() - pxAutoAt > 30 * 60e3 && (accs().length || savBankIds().length)) { pxAutoAt = Date.now(); if (savRecord()) saveUser(); }
+    if (Date.now() - pxAutoAt > 30 * 60e3 && (accs().length || savBankIds().length || savLinkIds().length)) { pxAutoAt = Date.now(); if (savRecord()) saveUser(); }
   });
 }
 setInterval(pxAuto, 60e3); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(pxAuto, 1500); });
@@ -86,7 +86,7 @@ setInterval(pxAuto, 60e3); addEventListener('visibilitychange', () => { if (docu
 // Total de l'épargne : un point par fin de mois (soldes saisis), puis un point par jour. Avec un compte bancaire d'épargne, seulement les jours notés (son passé n'est pas connu ici)
 function savPoints(tot) {
   const D = (U.savDays || []).filter(x => x.id < todayISO()), d0 = D.length ? D[0].id : todayISO(), A = accs(), M = [];
-  if (!savBankIds().some(savIncluded)) [...new Set(A.flatMap(a => Object.keys(a.hist || {})))].sort().forEach(k => { const id = k + '-' + String(dim(k)).padStart(2, '0'); if (id < d0) M.push({ id, v: r2(sum(A, a => histBal(a, k))) }); });
+  if (!savCountIds().length) [...new Set(A.flatMap(a => Object.keys(a.hist || {})))].sort().forEach(k => { const id = k + '-' + String(dim(k)).padStart(2, '0'); if (id < d0) M.push({ id, v: r2(sum(A, a => histBal(a, k))) }); });
   return [...M, ...D, { id: todayISO(), v: tot }];
 }
 const gainHTML = (g, p) => `<span class="gain ${g < 0 ? 'neg' : g > 0 ? 'pos' : ''} num">${g < 0 ? '▼ ' : g > 0 ? '▲ ' : ''}${sgn(g)} (${pc1(p)})</span>`;
