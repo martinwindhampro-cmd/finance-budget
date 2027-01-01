@@ -12,15 +12,15 @@ run(async () => {
   ok('Avant : 750 € dans les statistiques du commun', st(A).out === 750);
 
   console.log('— 1. Réglage depuis le compte commun');
-  A.eval("UI.pt='fixes';go('parametres')"); await click(A, '#v-parametres [data-id=loy] [data-a=tshare]');
+  A.eval("UI.pt='fixes';go('parametres')"); await click(A, '#v-fixes [data-id=loy] [data-a=tshare]');
   ok('375 € chacun proposés', $q(A, '#f_p0').value === '375' && $q(A, '#f_p1').value === '375' && /Ma part vient de/.test(text(A, '#dlg')), text(A, '#dlg'));
   $q(A, '#f_p0').value = '500'; sub(A); ok('Parts trop grandes : refusé', $q(A, '#dlg').open); $q(A, '#f_p0').value = '375'; sub(A); await wait(1200);
   let s = st(A); ok('En attendant B : 375 € restent comptés sur le commun', s.out === 375 && s.cash === 750 && s.inc === 0 && s.inAll === 375, JSON.stringify(s));
   ok('Mon virement est créé, classé Logement', meta(pa).expenses.some(t => t.name === 'Loyer' && t.amount === 375 && t.cat === 'Logement' && t.xfer.acc === C));
 
   console.log('— 2. B accepte');
-  B.eval("go('accueil')"); ok('Demande sur l’accueil de B', /Loyer.*Commun.*Ta part : 375,00\s€ sur 750,00/.test(text(B, '#v-accueil .mbask')), text(B, '#v-accueil .mbask')); ok('Comptée dans la pastille', B.eval('validCount()') === 1);
-  await click(B, '#v-accueil [data-a=mb-yes]'); sub(B); await wait(1500); await wait(300);
+  B.eval("go('messages')"); ok('Demande dans les alertes de B', /Loyer.*Commun.*Ta part : 375,00\s€ sur 750,00/.test(text(B, '#v-messages .mbask')), text(B, '#v-messages .mbask')); ok('Comptée dans la pastille', B.eval('validCount()') === 1);
+  await click(B, '#v-messages [data-a=mb-yes]'); sub(B); await wait(1500); await wait(300);
   s = st(A); ok('Commun : solde −750 +750, aucune statistique', s.out === 0 && s.inc === 0 && s.cash === 750 && s.inAll === 750 && s.log === 0, JSON.stringify(s));
   ok('Commun : mois suivant pareil', st(A, 'shiftK(nowK(),1)').out === 0 && st(A, 'shiftK(nowK(),1)').cash === 750);
   s = st(B); ok('B : 375 € de Logement', s.out === 375 && s.log === 375 && s.cash === 375, JSON.stringify(s)); ok('Plus de demande', !B.eval('mbCount()') && !A.eval('mbCount()'));
@@ -30,17 +30,17 @@ run(async () => {
   ok('Payé et enregistré : toujours aucune statistique', st(A).out === 0 && !Object.keys(J(A, 'catTotals(month(nowK()))')).length && J(A, 'month(nowK()).expenses[0].share') === 0);
 
   console.log('— 3. Le loyer passe à 760 €');
-  A.eval("go('parametres')"); const el = $q(A, '#v-parametres [data-id=loy] [data-f=amount]'); el.value = '760'; el.dispatchEvent(new A.Event('change', { bubbles: true })); await wait(1800);
+  A.eval("go('parametres')"); const el = $q(A, '#v-fixes [data-id=loy] [data-f=amount]'); el.value = '760'; el.dispatchEvent(new A.Event('change', { bubbles: true })); await wait(1800);
   ok('Ma part : 380 € tout de suite ; celle de B inchangée', cT('Loyer').mb.parts.map(p => p.amt).join() === '380,375' && inc() === '375+380' && cT('Loyer').share === 5, JSON.stringify(cT('Loyer').mb) + inc());
-  B.eval("go('accueil')"); ok('B : « passerait de 375 à 380 »', /passerait de 375,00\s€ à 380,00/.test(text(B, '#v-accueil .mbask')), text(B, '#v-accueil .mbask'));
-  await click(B, '#v-accueil [data-a=mb-yes]'); ok('B n’a pas de compte à choisir', !$q(B, '#f_src')); sub(B); await wait(1500);
+  B.eval("go('messages')"); ok('B : « passerait de 375 à 380 »', /passerait de 375,00\s€ à 380,00/.test(text(B, '#v-messages .mbask')), text(B, '#v-messages .mbask'));
+  await click(B, '#v-messages [data-a=mb-yes]'); ok('B n’a pas de compte à choisir', !$q(B, '#f_src')); sub(B); await wait(1500);
   ok('B accepte : tout est couvert', inc() === '380+380' && cT('Loyer').share === 0 && B.eval("S.templates.expenses.find(t=>t.name==='Loyer').amount") === 380, inc());
   ok('Un seul virement chacun', meta(pb).expenses.filter(t => t.name === 'Loyer').length === 1 && meta(C).incomes.length === 2);
 
   console.log('— 4. B change, puis arrête son virement');
-  B.eval("UI.pt='fixes';go('parametres')"); const tb = B.eval("S.templates.expenses.find(t=>t.name==='Loyer').tmplId"), eb = $q(B, `#v-parametres [data-id="${tb}"] [data-f=amount]`); eb.value = '300'; eb.dispatchEvent(new B.Event('change', { bubbles: true })); await wait(1800);
+  B.eval("UI.pt='fixes';go('parametres')"); const tb = B.eval("S.templates.expenses.find(t=>t.name==='Loyer').tmplId"), eb = $q(B, `#v-fixes [data-id="${tb}"] [data-f=amount]`); eb.value = '300'; eb.dispatchEvent(new B.Event('change', { bubbles: true })); await wait(1800);
   ok('Virement baissé à 300 € : 80 € reviennent au commun', cT('Loyer').share === 80 && inc() === '300+380', cT('Loyer').share + ' ' + inc());
-  await click(B, `#v-parametres [data-id="${tb}"] [data-a=tdel]`); await wait(1500); ok('Supprimé : sa part revient au commun', cT('Loyer').share === 380 && inc() === '380', cT('Loyer').share + ' ' + inc());
+  await click(B, `#v-fixes [data-id="${tb}"] [data-a=tdel]`); await wait(1500); ok('Supprimé : sa part revient au commun', cT('Loyer').share === 380 && inc() === '380', cT('Loyer').share + ' ' + inc());
 
   console.log('— 5. Virement et recette déjà notés : reliés, pas doublés');
   await open(A, C); A.eval("mutate(()=>{tplAdd('expenses',{tmplId:'box',name:'Box',amount:40,date:'8',cat:'Logement',isDivided:false},nowK());tplAdd('incomes',{tmplId:'imb',name:'Marion box',amount:20,date:'8'},nowK());month(nowK()).incomes.find(i=>i.name==='Marion box').status='Reçu'},false)"); await wait(300);
@@ -55,7 +55,7 @@ run(async () => {
   A.eval("mutate(()=>{tplAdd('expenses',{tmplId:'eau',name:'Eau',amount:30.01,date:'9',cat:'Logement',isDivided:false},nowK())},false)"); A.eval("mbDialog('eau')"); ok('Montant impair : 15,01 et 15', $q(A, '#f_p0').value === '15,01' && $q(A, '#f_p1').value === '15'); sub(A); await wait(1200);
   await B.eval(`mbNo('${C}','eau')`); await wait(500); ok('Refusé : sa part reste au commun, rien chez B', cT('Eau').share === 15 && !meta(pb).expenses.some(t => t.name === 'Eau') && !B.eval('mbAsks().length'));
   await A.eval("mbEdit(active,'box',x=>{delete x.mb;delete x.share})"); await wait(1500); ok('Arrêté : le commun compte de nouveau la charge', cT('Box').share === undefined && mon(C).expenses.find(e => e.name === 'Box').share === undefined);
-  B.eval("go('accueil')"); ok('B choisit quoi faire de son virement', /n’est plus partagée/.test(text(B, '#v-accueil .mborph'))); await click(B, '#v-accueil [data-a=mb-stop]'); await wait(1000);
+  B.eval("go('messages')"); ok('B choisit quoi faire de son virement', /n’est plus partagée/.test(text(B, '#v-messages .mborph'))); await click(B, '#v-messages [data-a=mb-stop]'); await wait(1000);
   ok('Arrêté des deux côtés ; le virement déjà payé reste', !meta(pb).expenses.some(t => t.name === 'Box') && mon(pb).expenses.some(e => e.name === 'Box' && e.status === 'Payé') && mon(C).incomes.some(i => i.name === 'Box' && i.status === 'Reçu'));
   ok('A aussi est prévenu', A.eval('mbOrphans().length') === 1); ok('Budgets d’un compte simple : bouton habituel', (await open(A, pa), !A.eval("mbCan({tmplId:'x'})")));
   end();

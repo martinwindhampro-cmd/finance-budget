@@ -25,9 +25,9 @@ run(async () => {
 
   console.log('— Réglages et fiche');
   w.eval("UI.pt='fixes';go('parametres')"); await wait(60);
-  await change(w, '#v-parametres tr[data-id=q1] select[data-f=every]', '6');
-  ok('Choisir « tous les 6 mois » dans la liste', J(w, "S.templates.expenses.find(t=>t.tmplId==='q1').every") === 6 && !!$q(w, '#v-parametres tr[data-id=q1] input[data-f=anchor]'));
-  await change(w, '#v-parametres tr[data-id=q1] input[data-f=anchor]', K(1));
+  await change(w, '#v-fixes tr[data-id=q1] select[data-f=every]', '6');
+  ok('Choisir « tous les 6 mois » dans la liste', J(w, "S.templates.expenses.find(t=>t.tmplId==='q1').every") === 6 && !!$q(w, '#v-fixes tr[data-id=q1] input[data-f=anchor]'));
+  await change(w, '#v-fixes tr[data-id=q1] input[data-f=anchor]', K(1));
   ok('Choisir le mois de la prochaine échéance', has(1, 'q1') && has(7, 'q1') && !has(3, 'q1'));
   w.eval("go('accueil');cur=keyDate(nowK());openPanel('expenses')"); await wait(80);
   await type(w, '#pn-a', '600'); await type(w, '#pn-n', 'Taxe foncière');

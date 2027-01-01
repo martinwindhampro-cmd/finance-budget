@@ -37,7 +37,7 @@ run(async () => {
 
   console.log('— Virement automatique et compte épargne');
   w.eval("mutate(()=>{tplAdd('incomes',{tmplId:'ra',name:'Auto',amount:30,date:'3',xfer:{kind:'acc',acc:'x',auto:true,rid:'r'}},nowK())},false)"); w.eval("UI.pt='fixes';go('parametres')");
-  const s = $q(w, '#v-parametres [data-id=ra] [data-f=icat]'); s.value = 'Cadeau'; s.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(200);
+  const s = $q(w, '#v-fixes [data-id=ra] [data-f=icat]'); s.value = 'Cadeau'; s.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(200);
   ok('Recette fixe par virement : catégorie gardée le mois suivant', w.eval("month(shiftK(nowK(),1)).incomes.find(i=>i.tmplId==='ra').icat") === 'Cadeau');
   const e = await w.eval("createAccount({name:'Livret',kind:'epargne'})"); await open(e); w.eval("mutate(()=>{month(nowK()).incomes.push({id:'v',name:'Versement',amount:40,date:'1',status:'Reçu',xfer:{id:'q',kind:'acc',acc:'x'}})},false)");
   ok('Compte épargne : les versements restent comptés', hist() === '40/0', hist());

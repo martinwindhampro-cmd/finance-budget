@@ -3,7 +3,7 @@
    Compté UNE fois : le total additionne les placements saisis + savCountIds() (comptes d'épargne comptés ∪ comptes rattachés, sans doublon).
    `inc` = ce compte était-il compté avant le rattachement ? Remis en place quand on le détache. */
 const savLinkIds = () => Object.keys(U.savLink || {}).filter(id => ACC[id] && accIds.includes(id));
-const savCountIds = () => [...new Set([...savBankIds().filter(savIncluded), ...savLinkIds()])];
+const savCountIds = () => [...new Set([...savBankIds(), ...savLinkIds()])].filter(id => savOn('acc:' + id));
 // Vu comme un placement (affichage seulement : jamais rangé dans U.savAcc)
 const linkAs = id => ({ id: 'acc:' + id, link: id, name: ACC[id].name, bank: U.savLink[id].bank || ACC[id].bank || '', type: 'Autre', hist: { [nowK()]: num(ACC[id].summary?.current) } });
 const linkSub = id => 'Compte ' + (ACC[id].bank || (isSavAcc(id) ? 'épargne' : 'courant'));

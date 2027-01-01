@@ -4,7 +4,7 @@
    2. Un projet (U.goals) : { id, name, target, saved, date, emo, at, h:[{ id, d: jour, v, i? }], src, mon:{ a, d, from, rid?, acc? }, skip:[id] }.
       h = versements (négatif = utilisé, i = mis de côté au départ) ; saved = leur somme, gardé pour les appareils en v66. Un écart entre les deux = correction faite par un ancien appareil.
       src = où est l'argent : '' ailleurs, 'acc:ID' un de mes comptes, sinon l'id d'un placement. mon = versement mensuel ; rid = virement automatique qui l'apporte : compté quand il est coché payé.
-   3. Long terme = total de l'épargne − ce que les projets gardent sur un placement compté. U.savDays reste le TOTAL.                                                                        */
+   3. Épargne affichée = total − ce que les projets gardent sur un placement compté (app35.js). U.savDays (total de chaque jour) est toujours noté, mais la courbe ne s'en sert plus depuis la v68. */
 
 /* ---------- Lire un de mes comptes sans l'ouvrir ---------- */
 let AX = {}; const accVer = a => [a.updatedAt || 0, (a.meta || '').length, js(a.summary || 0)].join('|');
@@ -52,7 +52,7 @@ setInterval(savTick, 4000);
 function accCard(id) {
   const a = ACC[id], I = accInt(id), bal = accBal(id), on = isCnt(id), cfg = id === active ? S.sav : accSav(id);
   const foot = !on ? 'Pas compté dans ton épargne' : I && bal > 0 ? taPlus(I.day) + ' aujourd’hui · ' + pcTxt(I.rate) : cfg ? pcTxt(num(cfg.rate)) + ' par an' : isSavAcc(id) ? 'Taux à renseigner' : linkSub(id);
-  return `<button class="scd${on ? '' : ' off'}" style="--c:#1F4E9E" data-a="liv-open" data-id="acc:${esc(id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc([U.savLink?.[id]?.bank || a.bank, membersOf(id).length > 1 ? 'partagé à ' + membersOf(id).length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</small></span>${sparkHTML(accPts(id) || [], 1)}</span><span class="s2"><strong class="num">${a.summary ? eur(bal) : '—'}</strong><small class="num">${esc(foot)}</small></span></button>`;
+  return `<button class="scd${on ? '' : ' off'}" style="--c:#1F4E9E" data-a="liv-open" data-id="acc:${esc(id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc([U.savLink?.[id]?.bank || a.bank, membersOf(id).length > 1 ? 'partagé à ' + membersOf(id).length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</small></span>${sparkHTML(basePts('acc:' + id), 1)}</span><span class="s2"><strong class="num">${a.summary ? eur(bal) : '—'}</strong><small class="num">${esc(foot)}</small></span></button>`;
 }
 // Solde en fin de journée, aux jours où il a changé
 const accPts = id => inAcc(id, () => {
@@ -66,7 +66,7 @@ const accPts = id => inAcc(id, () => {
   return [...L.filter(p => p.id < now), { id: now, v: accBal(id) }].map(p => ({ id: p.id, v: Math.max(0, p.v) }));
 });
 function vCompte(id) {
-  const a = ACC[id], I = accInt(id), c = I?.c, D = I?.D, bal = accBal(id), linked = savLinkIds().includes(id), on = isCnt(id), K = `data-id="acc:${esc(id)}"`, P_ = accPts(id);
+  const a = ACC[id], I = accInt(id), c = I?.c, D = I?.D, bal = accBal(id), K = `data-id="acc:${esc(id)}"`, P_ = accState(id) ? basePts('acc:' + id) : null;
   const cv = P_ ? curveHTML(P_, UI.savP || '6M', { id: 'acc', act: 'sav-per' }) : null, res = goals().filter(g => g.src === 'acc:' + id), resv = gOn('acc:' + id), pl = c?.tx ? taPlanOf(c) : '', t = c?.tx ? TA.get(c.tx.id) : null;
   const k1 = D ? r2(sum(D.paid.filter(p => p.id.slice(0, 7) === nowK()), p => p.v)) : 0, paid = D ? D.paid.slice().reverse() : [], all = UI.accAll ? 60 : 4;
   return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="acc-rate" ${K} aria-label="Taux et versement">${svg('gear', 20)}</button>`)}
@@ -76,7 +76,7 @@ function vCompte(id) {
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', K, 1)}${actBtn('dn', 'Retirer', 'sav-out', K)}${actBtn('out', 'Ouvrir', 'link-go', `data-id="${esc(id)}"`)}</div></section>
   <div class="slg"><div class="slc">${D ? `<section class="card sl" aria-label="Derniers intérêts versés">${secH('Derniers intérêts versés', paid.length > 4 ? lnk(UI.accAll ? 'Réduire' : 'Tout voir', 'acc-all') : '')}${paid.length ? paid.slice(0, all).map(p => `<div class="trow"><span class="tbtn"><span class="tcode iv">${svg('plus', 18)}</span><span class="rt"><span class="rn">${esc(dayTxt(p.id))}</span><span class="rs">Après impôt</span></span><span class="pv"><b class="num gain pos">+${eur(p.v)}</b></span></span></div>`).join('') : `<p class="note">Le premier versement arrive ${taWhen(D.next.id) === 'ce soir' ? 'ce soir' : 'le ' + taWhen(D.next.id)}. Dans le compte, tout le mois tient sur une seule ligne « Intérêts ».</p>`}</section>` : ''}
     ${res.length ? `<section class="card sl">${secH('Gardé pour tes projets', `<b class="num">${eur(resv)}</b>`)}${res.map(g => gRow(g)).join('')}</section>` : ''}
-    <section class="card sl">${secH('Dans mon épargne')}${linked ? `<div class="kv"><span>Rangé avec</span><b>${esc(U.savLink[id].bank || a.bank || 'Sans banque')}</b></div>${lnk('Modifier ou détacher', 'link-open', `data-id="${esc(id)}"`)}` : `<label class="swr"><span>Compter ce compte dans mon épargne</span><span class="swi"><input type="checkbox" data-a="sav-incl" data-id="${esc(id)}" ${on ? 'checked' : ''} aria-label="Compter ce compte dans mon épargne"><i></i></span></label>`}</section></div>
+    ${savOptHTML('acc:' + id)}</div>
   ${I ? `<section class="card sl" aria-label="Mon taux">${secH('Mon taux', `<b>${pcTxt(I.rate)}${I.T.length > 1 ? ' en moyenne' : ''}</b>`)}${I.T.length > 1 ? taTierHTML(I.T, Math.max(0, bal)) : ''}
     ${pl ? taKv('Formule', esc(pl)) : ''}${taKv('Calcul', c.calc === 'd' ? 'Chaque jour' : c.calc === 'q' ? 'Par quinzaine' : 'Fin de mois')}${taKv('Versement', c.pay === 'day' ? 'Chaque jour ouvré' : c.pay === 'month' ? 'Chaque mois' : 'Le 31 décembre')}${c.tax === 'net' ? '' : taKv('Impôt déduit', pcTxt(r2((1 - savNet(c)) * 100)))}${taKv('Sur un an, au solde actuel', '+' + eur(I.net(taGross(I.T, Math.max(0, bal)))))}${c.cap > 0 ? taKv('Plafond', bal >= c.cap ? 'Atteint (' + eur0(c.cap) + ')' : 'Reste ' + eur0(c.cap - bal)) : ''}
     ${lnk('Modifier', 'acc-rate', K)}<p class="note">${D ? 'Compté depuis le ' + dayTxt(c.from) + '. Les intérêts du week-end arrivent le jour ouvré suivant. ' : ''}Estimation : le montant exact est celui de ta banque.${t && !t.ok ? ' Taux à vérifier auprès de ta banque.' : ''}</p></section>`
@@ -115,11 +115,10 @@ function mergeGoal(b, l, r) {
 }
 const gAt = (g, d, back) => Math.max(0, sum(gH(g).filter(x => x.d <= d || (back && x.i)), x => num(x.v)));      // back : la somme de départ vaut aussi pour les jours d'avant (long terme)
 const srcAcc = g => String(g.src || '').startsWith('acc:') ? g.src.slice(4) : null, srcPl = g => g.src && !srcAcc(g) ? accs().find(a => a.id === g.src) || null : null;
-const srcBal = src => src.startsWith('acc:') ? (isCnt(src.slice(4)) ? accBal(src.slice(4)) : 0) : (a => a ? aBal(a) : 0)(accs().find(x => x.id === src));
+const srcBal = src => src.startsWith('acc:') ? (isCnt(src.slice(4)) ? accBal(src.slice(4)) : 0) : (a => a && savOn(src) ? aBal(a) : 0)(accs().find(x => x.id === src));
 const srcName = g => srcAcc(g) ? (ACC[srcAcc(g)] ? accName(srcAcc(g)) + (ACC[srcAcc(g)].bank ? ' · ' + ACC[srcAcc(g)].bank : '') : '') : (a => a ? a.name + (savBank(a) ? ' · ' + savBank(a) : '') : '')(srcPl(g));
 const gOn = (src, d = todayISO()) => Math.min(Math.max(0, srcBal(src)), sum(goals().filter(g => g.src === src), g => gAt(g, d, 1)));
 const gAlloc = (d = todayISO()) => r2(sum([...new Set(goals().map(g => g.src).filter(Boolean))], s => gOn(s, d)));      // argent des projets déjà compris dans le total de l'épargne
-const ltPts = tot => savPoints(tot).map(p => ({ id: p.id, v: r2(Math.max(0, p.v - gAlloc(p.id))) }));
 const prjTot = () => r2(sum(goals(), g => num(g.saved)));
 function prjPts(G) {
   const now = todayISO(), D = [...new Set(G.flatMap(g => gH(g).map(x => x.d)))].filter(d => d < now).sort();
@@ -174,7 +173,7 @@ function prjHTML() {
   const G = goals(), c = G.length ? curveHTML(prjPts(G), UI.prjP || '6M', { id: 'prj', act: 'prj-per', eur: 1 }) : null;
   return `<section class="psec" aria-label="Mes projets">${secH('Mes projets', lnk('Nouveau projet', 'goal-new'))}
     ${G.length ? `<div class="prjg"><section class="hero bk prj" aria-label="Épargne pour mes projets"><div class="hv"><span class="t">Mis de côté pour mes projets</span>${heroVal(eur(prjTot()))}${c.head}</div>${c.html}</section><div class="prjl">${G.map(prjCard).join('')}</div></div>`
-      : `<button class="prj0" data-a="goal-new">${svg('plus', 22)}<span><b>Un achat en vue ?</b><small>Voiture, vacances, travaux… Fixe un montant et un versement par mois : l’appli te dit quand tu seras prêt, à part de ton épargne long terme.</small></span></button>`}</section>`;
+      : `<button class="prj0" data-a="goal-new">${svg('plus', 22)}<span><b>Un achat en vue ?</b><small>Voiture, vacances, travaux… Fixe un montant et un versement par mois : l’appli te dit quand tu seras prêt, à part du reste de ton épargne.</small></span></button>`}</section>`;
 }
 function vProjet(g) {
   const i = prjInfo(g), L = gH(g), c = curveHTML(prjPts([g]), UI.prjP || '6M', { id: 'pj1', act: 'prj-per', eur: 1 }), K = `data-id="${esc(g.id)}"`, src = srcName(g), M = i.M, R = L.slice().reverse(), all = UI.prjAll ? 400 : 4, stopped = g.mon && !M;
@@ -189,9 +188,9 @@ function vProjet(g) {
   <div class="slg"><section class="card sl" aria-label="Versements">${secH('Versements')}${R.slice(0, all).map(x => `<div class="trow"><span class="tbtn"><span class="tcode pv_">${svg(x.v < 0 ? 'dn' : x.id[0] === 'm' ? 'swap' : 'up', 18)}</span><span class="rt"><span class="rn">${esc(dayTxt(x.d))}</span><span class="rs">${esc(lab(x))}</span></span><span class="pv"><b class="num">${sgn(num(x.v))}</b></span></span><button class="star" data-a="goal-del1" ${K} data-v="${esc(x.id)}" aria-label="Retirer ce versement">${svg('x', 16)}</button></div>`).join('') || '<p class="note">Aucun versement pour l’instant.</p>'}${R.length > 4 ? `<div class="ctr">${lnk(UI.prjAll ? 'Réduire' : 'Voir les ' + R.length + ' versements', 'prj-all')}</div>` : ''}</section>
   <section class="card sl" aria-label="Comment ça avance">${secH('Comment ça avance')}<div class="kv"><span>Argent gardé sur</span><b>${src ? esc(src) : `<button class="lnk" data-a="goal-edit" ${K}>À indiquer</button>`}</b></div>
     ${M ? taKv(M.acc ? 'Virement automatique' : 'Versement mensuel', eur0(M.a) + ' le ' + (M.d === 1 ? '1er' : M.d) + ' du mois') + (M.acc && from ? taKv('Depuis', esc(from)) : '') + (i.next ? taKv('Prochain versement', i.next < todayISO() ? 'À cocher comme payé' : dayTxt(i.next)) : '') : stopped ? taKv('Virement automatique', 'Arrêté') : ''}
-    ${taKv('Compté dans', src ? 'Projets, pas dans le long terme' : 'Projets seulement')}
+    ${taKv('Compté dans', src ? 'Projets, pas dans le reste de l’épargne' : 'Projets seulement')}
     ${low ? `<p class="note"><b>⚠ Il n’y a que ${eur(srcBal(g.src))} sur ${esc(src)}${srcAcc(g) && !isCnt(srcAcc(g)) ? ' dans l’épargne comptée' : ''}.</b> Vérifie où est l’argent du projet.</p>` : ''}
-    <p class="note">${M?.acc ? 'Compté dès que tu coches le virement comme payé dans tes mouvements.' : M && srcPl(g) ? 'Chaque mois, l’appli ajoute aussi la somme au solde de ce placement.' : M ? 'Compté tout seul à la date prévue : pense à faire le virement dans ta banque.' : src ? '' : 'Dis où est cet argent pour qu’il ne soit pas compté aussi dans ton épargne long terme.'}</p></section></div>`;
+    <p class="note">${M?.acc ? 'Compté dès que tu coches le virement comme payé dans tes mouvements.' : M && srcPl(g) ? 'Chaque mois, l’appli ajoute aussi la somme au solde de ce placement.' : M ? 'Compté tout seul à la date prévue : pense à faire le virement dans ta banque.' : src ? '' : 'Dis où est cet argent pour qu’il ne soit pas compté aussi dans le reste de ton épargne.'}</p></section></div>`;
 }
 
 /* ---------- Créer, modifier ---------- */
@@ -202,11 +201,11 @@ function goalDialog(id) {
   formDialog({ title: g ? g.name : 'Nouveau projet', intro: g ? '' : 'Pour quoi veux-tu mettre de l’argent de côté ?', delLabel: 'Supprimer',
     fields: [{ id: 'name', label: 'Projet', value: g?.name || '', ph: 'ex. Voiture' }, { id: 'target', label: 'Montant à atteindre', type: 'num', value: g?.target, ph: 'ex. 4 800' },
       { id: 'saved', label: 'Déjà mis de côté', type: 'num', value: g?.saved ?? 0, ph: '0' },
-      { id: 'src', label: 'Où est gardé cet argent ?', type: 'select', options: Q.map(x => x[1]), value: (Q.find(x => x[0] === (g?.src || '')) || Q[0])[1], hint: 'Il compte alors dans tes projets, et plus dans ton épargne long terme.' },
+      { id: 'src', label: 'Où est gardé cet argent ?', type: 'select', options: Q.map(x => x[1]), value: (Q.find(x => x[0] === (g?.src || '')) || Q[0])[1], hint: 'Il compte alors dans tes projets, et plus dans le reste de ton épargne.' },
       { id: 'mon', label: 'Versement par mois (facultatif)', type: 'num', value: M?.a || null, ph: 'ex. 200' }, { id: 'day', label: 'Le combien du mois ?', type: 'num', value: M?.d || 5, ph: '5' },
       { id: 'from', label: 'Comment arrive-t-il ?', type: 'select', options: N, value: a0, hint: 'Le virement automatique s’ajoute aux charges fixes du compte choisi, sans compter comme une dépense.' },
       { id: 'date', label: 'Pour quand ? (facultatif)', value: g?.date || '', ph: 'mois' }],
-    onDelete: g ? () => ask('Supprimer le projet « ' + g.name + ' » ?' + (g.src && num(g.saved) > 0 ? ' L’argent ne bouge pas : il redevient de l’épargne long terme.' : '') + (M?.acc ? ' Son virement automatique sera arrêté.' : ''), { ok: 'Supprimer', danger: 1 }).then(y => { if (!y) return; if (M?.acc) monStop(monOf(g)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(x => x.id !== id); }, 'Projet supprimé'); }) : null,
+    onDelete: g ? () => ask('Supprimer le projet « ' + g.name + ' » ?' + (g.src && num(g.saved) > 0 ? ' L’argent ne bouge pas : il redevient de l’épargne.' : '') + (M?.acc ? ' Son virement automatique sera arrêté.' : ''), { ok: 'Supprimer', danger: 1 }).then(y => { if (!y) return; if (M?.acc) monStop(monOf(g)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(x => x.id !== id); }, 'Projet supprimé'); }) : null,
     onSave: v => {
       if (!v.name) { toast('Donne un nom à ton projet'); return false; }
       if (!(v.target > 0)) { toast('Indique le montant à atteindre'); return false; }
@@ -267,7 +266,7 @@ function goalAddDialog(id) {
 function prjUse(id) {
   const g = goals().find(x => x.id === id); if (!g) return; const A = srcAcc(g), a = srcPl(g), nm = srcName(g), L = A ? accIds.filter(x => ACC[x] && x !== A).sort((x, y) => (y === active) - (x === active)) : [];
   if (!(num(g.saved) > 0)) return toast('Rien n’est encore mis de côté');
-  const keep = 'Il reste sur ' + nm + ' (long terme)', O = A ? [...accNames(L, 'Virement vers '), 'Payé directement depuis ' + accName(A), keep] : a ? ['Je le retire du solde de ' + a.name, keep] : [];
+  const keep = 'Il reste sur ' + nm + ' (mon épargne)', O = A ? [...accNames(L, 'Virement vers '), 'Payé directement depuis ' + accName(A), keep] : a ? ['Je le retire du solde de ' + a.name, keep] : [];
   formDialog({ title: 'Utiliser · ' + g.name, intro: `Tu as mis de côté <b class="num">${eur(g.saved)}</b>.`, ok: 'Utiliser', fields: [{ id: 'amt', label: 'Montant', type: 'num', value: g.saved }, ...(O.length ? [{ id: 'how', label: 'Où va cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
       const x = r2(v.amt); if (!(x > 0)) { toast('Indique un montant'); return false; } if (x > num(g.saved) + .005) { toast('Ce projet n’a que ' + eur(g.saved)); return false; }

@@ -32,7 +32,7 @@ const nxt=(()=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()+1);retur
   ok('M1 joint : recette « Super U » fixe et reçue',JM(nk).incomes.some(i=>i.name==='Super U'&&i.isFixed&&i.tmplId&&i.status==='Reçu'));
   ok('M1 joint : présente dans Recettes fixes (modèle)',J().templates.incomes.some(t=>t.name==='Super U'&&t.xfer?.rid));
   ok('M1 conjointe : voit la recette fixe en direct',ev(B,"S.templates.incomes.some(t=>t.name==='Super U')&&month().incomes.some(i=>i.name==='Super U'&&i.isFixed)"));
-  ev(B,"UI.pt='fixes';go('parametres')"); ok('Conjointe › Paramètres › Recettes fixes : « Super U · Virement auto depuis Compte principal »',/Virement auto depuis « Compte principal »/.test(B.document.getElementById('v-parametres').textContent));
+  ev(B,"UI.pt='fixes';go('parametres')"); ok('Conjointe › Fixes › Recettes fixes : « Super U · Virement auto depuis Compte principal »',/Virement auto depuis « Compte principal »/.test(B.document.getElementById('v-fixes').textContent));
   console.log('— Mois 2 (le mois prochain)');
   ev(A,"cur.setMonth(cur.getMonth()+1);render()"); ev(B,"cur.setMonth(cur.getMonth()+1);render()");
   ok('M2 perso : virement prévu (à payer)',ev(A,"month().expenses.some(e=>e.name==='Super U'&&e.isFixed&&e.status==='Prévu')"));

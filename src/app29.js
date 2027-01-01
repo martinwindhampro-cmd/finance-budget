@@ -70,7 +70,7 @@ function pxwRecord() {
 }
 function sparkHTML(L, white) {
   const v = L.slice(-30).map(p => p.v); if (v.length < 3) return '<span class="spk"></span>';
-  const lo = Math.min(...v), hi = Math.max(...v), d = 'M' + v.map((y, i) => (i * 52 / (v.length - 1)).toFixed(1) + ' ' + (25 - (hi > lo ? (y - lo) / (hi - lo) : .5) * 22).toFixed(1)).join(' L');
+  const [lo, hi] = minSpan(Math.min(...v), Math.max(...v)), d = 'M' + v.map((y, i) => (i * 52 / (v.length - 1)).toFixed(1) + ' ' + (25 - (hi > lo ? (y - lo) / (hi - lo) : .5) * 22).toFixed(1)).join(' L');
   return `<svg class="spk${white ? ' w' : v[v.length - 1] < v[0] ? ' neg' : ''}" viewBox="0 0 52 28" aria-hidden="true"><path d="${d}"/></svg>`;
 }
 
@@ -79,8 +79,10 @@ function sparkHTML(L, white) {
    Aucun montant dans le SVG : les étiquettes sont du texte, pour que « masquer les montants » fonctionne. */
 const PERS = [['1M', '1 M', 1, 'en un mois'], ['6M', '6 M', 6, 'en six mois'], ['1A', '1 an', 12, 'en un an'], ['5A', '5 ans', 60, 'en cinq ans'], ['T', 'Tout', 0, 'depuis le début']];
 const CRV = {}; let crvSeen = '';
+// L'axe couvre toujours au moins 10 % de la valeur : une variation de 0,1 % reste une ligne presque plate
+const minSpan = (lo, hi) => { const m = Math.max(Math.max(Math.abs(lo), Math.abs(hi)) * .1, .02); if (hi - lo >= m) return [lo, hi]; const c = (lo + hi) / 2, a = lo >= 0 ? Math.max(0, c - m / 2) : c - m / 2; return [a, a + m]; };
 function crvTicks(lo, hi) {
-  if (!(hi > lo)) { const e = Math.max(Math.abs(hi) * .05, .01); lo -= e; hi += e; if (hi - e >= 0 && lo < 0) lo = 0; }
+  [lo, hi] = minSpan(lo, hi);
   const raw = (hi - lo) / 3, m = Math.pow(10, Math.floor(Math.log10(raw))), s = [1, 2, 2.5, 5, 10].find(x => x * m >= raw * .999) * m, T = [];
   for (let i = Math.floor(lo / s + 1e-9); ; i++) { T.push(Math.round(i * s * 1e6) / 1e6); if (i * s >= hi - s * 1e-6 || T.length > 8) break; }
   return { T, s };
@@ -140,13 +142,12 @@ const backBar = (t, r = '') => `<div class="bkh"><button class="ib" data-a="sav-
 
 /* ---------- Accueil ---------- */
 const PCOL = { 'Livret A': '#0B6E5B', 'LDDS': '#0B5C8F', 'LEP': '#3F6212', 'PEL': '#6D28D9', 'PEA': '#4338CA', 'Assurance-vie': '#0E7490', 'CTO': '#9D174D', 'Crypto': '#9A4A06', 'Autre': '#475569' };
-const savHist = a => a.pf ? (a.days || []).map(x => ({ id: x.id, v: num(x.v) })) : Object.keys(a.hist || {}).sort().map(k => ({ id: k + '-01', v: num(a.hist[k]) }));
 function savCard(a) {
   const pf = isPf(a), i = pf ? pfInfo(a) : null, prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0, bal = aBal(a), cap = num(a.cap);
   const lock = savAccess(a) !== 'libre' ? SAV_ACCESS[savAccess(a)][0] + (MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '') : '';
   const full = lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : '');
   const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : taAvg(a) ? pcTxt(taAvg(a)) + ' par an' : 'Taux à renseigner'), day = pf ? '' : taDay(a);
-  return `<button class="scd" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'liv-open'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(savHist(a), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(day ? (full ? full + ' · ' + day : day + ' · ' + pcTxt(taAvg(a))) : foot)}</small></span></button>`;
+  return `<button class="scd${savOn(a.id) ? '' : ' off'}" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'liv-open'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(basePts(a.id), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(!savOn(a.id) ? 'Pas compté dans ton épargne' : day ? (full ? full + ' · ' + day : day + ' · ' + pcTxt(taAvg(a))) : foot)}</small></span></button>`;
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
@@ -162,12 +163,16 @@ function vEpargne() {
   if (liv) { V.innerHTML = vLivret(liv); return; }
   if (acc) { V.innerHTML = vCompte(acc); return; }
   if (prj) { V.innerHTML = vProjet(prj); return; }
-  const A = accs(), B = savAccIds(), tot = savTotal() ?? r2(sum(A, a => aBal(a)) + sum(savCountIds(), accBal)), res = gAlloc(), lt = r2(Math.max(0, tot - res)), pf = A.some(isPf), has = tot > 0 || A.length || B.length;
-  const c = curveHTML(ltPts(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: has ? '' : 'Ajoute ton premier placement pour suivre ton épargne' }), fav = pf ? [] : favs().map(tiOf).filter(Boolean).slice(0, 6); hiNeed(fav.map(x => x.c));
-  const cards = [...A.map(a => [1, aBal(a), savCard(a)]), ...B.map(id => [isCnt(id) ? 1 : 0, accBal(id), accCard(id)])].sort((x, y) => y[0] - x[0] || y[1] - x[1]);
-  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne long terme"><div class="hv"><span class="t">Épargne long terme</span>${heroVal(eur(lt))}${c.head}${taHead(A, B)}</div>${tot > 0 ? c.html : ''}
+  const A = accs(), B = savAccIds(), tot = savTotal() ?? r2(sum(A.filter(a => savOn(a.id)), a => aBal(a)) + sum(savCountIds(), accBal)), pf = A.some(isPf), has = tot > 0 || A.length || B.length;
+  const all = [...A.map(a => [a.id, aBal(a), () => savCard(a)]), ...B.map(id => ['acc:' + id, accBal(id), () => accCard(id)])], both = SAV_KINDS.every(([k]) => all.some(x => savOn(x[0]) && savKind(x[0]) === k)), kind = both ? UI.savK || '' : '';
+  const keys = savKeys().filter(x => !kind || savKind(x) === kind), res = gAlloc(), lt = r2(sum(keys, keyNet)), P = totPts(keys);
+  const c = curveHTML(P, UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: has ? '' : 'Ajoute ton premier placement pour suivre ton épargne' }), fav = pf ? [] : favs().map(tiOf).filter(Boolean).slice(0, 6); hiNeed(fav.map(x => x.c));
+  const add = `<button class="scd add${all.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}<span>${all.length ? 'Ajouter' : 'Ajouter mon premier placement'}</span></button>`;
+  const two = SAV_KINDS.every(([k]) => all.some(x => savKind(x[0]) === k)), G = (two ? SAV_KINDS.filter(([k]) => !kind || k === kind) : [['', '']]).map(([k, l]) => [l, all.filter(x => !k || savKind(x[0]) === k).sort((x, y) => savOn(y[0]) - savOn(x[0]) || y[1] - x[1])]);
+  const title = kind ? 'Épargne ' + SAV_KINDS.find(x => x[0] === kind)[1].toLowerCase() : 'Mon épargne';
+  V.innerHTML = `<section class="hero sav bk savhero" aria-label="${title}">${both ? `<div class="cper kinds" role="group" aria-label="Type d’épargne">${[['', 'Tout'], ...SAV_KINDS].map(([k, l]) => `<button class="${kind === k ? 'on' : ''}" aria-pressed="${kind === k}" data-a="sav-kind" data-v="${k}">${l}</button>`).join('')}</div>` : ''}<div class="hv"><span class="t">${title}${res > 0 ? ', hors projets' : ''}</span>${heroVal(eur(lt))}${c.head}${taHead(A.filter(a => keys.includes(a.id)), B.filter(id => keys.includes('acc:' + id)))}</div>${keys.length && P.some(p => p.v > 0) ? c.html : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
-  <section class="psec" aria-label="Mes placements">${secH('Mes placements', res > 0 ? `<small class="num">${eur(tot)} avec les projets</small>` : '')}<div class="scar" role="group">${cards.map(x => x[2]).join('')}<button class="scd add${cards.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}<span>${cards.length ? 'Ajouter' : 'Ajouter mon premier placement'}</span></button></div></section>
+  <section class="psec" aria-label="Mes placements">${secH('Mes placements', res > 0 && !kind ? `<small class="num">${eur(tot)} avec les projets</small>` : '')}${G.map(([l, L], i) => `${l ? `<div class="skh"><b>${l}</b><span class="num">${eur(sum(L.filter(x => savOn(x[0])), x => x[1]))}</span></div>` : ''}<div class="scar" role="group"${l ? ` aria-label="${l}"` : ''}>${L.map(x => x[2]()).join('')}${i === G.length - 1 ? add : ''}</div>`).join('')}</section>
   ${prjHTML()}
   ${fav.length ? favHTML(fav) : ''}
   ${UI.simOpen ? simHTML(tot) : ''}`;
@@ -187,7 +192,7 @@ function savMenu() {
   d.showModal();
 }
 function savCondDialog() {
-  const A = [...accs(), ...savLinkIds().map(linkAs)], bank = savCountIds().filter(id => !savLinkIds().includes(id)), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
+  const A = [...accs().filter(a => savOn(a.id)), ...savLinkIds().filter(isCnt).map(linkAs)], bank = savCountIds().filter(id => !savLinkIds().includes(id)), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
   d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}${taNextHTML(accs())}
     ${G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><em class="num">${eur(g.tot)}</em></div>${g.L.map(a => `<div class="pline"><span class="pt"><b>${esc(a.name)}</b><b class="num">${eur(aBal(a))}</b></span><span class="ptags">${a.link ? `<span class="ptag ok">${esc(linkSub(a.link))}</span>` : savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</div>`).join('')}`).join('')}</div>`;
   d.querySelector('[data-x]').onclick = () => d.close(); d.showModal();
@@ -195,7 +200,7 @@ function savCondDialog() {
 
 /* ---------- Un placement avec des titres (PEA, compte-titres) ---------- */
 function vPea(a) {
-  const i = pfInfo(a), fav = favs().map(tiOf).filter(Boolean), c = curveHTML([...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
+  const i = pfInfo(a), fav = favs().map(tiOf).filter(Boolean), c = curveHTML(basePts(a.id), UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
   hiNeed([...i.lines, ...fav.map(x => ({ code: x.c }))].map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
   const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, tiCol(k)]).concat(i.cash > 0 ? [['Espèces', i.cash, '#8FA39D']] : []);
   const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${pctLab(p)}</small></div>`;
@@ -208,7 +213,7 @@ function vPea(a) {
     ${i.lines.slice().sort((x, y) => lineVal(a, y) - lineVal(a, x)).map(l => `<div class="trow"><button class="tbtn" data-a="etf-open" data-id="${esc(l.id)}">${tiTile(l.code || 'Titre', l.zone)}<span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${parts_(l.qty)} · <span class="num">${pxTxt(pxOf(a, l).p)}</span></span></span>${sparkHTML(hiPts(l.code))}<span class="pv"><b class="num">${eur(lineVal(a, l))}</b><span class="gain ${lineGain(a, l) < 0 ? 'neg' : lineGain(a, l) > 0 ? 'pos' : ''}">${pctLab(linePct(a, l))}</span></span></button></div>`).join('')}
     <div class="trow"><button class="tbtn" data-a="pea-cash"><span class="tcode cash">€</span><span class="rt"><span class="rn">Espèces</span><span class="rs">Disponibles pour acheter</span></span><span class="pv"><b class="num">${eur(i.cash)}</b></span></button></div></section>
   ${i.lines.length ? `<section class="card sl" aria-label="Répartition">${secH('Répartition')}<div class="stack">${Z.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${Z.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${pctTxt(x[1] / i.val * 100)}</b></span>`).join('')}</div></section><p class="note ctr">${esc(pxNote(i))}</p>`
-    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}</div>${favHTML(fav)}</div>`;
+    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}</div><div class="slc">${savOptHTML(a.id)}${favHTML(fav)}</div></div>`;
 }
 
 /* ---------- Rechercher un titre ---------- */

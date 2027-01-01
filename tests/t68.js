@@ -52,7 +52,7 @@ run(async () => {
   ok('Enregistrer la fiche ne touche pas aux ETF', J(A, 'accs()[0].pf').cash === 115.5 && J(A, 'accs()[0].pf').lines.length === 1 && ev('aBal(accs()[0])') === 152);
   ev('balancesDialog()'); await form({ '#f_l': '1200' }); ok('Mettre à jour les soldes : livret changé, PEA intact', ev('aBal(accs()[1])') === 1200 && ev('aBal(accs()[0])') === 152);
   ev("go('epargne')"); ok('Revenir dans l’onglet : accueil de l’épargne', !!$q(A, '.savhero') && V().includes('1 352,00 €')); 
-  ok('Courbe du total : aucun montant dans le dessin', !!$q(A, '.savhero .crv svg') && !/€/.test($q(A, '.savhero .crv svg').textContent)); await click(A, '[data-a="sav-per"][data-v="1A"]'); ok('Période choisie', $q(A, '.cper .on').dataset.v === '1A');
+  ok('Courbe du total : aucun montant dans le dessin', !!$q(A, '.savhero .crv svg') && !/€/.test($q(A, '.savhero .crv svg').textContent)); await click(A, '[data-a="sav-per"][data-v="1A"]'); ok('Période choisie', $q(A, '.cper:not(.kinds) .on').dataset.v === '1A');
   await wait(750);
 
   console.log('— 5. Deux appareils');

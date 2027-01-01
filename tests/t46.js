@@ -40,9 +40,9 @@ run(async () => {
   ok('Le livret apparaît avec sa banque ; les placements par banque', /Livret A/.test(E) && /Crédit Agricole/.test(E) && /Boursorama/.test(E) && w.document.querySelectorAll('#v-epargne .scar .scd:not(.add)').length === 3);      // v67 : le livret (compte de l'appli) a sa carte à côté des placements
   w.eval('savCondDialog()');
   ok('Bandeau : bloqué 10 000 (PEL), disponible 4 000 + 3 300', /10\s?000/.test(text(w, '#dlg .savstrip .kp:nth-child(2)')) && /7\s?300/.test(text(w, '#dlg .savstrip .kp:nth-child(1)'))); w.document.getElementById('dlg').close();
-  await click(w, `#v-epargne [data-a=liv-open][data-id="acc:${liv}"]`); await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await click(w, '#v-epargne [data-a=sav-back]'); await wait(100);
+  await click(w, `#v-epargne [data-a=liv-open][data-id="acc:${liv}"]`); await click(w, `#v-epargne [data-a=sav-on][data-id="acc:${liv}"]`); await click(w, '#v-epargne [data-a=sav-back]'); await wait(100);
   ok('« Pas compté » sort le livret du total : 14 000', /14\s?000,00/.test(text(w, '#v-epargne .savhero')) && /Pas compté/.test(text(w, '#v-epargne')));
-  await click(w, `#v-epargne [data-a=liv-open][data-id="acc:${liv}"]`); await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await wait(100);
+  await click(w, `#v-epargne [data-a=liv-open][data-id="acc:${liv}"]`); await click(w, `#v-epargne [data-a=sav-on][data-id="acc:${liv}"]`); await wait(100);
 
   console.log('— Fin de mois par compte');
   const hist = async id => { await open(id); return J(w, 'hRows().map(r=>({k:r.k,start:r.start,end:r.end,src:r.src}))'); };

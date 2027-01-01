@@ -82,7 +82,7 @@ const old={categories:['Logement','Énergie','Assurance','Abonnement','Banque','
   // paramètres : modèle inline
   w.eval("UI.pt='fixes'"); click('[data-view=parametres]'); const amt=d.querySelector('[data-tpl=expenses][data-id=t3] [data-f=amount]'); typeIn(amt,'120','change'); await wait(10);
   const it=w.eval("month().expenses.find(e=>e.tmplId==='t3')");ok('modèle électricité modifié inline (mois: '+it.status+' '+it.amount+')',w.eval("S.templates.expenses.find(t=>t.tmplId==='t3').amount")===120&&(it.status==='Payé'?it.amount===100:it.amount===120));
-  w.eval("UI.pt='donnees';render()"); click('[data-a=bk-list]'); await wait(20); ok('liste des sauvegardes',d.querySelectorAll('#bk-list [data-a=bk-res]').length>=1);
+  w.eval("UI.pt='donnees';go('parametres')"); click('[data-a=bk-list]'); await wait(20); ok('liste des sauvegardes',d.querySelectorAll('#bk-list [data-a=bk-res]').length>=1);
   // alertes
   click('[data-a=alerts]'); ok('cloche → messagerie',!$('v-messages').hidden&&/Alertes/.test($('v-messages').textContent)); console.log('DBG active',d.activeElement&&d.activeElement.tagName,d.activeElement&&d.activeElement.id,'P',w.eval('!!P'),'dlg',$('dlg').open);
   // synchro distante

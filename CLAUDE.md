@@ -1,7 +1,14 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v67`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v68`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v68 — soldes de départ, compté ou non, échelle, type d'épargne, alertes à un seul endroit, onglet « Fixes »** (`app35.js` et `app36.js` nouveaux, juste après `app34.js` ; `app1/2/3/4/5/6/7/8/16/17/28/29/30/31/34.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t80`, une quinzaine de tests adaptés) :
+> • **Réglages d'un compte d'épargne** : `U.savCfg = {clé: {kind: 'd'|'l', off: 1, s0}}`, clé = id d'un placement ou `acc:ID`. Lire avec `savOpt`, `savOn`, `savKind` ; écrire avec `cfgSet` / `savSetOn`. Champ absent = valeur par défaut, rien n'est écrit sans choix de la personne. Un compte d'épargne non rattaché garde `U.savIncl`. Carte commune `savOptHTML(key)` (« Dans mon épargne »).
+> • **Courbe du total** = `totPts(clés)` : recalculée depuis l'historique de chaque compte compté (`basePts`), jamais depuis `U.savDays`. Décocher un compte le retire donc de tous les jours passés. Avant son premier jour, un compte vaut son solde de départ. `ltPts`, `savPoints`, `savHist` n'existent plus.
+> • **Solde de départ** : automatique = premier solde connu non nul ; saisi (`s0`) = les soldes partiels notés avant sont ignorés à l'affichage, jamais effacés. Un versement fait ensuite compte toujours dans l'évolution.
+> • **Échelle** : `minSpan` = l'axe couvre au moins 10 % de la valeur.
+> • **Alertes** : seulement dans l'écran de la cloche (`vMessages`, titre « Alertes »), réglages compris (`alertSetHTML`) et demandes « À valider ». **Ne plus remettre de bandeau ou de demande sur l'accueil ni ailleurs.**
+> • **Onglet « Fixes »** (`vFixes`, `#v-fixes`, juste avant Paramètres) : les tableaux d'avant, montant à côté du libellé, total par mois (charge non mensuelle ramenée au mois, ½ déduit). Les budgets se règlent dans Budgets seulement. `UI.pt = 'fixes'` ou `'alertes'` puis `go('parametres')` mène encore au bon écran. Maquette validée ; garder cette présentation en tableaux.
 > **v67 — onglet Épargne : long terme, projets, intérêts versés chaque jour** (`app34.js` nouveau, juste après `app33.js` ; `app1/2/4/7/9/14/28/29/30/31/33.js`, `mapcore.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t79`, `t12/t46/t69/t70/t72` adaptés) :
 > • **Accueil** : courbe « Épargne long terme », « Mes placements » (cartes des placements ET des comptes d'épargne de l'appli, `accCard`), « Mes projets » (violet). Les titres suivis sont dans la fiche du PEA (`favHTML`), la recherche aussi dans « Plus » ; « Intérêts à venir » est dans « Disponible, bloqué, intérêts ».
 > • **Fiche d'un compte sans l'ouvrir** : `UI.liv = 'acc:ID'` → `vCompte`. `accState(id)` lit ses mois (relus si `accVer` change), `inAcc(id, fn)` calcule comme s'il était affiché : fn immédiate, sans écriture. Avant toute écriture automatique : `accFresh(id)`. `txMonth` met donc toujours `updatedAt`.
@@ -196,7 +203,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v67 : `app24` à `app34` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v68 : `app24` à `app36` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 
