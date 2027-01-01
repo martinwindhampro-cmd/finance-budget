@@ -53,5 +53,5 @@ function startDialog(key) {
   formDialog({ title: 'Solde de départ', intro: 'Ce que tu avais déjà au début. Ce n’est pas un gain : l’évolution en € et en % se calcule à partir de lui. Ton solde actuel ne change pas.',
     fields: [{ id: 'v', label: 'Solde de départ', type: 'num', value: startBal(key), ph: 'ex. 50' }], delLabel: 'Automatique',
     onDelete: own ? () => cfgSet(key, { s0: null }, 'Solde de départ automatique') : null,
-    onSave: v => { const x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; } cfgSet(key, { s0: x }, 'Solde de départ : ' + eur(x)); } });
+    onSave: v => { const x = r2(v.v); if (!(x > 0)) return bad('v', 'Saisis un montant'); cfgSet(key, { s0: x }, 'Solde de départ : ' + eur(x)); } });
 }

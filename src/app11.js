@@ -93,14 +93,14 @@ function splitSum() {
 }
 async function splitSave() {
   const name = $('sp-name').value.trim(), acc = $('sp-acc').value, s = splitShares();
-  if (!name) return toast('Indique pour quoi');
-  if (!(s.T > 0)) return toast('Indique le total payé');
-  if (!s.ok) return toast(s.rest > 0 ? 'Il reste ' + eur(s.rest / 100) + ' à répartir' : 'Les parts dépassent le total');
+  if (!name) return bad('sp-name', 'Indique pour quoi');
+  if (!(s.T > 0)) return bad('sp-tot', 'Indique le total payé');
+  if (!s.ok) return bad('', s.rest > 0 ? 'Il reste ' + eur(s.rest / 100) + ' à répartir' : 'Les parts dépassent le total');
   // un nom qui est celui d'un de mes comptes → ce compte
   SP.rows.forEach(r => { if (r.p === 'txt') { const a = allAccs().find(x => ACC[x].name.trim().toLowerCase() === r.who.trim().toLowerCase()); if (a && a !== acc) r.p = 'a:' + a; } });
-  if (SP.rows.some(r => r.p === 'txt' && !r.who.trim())) return toast('Indique le nom de chaque personne');
-  if (SP.rows.some(r => r.p === 'a:' + acc)) return toast('Le compte qui a payé ne peut pas se rembourser lui-même');
-  if (s.parts.some(x => x <= 0)) return toast('Chaque part doit être supérieure à 0');
+  if (SP.rows.some(r => r.p === 'txt' && !r.who.trim())) return bad([...$('sp-rows').querySelectorAll('[data-who]')].find(i => !i.value.trim()), 'Indique le nom de chaque personne');
+  if (SP.rows.some(r => r.p === 'a:' + acc)) return bad('sp-acc', 'Le compte qui a payé ne peut pas se rembourser lui-même');
+  if (s.parts.some(x => x <= 0)) return bad('', 'Chaque part doit être supérieure à 0');
   const gid = uid(), P0 = SP.preset, k = P0.k || nowK(), now = Date.now(), full = s.parts.slice();
   // compensation avec les avances en cours (façon Tricount)
   const comps = [];

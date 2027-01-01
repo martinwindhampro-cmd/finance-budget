@@ -65,7 +65,7 @@ function incCatAdd(v) {
 }
 function incCatRename(from, to) {
   to = String(to || '').trim().slice(0, 40); if (to === from) return true;
-  if (!incNameOk(to, from)) { toast('Nom vide ou déjà utilisé'); return false; }
+  if (!incNameOk(to, from)) return bad('name', 'Nom vide ou déjà utilisé');
   mutate(() => {
     Object.keys(S.months).forEach(k => { const m = S.months[k]; if (isDraft(m)) { delete S.months[k]; return; } m.incomes.forEach(x => { if (incOf(x) === from) x.icat = to; }); });
     S.templates.incomes.forEach(x => { if (x.icat === from) x.icat = to; });

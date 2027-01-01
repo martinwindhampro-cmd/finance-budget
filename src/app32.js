@@ -32,11 +32,11 @@ function palDialog(c) {
     fields: [{ id: 'lo', label: 'S’il descend à (€)', value: f(x.lo), ph: 'ex. ' + f(tiExact(p > 0 ? Math.floor(p * 95) / 100 : 10)) }, { id: 'hi', label: 'S’il monte à (€)', value: f(x.hi), ph: 'ex. ' + f(tiExact(p > 0 ? Math.ceil(p * 105) / 100 : 12)) }],
     onSave: v => {
       const lo = v.lo ? parseAmt(v.lo) : 0, hi = v.hi ? parseAmt(v.hi) : 0;
-      if ((v.lo && !(lo > 0)) || (v.hi && !(hi > 0))) { toast('Saisis un prix'); return false; }
-      if (!lo && !hi && !palOn(x)) { toast('Saisis au moins un prix'); return false; }
-      if (p > 0 && lo >= p && lo) { toast('Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus bas'); return false; }
-      if (p > 0 && hi && hi <= p) { toast('Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus haut'); return false; }
-      if (!palOf(c) && pals().length >= PAL_MAX) { toast(PAL_MAX + ' alertes au maximum'); return false; }
+      if ((v.lo && !(lo > 0)) || (v.hi && !(hi > 0))) return bad(v.lo && !(lo > 0) ? 'lo' : 'hi', 'Saisis un prix');
+      if (!lo && !hi && !palOn(x)) return bad('lo', 'Saisis au moins un prix');
+      if (p > 0 && lo >= p && lo) return bad('lo', 'Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus bas');
+      if (p > 0 && hi && hi <= p) return bad('hi', 'Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus haut');
+      if (!palOf(c) && pals().length >= PAL_MAX) return bad('', PAL_MAX + ' alertes au maximum');
       userMut(() => { const hit = palOf(c)?.hit, y = { id: c, ...(lo ? { lo } : {}), ...(hi ? { hi } : {}), ...(hit ? { hit } : {}) }; U.pal = pals().filter(z => z.id !== c).concat(lo || hi || hit ? [y] : []); }, lo || hi ? 'Alerte enregistrée' : 'Alerte supprimée');
     }, ...(palOn(x) ? { onDelete: () => userMut(() => { const y = palOf(c); if (!y) return; delete y.lo; delete y.hi; if (!y.hit) U.pal = pals().filter(z => z.id !== c); }, 'Alerte supprimée') } : {}) });
 }

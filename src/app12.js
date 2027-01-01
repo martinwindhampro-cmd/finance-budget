@@ -350,7 +350,7 @@ function bkView() {
   const rec = m0.rec || {}, todo = gap == null ? I.length : TODO.length + (restH ? 1 : 0);
   if (rec.gap !== gap || rec.todo !== todo || rec.done !== done || !rec.at || Date.now() - rec.at > 60000) mutate(() => { const mm = month(BK.k); mm.rec = Object.assign({}, mm.rec, { at: Date.now(), gap, todo, done, n: R.B.length }); }, false);
   const re = () => setTimeout(bkView, 30), setVal = fn => { mutate(() => { const mm = month(BK.k); mm.rec = Object.assign({}, mm.rec); mm.rec.val = fn(mm.rec.val || []); }, false); re(); };
-  d.onchange = e => { if (e.target.id === 'bk-k') { BK.k = e.target.value; UI.bkBal = null; re(); } if (e.target.id === 'bk-bal') { const v = e.target.value.trim(); UI.bkBal = v ? Math.round(parseAmt(v) * 100) : null; if (UI.bkBal != null) mutate(() => { month(BK.k).rec = Object.assign({}, month(BK.k).rec, { bank: { k: BK.k, amt: UI.bkBal } }); }, false); re(); } };
+  d.onchange = e => { if (e.target.id === 'bk-k') { BK.k = e.target.value; UI.bkBal = null; re(); } if (e.target.id === 'bk-bal') { const v = e.target.value.trim(), er = amtErr(v, { neg: 1 }); if (er) return bad('bk-bal', er); UI.bkBal = v ? Math.round(parseAmt(v) * 100) : null; if (UI.bkBal != null) mutate(() => { month(BK.k).rec = Object.assign({}, month(BK.k).rec, { bank: { k: BK.k, amt: UI.bkBal } }); }, false); re(); } };
   d.onclick = e => {
     const b = e.target.closest('button,[data-x]'); if (!b) return; const k = BK.k;
     if (b.dataset.x !== undefined) { d.close(); BK = null; UI.bkBal = null; if (STM[active]) STM[active].at = 0; return render(); }

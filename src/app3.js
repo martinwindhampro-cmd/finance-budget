@@ -242,12 +242,13 @@ function openPanel(type, id, opt = {}) {
   P.cur = x ? (x.fx?.cur || 'EUR') : (isSavAcc() ? 'EUR' : lc); if (x?.fx) P.d.amount = x.fx.amt;
   P.trip = x?.trip || null; P.tripFor = x?.tripFor || null;
   P.d.amount = fmtIn(P.d.amount);
+  P.st0 = !x && !opt.repeat ? true : isPaid(P.d, type); if (!x) autoStatus(); P.key0 = pKey(); navSoon();
   paintPanel(); if (P.cur !== 'EUR' || !FX) fxLoad().then(fxPaint);
   $('scrim').classList.add('on'); $('panel').classList.add('on'); $('panel').setAttribute('aria-hidden', 'false');
   setTimeout(() => { if (P) (P.isNew ? $('pn-a') : $('pn-n'))?.focus(); }, 230);
 }
 function closePanel(silent) {
-  P = null; $('scrim').classList.remove('on'); $('panel').classList.remove('on'); $('panel').setAttribute('aria-hidden', 'true');
+  P = null; navSoon(); $('scrim').classList.remove('on'); $('panel').classList.remove('on'); $('panel').setAttribute('aria-hidden', 'true');
   if (!silent) setTimeout(() => { if (!P) $('panel').innerHTML = ''; }, 250);
 }
 function paintPanel() {
@@ -294,7 +295,7 @@ function panelClick(b) {
   if (quickAction(b)) return;
   const a = b.dataset.p, d = P.d;
   switch (a) {
-    case 'close': return closePanel();
+    case 'close': return leavePanel();
     case 'shfix': { const tid = d.tmplId; closePanel(); return shfixDialog(tid); }
     case 'type': if (b.dataset.v === 'xfer') { P.type = 'xfer'; P.xk = P.xk || 'acc'; d.cat = 'Virement'; P.icon = d.site ? 'site' : d.img ? 'img' : 'cat'; break; } P.type = b.dataset.v; d.status = P.type === 'incomes' ? (d.status === 'Payé' ? 'Reçu' : 'En attente') : (d.status === 'Reçu' ? 'Payé' : 'Prévu'); break;
     case 'half': d.isDivided = !d.isDivided; if (d.isDivided) { P.comp = null; P.cm = 'none'; } break;
@@ -306,14 +307,14 @@ function panelClick(b) {
     case 'cat': d.cat = b.dataset.v; cmApplyDef(); break;
     case 'icat': P.icT = true; d.icat = d.icat === b.dataset.v ? '' : b.dataset.v; break;
     case 'addcat': P.addCat = !P.addCat; paintPanel(); return $('pn-nc')?.focus();
-    case 'addcat-ok': { const v = $('pn-nc').value.trim(); if (!v) return; if (P.type === 'incomes') { const have = incCats().find(c => norm(c) === norm(v)); if (!have && !incCatAdd(v)) return; P.icT = true; d.icat = have || v.slice(0, 40).trim(); P.addCat = false; break; } if (!S.categories.includes(v)) S.categories.push(v); d.cat = v; P.addCat = false; break; }
+    case 'addcat-ok': { const v = $('pn-nc').value.trim(); if (!v) return; if (P.type === 'incomes') { const have = incCats().find(c => norm(c) === norm(v)); if (!have && !incCatAdd(v)) return; P.icT = true; d.icat = have || v.slice(0, 40).trim(); P.addCat = false; break; } const has = S.categories.find(c => norm(c) === norm(v)); if (!has) S.categories.push(v); d.cat = has || v; P.addCat = false; break; }
     case 'icon': P.icon = b.dataset.v; break;
     case 'pickimg': return $('imgfile').click();
-    case 'status': d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
+    case 'status': P.stT = true; d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
     case 'repeat': if (b.checked && P.isNew && P.type === 'expenses' && !isSavAcc() && !SIMPLE() && (P.cur || 'EUR') === 'EUR' && !P.trip) { const q = { name: d.name, amount: d.amount, date: d.date, cat: d.cat, site: P.icon === 'site' ? cleanSite(d.site) : '', img: P.icon === 'img' ? d.img : '', paid: d.status === 'Payé' }; closePanel(); return cfForm(q); } P.repeat = b.checked; break;      // charge fixe : un seul formulaire (app38)
     case 'future': P.future = b.checked; return;
     case 'save': return P.type === 'xfer' ? saveXfer() : savePanel();
-    case 'spaid': d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
+    case 'spaid': P.stT = true; d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
     case 'full': P.full = true; break;
     case 'xk': P.xk = b.dataset.v; if (P.xk === 'person') Object.keys(DIR_T).forEach(e => delete DIR_T[e]); break;
     case 'dest': P.dest = b.dataset.v; break;
@@ -348,9 +349,15 @@ function panelDel(what) {
       mutate(() => { const x = month()[t].find(e => e.id === id); tplDel(t, x.tmplId, shiftK(ck(), 1)); x.isFixed = false; delete x.tmplId; }, 'Récurrence arrêtée'); return closePanel(); }
   }
 }
+// Montant, part et jour de la fiche : [champ, raison] si l'un d'eux est refusé
+function panelErr() {
+  const a = amtErr(P.d.amount), p = $('pn-cmp') && amtErr(P.d.cmPart), j = dayErr($('pn-d'));
+  return a ? ['pn-a', a] : p ? ['pn-cmp', p] : j ? ['pn-d', j] : null;
+}
 function savePanel() {
   const d = P.d, t = P.type, cur = P.cur || 'EUR', raw = parseAmt(d.amount);
-  if (!(raw > 0)) { $('pn-a').focus(); return toast('Saisis un montant'); }
+  const ea = panelErr(); if (ea) return bad(...ea);
+  if (!(raw > 0)) return bad('pn-a', 'Saisis un montant');
   const fr = fxRate(cur); if (!fr) return toast('Taux de change indisponible : vérifie ta connexion');
   if (!isSavAcc()) try { localStorage.setItem('lastCur', cur); } catch (e) {}
   const amt = cur === 'EUR' ? raw : Math.round(raw / fr * 100) / 100, fx = cur === 'EUR' ? null : { cur, amt: Math.round(raw * 100) / 100, rate: Math.round(1 / fr * 1e6) / 1e6, date: FX.date };
@@ -422,7 +429,7 @@ function bankDialog() {
   const k = ck(), m = month(k), c = calc(m, k);
   if (SIMPLE() && k === nowK()) return formDialog({ title: 'Combien as-tu sur ton compte ?', intro: 'Regarde le solde affiché par ta banque aujourd\'hui et recopie-le ici. L\'application se recale dessus.',
     fields: [{ id: 'b', label: 'Solde aujourd\'hui', type: 'num', value: Math.round(c.current * 100) / 100, ph: '0,00' }],
-    onSave: v => { if (v.b == null) { toast('Indique un montant'); return false; } mutate(() => { month(k).bankBalance = Math.round((v.b - (c.incIn - c.outPaid)) * 100) / 100; }, 'Solde mis à jour : ' + eur(v.b)); } });
+    onSave: v => { if (v.b == null) return bad('b', 'Indique un montant'); mutate(() => { month(k).bankBalance = Math.round((v.b - (c.incIn - c.outPaid)) * 100) / 100; }, 'Solde mis à jour : ' + eur(v.b)); } });
   formDialog({ title: 'Solde au 1er ' + MN[cur.getMonth()].toLowerCase(), intro: 'Le solde de ton compte bancaire au 1er du mois. Laisse vide pour reprendre le calcul automatique à partir du mois précédent' + (c.bankSet ? '' : ` (actuellement ${eur(c.init)})`) + '.',
     fields: [{ id: 'b', label: 'Solde réel', type: 'num', value: m.bankBalance, ph: eur(chainBalanceAuto(k)) }],
     onSave: v => mutate(() => { month(k).bankBalance = v.b; }, v.b == null ? 'Solde calculé automatiquement' : 'Solde du 1er enregistré') });
@@ -437,10 +444,15 @@ function savingDialog() {
 function budgetDialog(id, cat) {
   const k = ck(), m = month(k), b = id ? m.budgets.find(x => x.id === id) : null;
   formDialog({ title: b ? 'Budget ' + b.cat : 'Nouveau budget',
-    fields: [{ id: 'cat', label: 'Catégorie', type: 'select', options: S.categories, value: b ? b.cat : cat || S.categories[0] }, { id: 'amount', label: 'Montant par mois', type: 'num', value: b ? b.amount : '' },
+    fields: [{ id: 'cat', label: 'Catégorie', type: 'select', options: b && !S.categories.includes(b.cat) ? [b.cat, ...S.categories] : S.categories, value: b ? b.cat : cat || S.categories[0] }, { id: 'amount', label: 'Montant par mois', type: 'num', value: b ? b.amount : '' },
       { id: 'all', label: 'Appliquer', type: 'select', options: ['Ce mois et les suivants', 'Ce mois seulement'], value: 'Ce mois et les suivants' }],
     onSave: v => {
-      if (!(v.amount > 0)) { toast('Saisis un montant'); return false; }
+      if (!(v.amount > 0)) return bad('amount', 'Saisis un montant');
+      if (!b || v.cat !== b.cat) {       // un seul budget par catégorie (les doublons d'avant la v73 restent modifiables)
+        const o = month(k).budgets.find(y => y.cat === v.cat && y.id !== id), T = v.all.startsWith('Ce mois et') && S.templates.budgets.find(y => y.cat === v.cat && y.tmplId !== b?.tmplId);
+        if (o) return bad('cat', '« ' + v.cat + ' » a déjà un budget de ' + eur(o.amount) + ' : modifie-le plutôt');
+        if (T) return bad('cat', '« ' + v.cat + ' » a déjà un budget de ' + eur(T.amount) + ' les mois suivants : choisis « Ce mois seulement »');
+      }
       mutate(() => {
         const mm = month(k), all = v.all.startsWith('Ce mois et');
         if (b) { const x = mm.budgets.find(y => y.id === id); x.cat = v.cat; x.amount = v.amount;
@@ -477,7 +489,7 @@ function alertNewDialog() {
 function alertDialog(t, id) {
   const ex = id ? AL().custom.find(a => a.id === id) : null; if (ex) t = ex.t;
   const v = ex || {}, F = {
-    cat: [{ id: 'cat', label: 'Catégorie', type: 'select', options: S.categories, value: v.cat }, { id: 'amt', label: 'Montant maximum dans le mois', type: 'num', value: v.amt, ph: 'ex. 300' }],
+    cat: [{ id: 'cat', label: 'Catégorie', type: 'select', options: v.cat && !S.categories.includes(v.cat) ? [v.cat, ...S.categories] : S.categories, value: v.cat }, { id: 'amt', label: 'Montant maximum dans le mois', type: 'num', value: v.amt, ph: 'ex. 300' }],
     bal: [{ id: 'amt', label: 'Seuil du solde actuel', type: 'num', value: v.amt, ph: 'ex. 200' }],
     big: [{ id: 'amt', label: 'Montant d\'une seule dépense', type: 'num', value: v.amt, ph: 'ex. 100' }],
     inc: [{ id: 'name', label: 'Nom de la recette (ou une partie)', value: v.name, ph: 'ex. Salaire' }, { id: 'day', label: 'Attendue au plus tard le (jour du mois)', value: v.day, ph: 'ex. 5' }],
@@ -487,9 +499,9 @@ function alertDialog(t, id) {
     fields: F, ok: ex ? 'Enregistrer' : 'Créer l\'alerte',
     onDelete: ex ? () => mutate(() => { AL().custom = AL().custom.filter(a => a.id !== id); }, 'Alerte supprimée') : null,
     onSave: r => {
-      if ('amt' in r && !(r.amt > 0)) { toast('Indique un montant'); return false; }
-      if ('day' in r) { const dd = parseInt(r.day); if (!(dd >= 1 && dd <= 31)) { toast('Jour entre 1 et 31'); return false; } r.day = dd; }
-      if (('name' in r && !r.name) || ('text' in r && !r.text)) { toast('Complète le texte'); return false; }
+      if ('amt' in r && !(r.amt > 0)) return bad('amt', 'Indique un montant');
+      if ('day' in r) { const dd = parseInt(r.day); if (!(dd >= 1 && dd <= 31)) return bad('day', 'Jour entre 1 et 31'); r.day = dd; }
+      if (('name' in r && !r.name) || ('text' in r && !r.text)) return bad('name' in r ? 'name' : 'text', 'Complète le texte');
       mutate(() => { const L = AL().custom; if (ex) Object.assign(L.find(a => a.id === id), r); else L.push(Object.assign({ id: uid(), t, on: true }, r)); }, ex ? 'Alerte modifiée' : 'Alerte créée');
     } });
 }

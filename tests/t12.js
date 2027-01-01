@@ -46,14 +46,14 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   // ---- Crédit
   ev(A,"go('budgets')"); click(A,'[data-a=loan-new]');
   const f=(i,v)=>A.document.getElementById('f_'+i).value=v;
-  f('name','Prêt voiture'); A.document.getElementById('f_kind').value='Auto / moto'; f('bank','Crédit Agricole'); f('capital','15000'); f('rate','4,5'); f('months','60'); const st=(()=>{const d=new Date();d.setMonth(d.getMonth()-12);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})(); f('start',st); f('day','5'); f('ins','12');
+  f('name','Prêt voiture'); A.document.getElementById('f_kind').value='Auto / moto'; f('bank','Crédit Agricole'); f('capital','15000'); f('rate','4,5'); f('months','60'); const st=(()=>{const d=new Date();d.setMonth(d.getMonth()-12);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})(); f('start',st); f('day','1'); f('ins','12');
   A.document.querySelector('#dlg form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(120);
   const c=JSON.parse(ev(A,"JSON.stringify(loanCalc(S.loans[0]))"));
   ok('Mensualité calculée (279,65 €) : '+c.M.toFixed(2),Math.abs(c.M-279.65)<0.05);
   ok('Reste dû après 13 échéances ≈ 12 030 € : '+Math.round(c.left),Math.abs(c.left-12030)<5);
   ok('Fin = start + 59 mois, coût intérêts ≈ 1779 € : '+c.end+' / '+Math.round(c.interest),c.end===ev(A,`kAdd('${st}',59)`)&&Math.abs(c.interest-1779)<5);
   ok('Fenêtre détail ouverte (tableau par année)',A.document.getElementById('dlg').open&&A.document.querySelectorAll('#dlg tbody tr').length>=5); A.eval("$('dlg').close()");
-  ok('Charge fixe ajoutée ce mois (291,65 €, le 5)',ev(A,"month(nowK()).expenses.some(e=>e.loan&&Math.abs(e.amount-291.65)<0.01&&e.date==='5'&&e.isFixed)"));
+  ok('Charge fixe ajoutée ce mois (291,65 €, le 1)',ev(A,"month(nowK()).expenses.some(e=>e.loan&&Math.abs(e.amount-291.65)<0.01&&e.date==='1'&&e.isFixed)"));
   const endK=c.end; ok('Plus de mensualité après la fin',ev(A,`month(kAdd('${endK}',1)).expenses.every(e=>!e.loan)`)&&ev(A,`month('${endK}').expenses.some(e=>e.loan)`));
   ok('Pas de mensualité avant le début',ev(A,`month(kAdd('${st}',-1)).expenses.every(e=>!e.loan)`));
   ev(A,"go('budgets')"); ok('Liste des crédits (onglet Budgets) : reste à rembourser',/Reste à rembourser/.test(A.document.getElementById('v-budgets').textContent)&&/Prêt voiture/.test(A.document.getElementById('v-budgets').textContent));

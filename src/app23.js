@@ -72,7 +72,7 @@ function catAdd(id) {
     fields: [{ id: 'amount', label: 'Montant (€)', type: 'num', value: e.price || null, ph: e.price ? '' : 'ex. 9,99' }, { id: 'day', label: 'Jour du prélèvement', value: String(today()), ph: '1 à 28', hint: 'Si ce jour est déjà passé ce mois-ci, la charge commence le mois prochain.' }],
     ok: 'Ajouter', onSave: v => {
       const a = num(v.amount), d = Math.min(28, Math.max(1, parseInt(v.day) || today()));
-      if (!(a > 0)) { toast('Écris le montant'); return false; }
+      if (!(a > 0)) return bad('amount', 'Écris le montant');
       const t = { tmplId: uid(), name: e.name, amount: Math.round(a * 100) / 100, date: String(d), cat: catCatOk(e.cat), isDivided: false };
       if (e.site) t.site = e.site;
       if (e.every > 1) { t.every = e.every; t.anchor = nowK(); }

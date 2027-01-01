@@ -1,7 +1,15 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v72`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v73`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v73 — priorités 1 à 6 du test complet : erreurs visibles, saisies contrôlées, retour** (`app40.js` nouveau, juste après `app39.js` ; `app1/2/3/4/5/7/9/10/11/12/14/15/18/19/20/23/26/28/29/32/34/35/37/38.js`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; test `t84`, `t12/t13/t15/t40` adaptés) :
+> • **Saisie refusée** : `return bad('champ', 'message')` (renvoie `false`), jamais `toast(…); return false`. Le message s'affiche sous le champ, dans une fenêtre comme dans la fiche. `toast` passe au-dessus des fenêtres (`popover`).
+> • **Montants** : `parseAmt` lit « 1.234,56 » et « 1,234.56 » ; tout texte qui n'est pas un nombre vaut 0. `amtErr` donne la raison du refus ; contrôle fait à l'envoi de tout formulaire de fenêtre (champs `inputmode="decimal"`). Nouveau champ de taux, prix ou nombre de parts : l'ajouter à `LAX`. Solde négatif possible : `NEG`. Jour : `dayErr`.
+> • **Un budget par catégorie** ; les doublons d'avant restent, jamais corrigés seuls. « Fixes » : valeur refusée → l'ancienne revient (`fixRefuse`) ; « + Recette fixe » passe par une fenêtre (`fixNew`).
+> • **Retour** : `navSync` tient l'historique du navigateur au niveau `navDepth()` (écrans quittés `NAV` + fenêtres ouvertes). Rien à faire pour un nouvel écran de `UI.view` ou une nouvelle `<dialog>` ; un nouveau sous-écran s'ajoute dans `navPlace` et `navKey`.
+> • **Saisie en cours** : question avant de la perdre (`leavePanel` pour la fiche ; `_dirty` pour les fenêtres avec `<form>`, boutons `[data-x]`).
+> • **Statut** : date à venir = « À payer » tant que la personne n'a pas touché le statut (`autoStatus`) ; virement entre mes comptes : pareil des deux côtés, sauf s'il est « compté dans nos comptes ». **Crédit** : l'échéance du mois compte à partir de son jour (`loanCalc`).
+> • **Montants masqués** : les champs de montant aussi, floutés jusqu'à ce qu'on écrive dedans.
 > **v72 — vrai montant des prélèvements, recette d'une part jamais perdue** (`app39.js` nouveau, juste après `app38.js` ; `app1/2/3/4/7/12/17/33/34/36/38.js` ; règles et `MIN_COMPAT` **inchangés** ; test `t83`) :
 > • **`shown(e)`** = montant à afficher sur une ligne (ce qui est prélevé, même si `share` vaut 0) : prochains prélèvements, échéancier, reste à payer, retards, recherche, pointage, journal. `eff` reste réservé aux statistiques et budgets, `cash` aux soldes. **Ne plus afficher `eff(e)` sur une ligne.**
 > • **`mbPairs(C)`** relie chaque part acceptée à sa recette fixe sur C ; `mbGaps()` = écarts (`inc` recette absente, `amt` autre montant, `lost` mon virement a disparu), signalés dans Alertes avec un bouton (`mbFix`) et par une étiquette dans « Fixes ». Rien n'est corrigé seul.
@@ -220,7 +228,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app39` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app40` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 
