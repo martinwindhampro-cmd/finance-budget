@@ -30,12 +30,12 @@ function basePts(key) {
   const P = L.slice(i); if (s0 != null && Math.abs(P[0].v - s0) > .004) P.unshift({ id: dayAdd(P[0].id, -1), v: s0 }); return P;
 }
 const startBal = key => basePts(key)[0]?.v || 0;
-const atDay = (P, d) => { let v = P.length ? P[0].v : 0; for (const p of P) { if (p.id > d) break; v = p.v; } return v; };
+const atDay = (P, d, f = 'v') => { let v = P.length ? P[0][f] : 0; for (const p of P) { if (p.id > d) break; v = p[f]; } return v; };
 // Ce que les projets gardent sur ce compte, ce jour-là
 const keyRes = (key, d, v) => Math.min(Math.max(0, v), sum(goals().filter(g => g.src === key), g => gAt(g, d, 1))), keyNet = key => { const v = keyBal(key); return v - keyRes(key, todayISO(), v); };
 function totPts(keys) {
-  const now = todayISO(), B = keys.map(k => [k, basePts(k), goals().some(g => g.src === k)]), D = [...new Set([...B.flatMap(x => x[1].map(p => p.id)), now])].sort();
-  return D.map(d => ({ id: d, v: r2(Math.max(0, sum(B, ([k, P, g]) => { const v = d === now ? keyBal(k) : atDay(P, d); return g ? v - keyRes(k, d, v) : v; }))) }));
+  const now = todayISO(), B = keys.map(k => [k, gPts(k), goals().some(g => g.src === k)]), D = [...new Set([...B.flatMap(x => x[1].map(p => p.id)), now])].sort();
+  return D.map(d => ({ id: d, v: r2(Math.max(0, sum(B, ([k, P, g]) => { const v = d === now ? keyBal(k) : atDay(P, d); return g ? v - keyRes(k, d, v) : v; }))), g: sum(B, x => atDay(x[1], d, 'g')) }));
 }
 
 /* ---------- Réglages, les mêmes pour tous les comptes d'épargne ---------- */
@@ -45,6 +45,7 @@ function savOptHTML(key) {
     <label class="swr"><span>Compter dans l’épargne</span><span class="swi"><input type="checkbox" data-a="sav-on" ${K} ${on ? 'checked' : ''} aria-label="Compter dans l’épargne"><i></i></span></label>
     <div class="skc"><span>Type d’épargne</span><div class="chips" role="group" aria-label="Type d’épargne">${SAV_KINDS.map(([v, l]) => `<button class="chip${k === v ? ' on' : ''}" aria-pressed="${k === v}" data-a="sav-type" ${K} data-v="${v}">${l}</button>`).join('')}</div><small>${k === 'd' ? 'Argent mis de côté que tu utilises souvent.' : 'Placement financier, pour plusieurs années.'}</small></div>
     <div class="kv"><span>Solde de départ</span><span><b class="num">${eur(startBal(key))}</b>${own ? '' : ' <small>automatique</small>'} ${lnk('Modifier', 'sav-s0', K)}</span></div>
+    ${gKvHTML(key)}
     ${link ? `<div class="kv"><span>Rangé avec</span><span><b>${esc(U.savLink[id].bank || ACC[id].bank || 'Sans banque')}</b> ${lnk('Modifier', 'link-open', `data-id="${esc(id)}"`)}</span></div>` : ''}</section>`;
 }
 function startDialog(key) {

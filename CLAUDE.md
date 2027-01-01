@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v68`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v69`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v69 — versements séparés des vrais gains** (`app37.js` nouveau, juste après `app36.js` ; `app1/4/28/29/30/34/35.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t81`) :
+> • **`gPts(clé)`** = points de `basePts` avec `g`, le gain cumulé depuis le solde de départ. Versé = valeur − départ − `g`. `totPts` additionne les `g`. Dès que les points portent `g`, `curveHTML` affiche le gain (€ et %) puis « Versé » ; s'il y a eu des versements, les pointillés suivent l'argent versé et l'échelle en % est masquée. Titres et projets : sans `g`, inchangés.
+> • **PEA, CTO** : argent versé = espèces + prix d'achat − `a.rg` (gains encaissés : ventes, dividendes saisis dans « Espèces »), noté par jour dans `a.days[].k`. Jours d'avant la v69 sans `k` : versements replacés sur les plus fortes hausses (`pfGain`), total exact, dates estimées.
+> • **Livret, compte d'épargne** : gain = intérêts versés (`taRun().paid`, lignes `int` ou « Intérêts et dividendes ») ; un écart de moins de 1 € et 1 % compte comme des intérêts. **Assurance-vie, crypto** : gain = tout changement de solde qui n'est pas passé par « Verser » / « Retirer » (`a.fl`, écrit par `plFlow`). Tout nouveau code qui verse sur un placement saisi doit appeler `plFlow` avant `setBal`.
+> • **Pourcentage** (`gPct`) : gain ÷ argent placé, chaque versement pesant selon le temps où il était là. Correction à la main du total versé : `savCfg[clé].adj`.
 > **v68 — soldes de départ, compté ou non, échelle, type d'épargne, alertes à un seul endroit, onglet « Fixes »** (`app35.js` et `app36.js` nouveaux, juste après `app34.js` ; `app1/2/3/4/5/6/7/8/16/17/28/29/30/31/34.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t80`, une quinzaine de tests adaptés) :
 > • **Réglages d'un compte d'épargne** : `U.savCfg = {clé: {kind: 'd'|'l', off: 1, s0}}`, clé = id d'un placement ou `acc:ID`. Lire avec `savOpt`, `savOn`, `savKind` ; écrire avec `cfgSet` / `savSetOn`. Champ absent = valeur par défaut, rien n'est écrit sans choix de la personne. Un compte d'épargne non rattaché garde `U.savIncl`. Carte commune `savOptHTML(key)` (« Dans mon épargne »).
 > • **Courbe du total** = `totPts(clés)` : recalculée depuis l'historique de chaque compte compté (`basePts`), jamais depuis `U.savDays`. Décocher un compte le retire donc de tous les jours passés. Avant son premier jour, un compte vaut son solde de départ. `ltPts`, `savPoints`, `savHist` n'existent plus.
@@ -203,7 +208,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v68 : `app24` à `app36` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app37` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 

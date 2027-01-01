@@ -412,9 +412,10 @@ const both = (b = [], l = [], r = [], fn) => mergeList(b, l, r).map(x => { const
 const mergeLine = (b, l, r) => { const o = Object.assign({}, r); pickRest(o, b, l, r, ['qty']); o.qty = Math.max(0, Math.round((num(r.qty) + num(l.qty) - num(b.qty)) * 1e4) / 1e4); return o; };
 const mergeSet = (b = [], l = [], r = []) => [...r.filter(x => !b.includes(x) || l.includes(x)), ...l.filter(x => !b.includes(x) && !r.includes(x))];      // codes suivis
 function mergeAcc(b, l, r) {
-  const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days', 'st']); o.hist = mergeMap(b.hist, l.hist, r.hist);
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['hist', 'pf', 'px', 'days', 'st', 'fl', 'rg']); o.hist = mergeMap(b.hist, l.hist, r.hist);
   if (l.px || r.px) o.px = mergeMap(b.px, l.px, r.px); if (l.days || r.days) o.days = mergeList(b.days, l.days, r.days).sort((x, y) => x.id < y.id ? -1 : 1);
   if (l.st || r.st) o.st = mergeList(b.st, l.st, r.st).sort((x, y) => x.id < y.id ? -1 : 1);
+  if (l.fl || r.fl) o.fl = mergeList(b.fl, l.fl, r.fl); if (l.rg != null || r.rg != null) o.rg = Math.round((num(r.rg) + num(l.rg) - num(b.rg)) * 100) / 100;      // gains encaissés : ils s'additionnent, comme les espèces
   if (l.pf && r.pf) { const c0 = b.pf ? num(b.pf.cash) : histBal(b); o.pf = { cash: Math.round((num(r.pf.cash) + num(l.pf.cash) - c0) * 100) / 100, lines: both(b.pf?.lines, l.pf.lines, r.pf.lines, mergeLine) }; } else if (l.pf) o.pf = l.pf;
   if (o.pf) o.hist[nowK()] = pfVal(o);
   return o;
