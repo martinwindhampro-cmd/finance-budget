@@ -12,9 +12,9 @@ const ETFS = {
   PAEEM: ['Amundi PEA Émergents', 'Émergents', 'FR0013412020'], PLEM: ['Amundi PEA Émergents EMEA', 'Émergents'], PAASI: ['Amundi PEA Asie émergente', 'Émergents'], PINR: ['Amundi PEA Inde', 'Émergents'], PTPXE: ['Amundi PEA Japon', 'Japon'] };
 // Couleur d'une zone : assez foncée pour porter un texte blanc
 const ZONES = { 'Monde': '#4338CA', 'États-Unis': '#0B5C8F', 'Europe': '#0B6E5B', 'France': '#1D4ED8', 'Émergents': '#9A4A06', 'Japon': '#9D174D', 'Asie-Pacifique': '#7A2E8E', 'Obligations': '#475569', 'Matières premières': '#713F12', 'Autre': '#52525B' };
-const r2 = v => Math.round(num(v) * 100) / 100, r4 = v => Math.round(num(v) * 1e4) / 1e4;
-const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 4 }), pxTxt = p => num(p).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(num(p)) < 1 ? 4 : 2 });
-const parts_ = q => qtyTxt(q) + ' part' + (num(q) >= 2 ? 's' : ''), pc1 = v => Math.abs(num(v)).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+const r2 = v => Math.round(num(v) * 100) / 100;
+const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 10 }), pxTxt = p => tiPx(num(p));
+const parts_ = q => qtyTxt(q) + ' part' + (num(q) >= 2 ? 's' : ''), pc1 = v => Math.abs(num(v)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
 const nowISO = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return todayISO() + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
 const isoDay = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const dayTxt = s => { const d = isoDay(s); return (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
@@ -43,7 +43,7 @@ const isPf = a => !!a.pf || a.type === 'PEA' || a.type === 'CTO';
 const histBal = (a, k = nowK()) => { const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
 const pfOf = a => a.pf ? { cash: num(a.pf.cash), lines: a.pf.lines || [] } : { cash: histBal(a), lines: [] };   // pas encore rempli : le solde saisi = des espèces
 const pfEdit = a => { if (!a.pf) a.pf = { cash: histBal(a), lines: [] }; a.pf.lines = a.pf.lines || []; return a.pf; };
-const lineVal = (a, l) => r2(num(l.qty) * pxOf(a, l).p), lineGain = (a, l) => r2(lineVal(a, l) - num(l.qty) * num(l.pru)), linePct = (a, l) => { const c = num(l.qty) * num(l.pru); return c > 0 ? lineGain(a, l) / c * 100 : 0; };
+const lineVal = (a, l) => r2(num(l.qty) * pxOf(a, l).p), lineGain = (a, l) => r2(lineVal(a, l) - num(l.qty) * num(l.pru)), linePct = (a, l) => { const c = num(l.qty) * num(l.pru); return c > 0 ? (pxOf(a, l).p / num(l.pru) - 1) * 100 : 0; };
 const pfVal = a => { const p = pfOf(a); return r2(p.cash + sum(p.lines, l => lineVal(a, l))); };
 function pfInfo(a) {
   const p = pfOf(a), cost = sum(p.lines, l => num(l.qty) * num(l.pru)), gain = r2(sum(p.lines, l => lineGain(a, l)));
@@ -51,7 +51,7 @@ function pfInfo(a) {
   let day = 0, ref = 0, times = [];
   p.lines.forEach(l => { const x = pxOf(a, l), v = pxLive(l.code); if (x.t) times.push(x.t); if (v && v.c > 0 && x.t === v.t && !x.man) { day += num(l.qty) * (v.p - v.c); ref += num(l.qty) * v.c; } });
   times.sort(); const last = times[times.length - 1] || '';
-  return { ...p, val: pfVal(a), cost: r2(cost), gain, gainPct: cost > 0 ? gain / cost * 100 : 0, day: r2(day), dayPct: ref > 0 ? day / ref * 100 : 0, hasDay: ref > 0, first: times[0] || '', last, isToday: last.slice(0, 10) === todayISO() };
+  return { ...p, val: pfVal(a), cost: r2(cost), gain, gainPct: cost > 0 ? sum(p.lines, l => num(l.qty) * (pxOf(a, l).p - num(l.pru))) / cost * 100 : 0, day: r2(day), dayPct: ref > 0 ? day / ref * 100 : 0, hasDay: ref > 0, first: times[0] || '', last, isToday: last.slice(0, 10) === todayISO() };
 }
 const oldDays = t => t ? Math.round((isoDay(todayISO()) - isoDay(t)) / 864e5) : 0;
 const pxNote = i => !i.lines.length ? 'Tout est en espèces, rien n’est investi' : !i.last ? 'Cours pas encore reçus : valeur au prix d’achat' : 'Cours relevé ' + atTxt(i.first) + (oldDays(i.first) > 5 ? ' ⚠ pas à jour' : '');
@@ -113,17 +113,17 @@ const curPea = () => accs().find(a => a.id === UI.pea), curEtf = () => (curPea()
 function pfMut(fn, msg) { const id = UI.pea, e = UI.etf; userMut(() => { const a = accs().find(x => x.id === id); if (a) fn(pfEdit(a), (a.pf.lines || []).find(l => l.id === e), a); }, msg); }
 
 /* ---------- Acheter, vendre, corriger ---------- */
-const addTo = (l, q, p) => { const n = r4(num(l.qty) + q); l.pru = r4((num(l.qty) * num(l.pru) + q * p) / n); l.qty = n; };
+const addTo = (l, q, p) => { const n = tiExact(num(l.qty) + q); l.pru = tiExact((num(l.qty) * num(l.pru) + q * p) / n); l.qty = n; };
 function etfTrade(sign) {
   const a = curPea(), l = curEtf(); if (!l) return; const x = pxOf(a, l);
   formDialog({ title: (sign > 0 ? 'Achat · ' : 'Vente · ') + l.name, intro: sign > 0 ? `Espèces disponibles : <b class="num">${eur(pfOf(a).cash)}</b>` : `Tu as ${parts_(l.qty)}. L’argent de la vente va dans les espèces.`,
-    fields: [{ id: 'q', label: 'Nombre de parts', type: 'num', ph: 'ex. 2' }, { id: 'p', label: 'Prix par part', value: String(r4(x.p)).replace('.', ','), hint: sign > 0 ? 'Le prix réellement payé, frais compris si tu veux un gain exact.' : '' }], ok: sign > 0 ? 'Enregistrer l’achat' : 'Enregistrer la vente',
+    fields: [{ id: 'q', label: 'Nombre de parts', type: 'num', ph: 'ex. 2' }, { id: 'p', label: 'Prix par part', value: String(x.p).replace('.', ','), hint: sign > 0 ? 'Le prix réellement payé, frais compris si tu veux un gain exact.' : '' }], ok: sign > 0 ? 'Enregistrer l’achat' : 'Enregistrer la vente',
     onSave: v => {
-      const q = r4(v.q), p = r4(parseAmt(v.p)), c = r2(q * p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; }
+      const q = num(v.q), p = parseAmt(v.p), c = r2(q * p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; }
       if (sign > 0 && c > pfOf(a).cash) { toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord sur le placement'); return false; }
       if (sign < 0 && q > num(l.qty)) { toast('Tu n’as que ' + parts_(l.qty)); return false; }
       const all = sign < 0 && q >= num(l.qty);
-      pfMut((pf, y) => { if (!y) return; pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = r4(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
+      pfMut((pf, y) => { if (!y) return; pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = tiExact(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
     } });
 }
 function etfEdit() {
@@ -131,13 +131,13 @@ function etfEdit() {
   formDialog({ title: 'Corriger · ' + l.name, intro: 'Pour réparer une erreur de saisie. Les espèces ne changent pas.',
     fields: [{ id: 'q', label: 'Nombre de parts', value: String(num(l.qty)).replace('.', ',') }, { id: 'p', label: 'Prix moyen d’achat', value: String(num(l.pru)).replace('.', ',') }],
     onDelete: () => ask('Retirer ' + l.name + ' de la liste ? Les espèces ne changent pas. Si tu l’as vendu, utilise plutôt « J’ai vendu ».', { ok: 'Retirer', danger: 1 }).then(y => y && pfMut((pf, z) => { pf.lines = pf.lines.filter(w => w !== z); UI.etf = null; }, 'Titre retiré')),
-    onSave: v => { const q = r4(parseAmt(v.q)), p = r4(parseAmt(v.p)); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
+    onSave: v => { const q = parseAmt(v.q), p = parseAmt(v.p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
 }
 function etfPrice() {
   const a = curPea(), l = curEtf(); if (!l) return;
   formDialog({ title: 'Cours de ' + l.name, intro: l.code && tiOf(l.code) ? 'Il sera remplacé dès qu’un cours automatique plus récent arrive.' : 'Ce titre n’a pas de cours automatique : mets-le à jour de temps en temps.',
-    fields: [{ id: 'p', label: 'Prix d’une part', value: String(r4(pxOf(a, l).p)).replace('.', ',') }],
-    onSave: v => { const p = r4(parseAmt(v.p)); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
+    fields: [{ id: 'p', label: 'Prix d’une part', value: String(pxOf(a, l).p).replace('.', ',') }],
+    onSave: v => { const p = parseAmt(v.p); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
 }
 function peaCash() {
   const a = curPea(); if (!a) return;

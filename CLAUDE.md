@@ -1,7 +1,11 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v61`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v62`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v62 — cours jamais arrondis** (`mapcore.js` `tiExact`, `tiPx` ; `app28/29.js`, `admin.js` ; règles **inchangées** ; test `t74`) :
+> • Cours, prix moyen et nombre de parts : gardés tels que reçus ou saisis ; `tiExact` ne retire que le bruit de calcul. Seuls les montants en euros (valeur, coût, espèces) sont au centime. **Ne jamais remettre d'arrondi avant un calcul.**
+> • Affichage : `pxTxt` / `tiPx` = toutes les décimales de la source ; résultat d'un calcul (dollars convertis, prix moyen) = 4 décimales à l'écran. Pourcentages : `pctLab` 2 décimales, calculés sur les valeurs exactes ; `pctAx` (court) seulement pour l'échelle de la courbe.
+> • Google fournit 2 décimales pour les cours et 5 pour le dollar (vérifié sur toute la feuille).
 > **v61 — virements : avec ou sans catégorie** (`app1.js` `calc`, `app26.js` `incPlain`, `app2/3/17/19.js` ; règles **inchangées** ; test `t73`) :
 > • **Sans catégorie** (`xferPlain` en dépense, `incPlain` en recette) = simple transfert : le solde bouge, mais ni recette ni dépense dans l'Historique, les tuiles de Mouvements et le bilan annuel. **Avec une catégorie** (`cat` ou `icat`), il compte comme le reste. Une recette venue d'un autre de mes comptes peut donc porter `icat`.
 > • `calc` : `incMine` / `outMine` = vraies recettes et dépenses ; `incAll` / `outAll` servent toujours aux **soldes**. Compte épargne : tout compte, comme avant.
