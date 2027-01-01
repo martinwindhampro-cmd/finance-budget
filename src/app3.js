@@ -310,7 +310,7 @@ function panelClick(b) {
     case 'icon': P.icon = b.dataset.v; break;
     case 'pickimg': return $('imgfile').click();
     case 'status': d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
-    case 'repeat': P.repeat = b.checked; break;
+    case 'repeat': if (b.checked && P.isNew && P.type === 'expenses' && !isSavAcc() && !SIMPLE() && (P.cur || 'EUR') === 'EUR' && !P.trip) { const q = { name: d.name, amount: d.amount, date: d.date, cat: d.cat, site: P.icon === 'site' ? cleanSite(d.site) : '', img: P.icon === 'img' ? d.img : '', paid: d.status === 'Payé' }; closePanel(); return cfForm(q); } P.repeat = b.checked; break;      // charge fixe : un seul formulaire (app38)
     case 'future': P.future = b.checked; return;
     case 'save': return P.type === 'xfer' ? saveXfer() : savePanel();
     case 'spaid': d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
@@ -368,7 +368,7 @@ function savePanel() {
       x = m[t].find(e => e.id === id); Object.assign(x, clean); if (!fx) delete x.fx; if (incC && !d.icat) delete x.icat; setIcon(x);
       if (x.isFixed && future) {
         const tp = S.templates[t].find(z => z.tmplId === x.tmplId);
-        if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); if (tp.mb) mbRescale(tp); else if (tp.shf) setTimeout(() => mbFromXfer(tp.shf, cash(tp)), 0); }
+        if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); if (tp.mb) mbRescale(tp); else if (tp.shf) setTimeout(() => mbFromXfer(tp.shf, mbAmt(tp)), 0); }
         else if (x.mb) { const tp = S.templates[t].find(z => z.tmplId === x.tmplId); if (tp?.mb) x.share = mbRest(tp, x.amount); }
       }
     }

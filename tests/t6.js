@@ -43,8 +43,8 @@ const old={categories:['Logement','Énergie','Assurance','Abonnement','Banque','
   click('#toast button'); ok('annulation OK',!w.eval("month().expenses.some(e=>e.amount===23.4)"));
   // nouvelle charge fixe avec logo du site
   click('[data-a=new]'); typeIn($('pn-a'),'10'); typeIn($('pn-n'),'Forfait'); click('#panel [data-p=icon][data-v=site]'); typeIn($('pn-site'),'https://www.exemple.fr/offre'); 
-  d.querySelector('#panel [data-p=repeat]').checked=true; click('#panel [data-p=repeat]'); d.querySelector('#panel [data-p=repeat]').checked=true; w.eval('P.repeat=true');
-  click('#panel [data-p=save]'); await wait(10);
+  click('#panel [data-p=repeat]'); ok('formulaire unique ouvert, déjà rempli',$('f_nom')?.value==='Forfait'&&$('f_tot').value==='10');
+  d.querySelector('#dlg form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(60);
   ok('charge fixe créée + modèle',w.eval("S.templates.expenses.some(t=>t.name==='Forfait'&&t.site==='exemple.fr')"));
   // modifier une charge fixe et appliquer aux mois suivants
   click('[data-view=mouvements]');

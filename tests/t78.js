@@ -13,7 +13,7 @@ run(async () => {
 
   console.log('— 1. Réglage depuis le compte commun');
   A.eval("UI.pt='fixes';go('parametres')"); await click(A, '#v-fixes [data-id=loy] [data-a=tshare]');
-  ok('375 € chacun proposés', $q(A, '#f_p0').value === '375' && $q(A, '#f_p1').value === '375' && /Ma part vient de/.test(text(A, '#dlg')), text(A, '#dlg'));
+  ok('375 € chacun proposés', $q(A, '#f_p0').value === '375' && $q(A, '#f_p1').value === '375' && /Payée depuis/.test(text(A, '#dlg')), text(A, '#dlg'));
   $q(A, '#f_p0').value = '500'; sub(A); ok('Parts trop grandes : refusé', $q(A, '#dlg').open); $q(A, '#f_p0').value = '375'; sub(A); await wait(1200);
   let s = st(A); ok('En attendant B : 375 € restent comptés sur le commun', s.out === 375 && s.cash === 750 && s.inc === 0 && s.inAll === 375, JSON.stringify(s));
   ok('Mon virement est créé, classé Logement', meta(pa).expenses.some(t => t.name === 'Loyer' && t.amount === 375 && t.cat === 'Logement' && t.xfer.acc === C));

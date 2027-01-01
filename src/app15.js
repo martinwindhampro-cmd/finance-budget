@@ -178,6 +178,7 @@ function cmInfo() {
 const cmRelevant = () => P.cmOpen || (P.cm && P.cm !== 'none') || P.cmDefOn || linkedPeople().length > 0 || isShared() || Object.keys(S.cmDef || {}).length > 0;
 function compPanelHTML() {
   if (P.d.mb) return '<div id="cmbox"><p class="note">👥 ' + mbRowTxt(P.d).replace(/^p/, 'P') + '. La dépense compte chez eux, pas dans les statistiques de ce compte.</p></div>';
+  if ((P.cm || 'none') !== 'debt' && P.cm !== 'new' && !P.isNew && P.d.tmplId && featOn('partage') && mbCan(P.d)) return `<div id="cmbox" class="fl">${P.cm === 'half' || P.d.isDivided ? '<small>⚠ Seule une moitié compte ici, mais rien n’est noté chez les membres.</small>' : ''}<button class="btn sm" data-p="shfix">👥 Partager entre les membres</button></div>`;      // charge fixe d'un compte commun
   if (!featOn('partage') && (!P.cm || P.cm === 'none')) return '<div id="cmbox"></div>';
   if (!cmRelevant()) return '<div id="cmbox"><button class="lnk" data-p="cmopen">↔ Dépense partagée avec quelqu’un ?</button></div>';
   const d = P.d, M = P.cm || 'none', C = compCands(), W = cmWhoOpts();

@@ -71,7 +71,7 @@ const provision = t => Math.round(num(t.amount) / (t.every > 1 ? t.every : 1) * 
 const freqLabel = e => (FREQS.find(f => f[0] === (e || 1)) || [0, 'Tous les ' + e + ' mois'])[1];
 const freqOptions = v => FREQS.map(([n, l]) => `<option value="${n}" ${(v || 1) === n ? 'selected' : ''}>${l}</option>`).join('');
 function freqHTML(t) {
-  if (t.xfer) return '<span class="note">Chaque mois</span>';
+  if (t.xfer || t.mb || String(t.shf).startsWith('mb|')) return `<span class="note"${t.mb ? ' title="Arrête le partage pour changer la fréquence"' : ''}>${freqLabel(t.every)}</span>`;
   return `<select data-f="every" aria-label="Fréquence">${freqOptions(t.every)}</select>${t.every > 1 ? `<input type="month" data-f="anchor" value="${esc(nextDue(t) || t.anchor)}" aria-label="Prochaine échéance" style="margin-top:4px">` : ''}`;
 }
 // Change la fréquence : à partir du mois en cours ; ce qui est déjà payé n'est jamais retiré
