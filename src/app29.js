@@ -34,7 +34,8 @@ const tiTile = (c, z) => { const s = codeTxt(c || '?'); return `<span class="tco
 const peaTxt = t => t.pea === 1 ? 'Éligible au PEA' : t.pea === 0 ? 'Pas éligible au PEA : compte-titres seulement' : 'Éligibilité au PEA : à vérifier chez ta banque';
 
 /* ---------- Historique des cours (lu seulement pour les titres affichés) ---------- */
-let HI = lsGet('tiHist') || {}, hiWait = new Set(), hiTimer = null;
+try { localStorage.removeItem('tiHist'); } catch (e) {}      // avant la v64 : un an seulement
+let HI = lsGet('tiHist5') || {}, hiWait = new Set(), hiTimer = null;
 const HI_TTL = 6 * 3600e3;
 function hiNeed(codes) {                                    // demande groupée : les courbes arrivent toutes ensemble
   codes.forEach(c => { const h = HI[c]; if (c && (!h || Date.now() - h.at > HI_TTL)) hiWait.add(c); });
@@ -44,10 +45,11 @@ async function hiGo() {
   const L = [...hiWait].filter(c => TI_CODE.test(c)).slice(0, 25); if (L.length) L.forEach(c => hiWait.delete(c)); else hiWait.clear(); if (!L.length) { hiTimer = null; return; }
   let got = false;
   try {
-    const r = await fetch(pxUrl('select A,F,G where ' + L.map(c => "A='" + tiSheet(c) + "'").join(' or ')), { credentials: 'omit' }); if (!r.ok) throw 0;
+    const r = await fetch(pxUrl('select A,F,G,H where ' + L.map(c => "A='" + tiSheet(c) + "'").join(' or ')), { credentials: 'omit' }); if (!r.ok) throw 0;
     const R = pxCsv(await r.text()).slice(1); L.forEach(c => { HI[c] = { at: Date.now(), w: [], d: [], ...(HI[c] ? { w: HI[c].w, d: HI[c].d } : {}) }; });
-    R.forEach(x => { const c = tiCode(x[0]); if (!L.includes(c)) return; const w = hiParse(x[1]), d = hiParse(x[2]); if (w.length > 1 || d.length > 1) { HI[c] = { at: Date.now(), w, d }; got = true; } });
-    const keep = new Set([...heldCodes(), ...favs()]), E = Object.entries(HI).sort((a, b) => (keep.has(b[0]) - keep.has(a[0])) || b[1].at - a[1].at).slice(0, 40); lsSet('tiHist', Object.fromEntries(E));
+    R.forEach(x => { const c = tiCode(x[0]); if (!L.includes(c)) return; const w1 = hiParse(x[1]), w5 = hiParse(x[3]), w = w5.length > w1.length ? w5 : w1, d = hiParse(x[2]);       // H = cinq ans, F = un an (secours)
+      if (w.length > 1 || d.length > 1) { HI[c] = { at: Date.now(), w, d }; got = true; } });
+    const keep = new Set([...heldCodes(), ...favs()]), E = Object.entries(HI).sort((a, b) => (keep.has(b[0]) - keep.has(a[0])) || b[1].at - a[1].at).slice(0, 40); lsSet('tiHist5', Object.fromEntries(E));
   } catch (e) { L.forEach(c => { HI[c] = { w: [], d: [], ...HI[c], at: Date.now() - HI_TTL + 10 * 60e3 }; }); }        // nouvel essai dans 10 minutes
   hiTimer = null; if (loaded && UI.view === 'epargne' && got) { if ($('ti-l')) tiPaint(); else render(); }
   if (hiWait.size) hiNeed([]);
@@ -75,7 +77,7 @@ function sparkHTML(L, white) {
 /* ============================== COURBE : dates en bas, euros à gauche, pourcentages à droite ==============================
    pts = [{ id:'AAAA-MM-JJ', v }]. Vert au-dessus de la valeur de départ (ligne en pointillés), corail en dessous. Le doigt ou la souris lit chaque point.
    Aucun montant dans le SVG : les étiquettes sont du texte, pour que « masquer les montants » fonctionne. */
-const PERS = [['1M', '1 M', 1, 'en un mois'], ['6M', '6 M', 6, 'en six mois'], ['1A', '1 an', 12, 'en un an'], ['T', 'Tout', 0, 'depuis le début']];
+const PERS = [['1M', '1 M', 1, 'en un mois'], ['6M', '6 M', 6, 'en six mois'], ['1A', '1 an', 12, 'en un an'], ['5A', '5 ans', 60, 'en cinq ans'], ['T', 'Tout', 0, 'depuis le début']];
 const CRV = {}; let crvSeen = '';
 function crvTicks(lo, hi) {
   if (!(hi > lo)) { const e = Math.max(Math.abs(hi) * .05, .01); lo -= e; hi += e; if (hi - e >= 0 && lo < 0) lo = 0; }
@@ -95,7 +97,7 @@ function crvDates(x0, x1) {                                 // [[position 0..1, 
 }
 function curveHTML(pts, per, o) {                           // o = { id, act, fmt, tot }
   const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
-  const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] !== 'T' || long), P = L4.find(x => x[0] === per) || L4[per === 'T' ? L4.length - 1 : 1];
+  const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] === '5A' ? long && o.five : x[0] === 'T' ? long && !o.five : true), P = L4.find(x => x[0] === per) || L4[per === 'T' || per === '5A' ? L4.length - 1 : 1];
   const now = new Date(), from = P[2] ? +new Date(now.getFullYear(), now.getMonth() - P[2], now.getDate()) : -Infinity, inP = all.filter(p => p.x >= from), before = all.filter(p => p.x < from).pop();
   let L = before && (!inP.length || inP[0].x > from) ? [{ x: from, v: before.v }, ...inP] : inP; const whole = !!before || !P[2], flat = L.length < 2 || L[0].x === L[L.length - 1].x;
   const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ x: x0, v: last.v }, { x: x1, v: last.v }];
@@ -231,10 +233,12 @@ function riskHTML(t) {
 const holders = c => accs().flatMap(a => (a.pf?.lines || []).filter(l => l.code === c).map(l => ({ a, l })));
 function vTitre(t, a, l) {
   const x = l ? pxOf(a, l) : pxLive(t.c) || { p: 0, t: '' }, code = t ? t.c : '', name = l ? l.name : t.name, live = pxLive(code), P = t ? hiPts(code, x) : l.man ? [{ id: x.t.slice(0, 10), v: x.p }] : [], on = favs().includes(code); if (t) hiNeed([code]);
-  const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
+  const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, five: 1, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
+  const wk = t && HI[code] && HI[code].w.length ? HI[code].w[0][0] : '', lim = new Date(); lim.setFullYear(lim.getFullYear() - 5); lim.setDate(lim.getDate() + 14);      // 14 jours de marge : un point par semaine et jours fériés
+  const short = wk && isoDay(wk) > lim ? 'Moins de 5 ans de cours disponibles : tout l’historique est affiché, depuis le ' + dayTxt(wk) + '.' : '';
   const day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null, kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, H = code ? holders(code) : l ? [{ a, l }] : [];
   return `<section class="hero sav bk" aria-label="${esc(name)}">${backBar(name, t ? `<button class="ib star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(code)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ce titre">${svg('star', 20)}</button>` : '<span></span>')}
-    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
+    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}${short ? `<p class="hshort">${esc(short)}</p>` : ''}</section>
   ${H.map(h => `<section class="card tihave" aria-label="Ce que j’ai"><div class="slh"><h2>Ce que j’ai${H.length > 1 ? ' · ' + esc(h.a.name) : ''}</h2><small>${parts_(h.l.qty)} à <span class="num">${pxTxt(h.l.pru)}</span></small></div><div class="slh"><strong class="num">${eur(lineVal(h.a, h.l))}</strong>${gainHTML(lineGain(h.a, h.l), linePct(h.a, h.l))}</div>${H.length > 1 && h.l !== l ? lnk('Voir sur ' + esc(h.a.name), 'etf-open', `data-id="${esc(h.l.id)}" data-acc="${esc(h.a.id)}"`) : ''}</section>`).join('')}
   <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button>${l ? '<button class="btn" data-a="etf-sell">J’ai vendu</button>' : ''}</div>
   ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(lo)}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(hi)}</b></span></div>` : ''}

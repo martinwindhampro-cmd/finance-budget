@@ -1,7 +1,11 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v63`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v64`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v64 — cinq ans de cours** (`app29.js` ; règles **inchangées** ; test `t76`) :
+> • Feuille « Cours », **colonne H « cinq ans »** : même formule que F (un point par semaine), sur 1 860 jours. F (un an) sert aux appareils en v63 et moins, et de secours si H est vide : ne pas la supprimer.
+> • Fiche d'un titre : période « 5 ans » (`five: 1` dans `curveHTML`) ; l'épargne et le PEA gardent « Tout ». Moins de 5 ans de données : tout est affiché, avec la date du premier cours (`.hshort`).
+> • Relevé du 1er janv. 2027 : 942 titres avec 5 ans, 338 avec moins, 89 sans historique chez Google. Copie sur l'appareil : `localStorage.tiHist5`.
 > **v63 — niveau de risque des ETF** (`titres.json` `risk`, `mapcore.js` `tiRisk/tiRiskOf`, `app29.js` `riskHTML`, `admin.js` fiche d'un titre ; règles **inchangées** ; test `t75`) :
 > • `risk = {ISIN: [1 à 7, date du document, lien]}` : indicateur officiel du document d'informations clés (DIC) **de l'émetteur**. Jamais estimé ni déduit d'un autre ETF ; absent = « Non disponible ». Un document de plus de 18 mois n'est pas repris (les classes changent : PE500 est passé de 5 à 4).
 > • Rempli : 44 des 46 ETF éligibles au PEA, et WEWEU. Manquent E40 et ESE (seuls des documents de 2024 trouvés) et les ETF non classés PEA.
