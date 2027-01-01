@@ -78,7 +78,7 @@ document.addEventListener('load', e => { if (isLogo(e.target)) logoOk(e.target);
 document.addEventListener('error', e => { if (isLogo(e.target)) logoKo(e.target); }, true);
 // Icône d'un mouvement : image perso > icône du site web > icône de catégorie
 function ico(x, type, cls = '') {
-  const ci = x.xfer && (type === 'incomes' || !x.cat || x.cat === 'Virement') ? { col: '#0EA5E9', ic: 'swap' } : type === 'incomes' ? (incOf(x) ? incInfo(incOf(x)) : { col: '#10B981', ic: 'up' }) : catInfo(x.cat);
+  const ci = x.xfer && (type === 'incomes' ? !incOf(x) : !x.cat || x.cat === 'Virement') ? { col: '#0EA5E9', ic: 'swap' } : type === 'incomes' ? (incOf(x) ? incInfo(incOf(x)) : { col: '#10B981', ic: 'up' }) : catInfo(x.cat);
   const lg = (x.img || x.site) ? x : (logoFor(x.name) || {});
   const over = lg.img ? `<img src="${esc(lg.img)}" alt="">`
     : lg.site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(lg.site)}&amp;sz=64" data-site="${esc(lg.site)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
@@ -165,7 +165,7 @@ function rowHTML(x, type, k, opt = {}) {
   const inc = type === 'incomes', st = dueState(x, type, k);
   const name = x.name || (inc ? 'Recette' : x.cat);
   const sav = isSavAcc(), by = x.by && isShared() ? 'par ' + esc(x.by === currentUser?.email ? 'moi' : x.by.split('@')[0]) : '';
-  const meta = [x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' && x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
+  const meta = [x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' ? (x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') : incOf(x) ? esc(incOf(x)) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
   const amount = inc ? '+' + eur(num(x.amount)) : minus(x.share != null ? num(x.amount) : eff(x));   // dépense commune : le montant réellement payé
   let pill = '';
   if (opt.pill !== false && (st !== 'ok' || x.isFixed)) {
@@ -362,8 +362,8 @@ function vMouvements() {
   V.innerHTML = `
   <div class="mvgrid">
   ${simple ? `<div class="sbtns mvside"><button class="sbtn out" data-a="s-new" data-t="expenses"><b>−</b>${isSavAcc() ? 'Retrait' : 'Dépense'}</button><button class="sbtn in" data-a="s-new" data-t="incomes"><b>+</b>${isSavAcc() ? 'Versement' : 'Rentrée d\'argent'}</button>${bkNoteHTML()}</div>` : `<div class="mvside">
-    <div class="kp"><span>${isSavAcc() ? 'Versements' : 'Recettes'}</span><b style="color:var(--ok)">+${eur(c.incAll)}</b><small>${eur(c.incIn)} reçues</small></div>
-    <div class="kp"><span>Dépenses du mois ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)]], ['= Total', eur(c.outAll)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll)}</b><small>dont ${eur(c.outPaid)} déjà payées</small></div>
+    <div class="kp"><span>${isSavAcc() ? 'Versements' : 'Recettes'}</span><b style="color:var(--ok)">+${eur(c.incMine)}</b><small>${eur(c.incIn - c.xInPaid)} reçues${c.xIn ? ' · transferts reçus à part : ' + eur(c.xIn) : ''}</small></div>
+    <div class="kp"><span>Dépenses du mois ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)], c.xOut > 0 && ['− Simples transferts entre tes comptes', eur(c.xOut)]].filter(Boolean), ['= Total', eur(c.outAll - c.xOut)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll - c.xOut)}</b><small>dont ${eur(c.outPaid - c.xOutPaid)} déjà payées${c.xOut ? ' · transferts à part : ' + eur(c.xOut) : ''}</small></div>
     <div class="kp"><span>Reste à payer ${tip('reste à payer', 'Reste à payer', 'Dépenses de ce mois pas encore marquées « Payé », charges fixes comprises. Clique sur l\'étiquette d\'une ligne pour changer son statut.', 'lf')}</span><b style="color:var(--warn)">${eur(c.outPlan)}</b><small>${m.expenses.filter(e => e.status !== 'Payé').length} élément(s)</small></div>
     ${bkNoteHTML()}${halfOldHTML()}
   </div>`}

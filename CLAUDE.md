@@ -1,7 +1,10 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v60`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v61`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v61 — virements : avec ou sans catégorie** (`app1.js` `calc`, `app26.js` `incPlain`, `app2/3/17/19.js` ; règles **inchangées** ; test `t73`) :
+> • **Sans catégorie** (`xferPlain` en dépense, `incPlain` en recette) = simple transfert : le solde bouge, mais ni recette ni dépense dans l'Historique, les tuiles de Mouvements et le bilan annuel. **Avec une catégorie** (`cat` ou `icat`), il compte comme le reste. Une recette venue d'un autre de mes comptes peut donc porter `icat`.
+> • `calc` : `incMine` / `outMine` = vraies recettes et dépenses ; `incAll` / `outAll` servent toujours aux **soldes**. Compte épargne : tout compte, comme avant.
 > **v60 — rattacher un de mes comptes à l'épargne** (`app31.js` nouveau, juste après `app30.js` ; `app1.js` profil, `app28/29.js` totaux, `app4.js` ; règles **inchangées** ; test `t72`, `t45` adapté) :
 > • `U.savLink = {compte: {bank, at, inc}}`. Le solde est lu dans le compte, jamais recopié. Affichage : `linkAs(id)` (faux placement, jamais rangé dans `U.savAcc`), carte `linkCard`.
 > • **Total de l'épargne** = placements saisis + `savCountIds()` (sans doublon) : toujours passer par cette liste. Si le même argent est déjà saisi à la main, l'appli demande s'il faut retirer le placement.

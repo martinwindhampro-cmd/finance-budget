@@ -260,12 +260,14 @@ function chainBalance(targetKey) {
 }
 function calc(m, key) {
   const ex = m.expenses, inc = m.incomes, fx = ex.filter(e => e.isFixed), vr = ex.filter(e => !e.isFixed);
-  const bcats = new Set(m.budgets.map(b => b.cat));
+  const bcats = new Set(m.budgets.map(b => b.cat)), sav = isSavAcc();
   const r = {
     incAll: sum(inc), incIn: sum(inc.filter(i => i.status === 'Reçu')),
     outAll: sum(ex, cash), outPaid: sum(ex.filter(e => e.status === 'Payé'), cash), outPlan: sum(ex.filter(e => e.status !== 'Payé'), cash),
     fixAll: sum(fx, cash), fixPaid: sum(fx.filter(e => e.status === 'Payé'), cash),
-    varAll: sum(vr, cash), outMine: sum(ex, eff),          // outMine : ce que les dépenses m'ont coûté (stats)
+    varAll: sum(vr, cash), // Recettes et dépenses « vraies » (Historique, Mouvements) : sans les simples transferts entre mes comptes (sans catégorie). Sur un compte épargne, tout compte.
+    outMine: sum(sav ? ex : ex.filter(e => !xferPlain(e)), eff), incMine: sum(sav ? inc : inc.filter(i => !incPlain(i))),
+    xIn: sav ? 0 : sum(inc.filter(incPlain)), xInPaid: sav ? 0 : sum(inc.filter(i => incPlain(i) && i.status === 'Reçu')), xOut: sav ? 0 : sum(ex.filter(xferPlain), cash), xOutPaid: sav ? 0 : sum(ex.filter(e => xferPlain(e) && e.status === 'Payé'), cash),
     budAll: sum(m.budgets),
     budLeft: sum(m.budgets, b => Math.max(0, num(b.amount) - vspent(m, b.cat))),
     budEff: sum(m.budgets, b => Math.max(num(b.amount), vspent(m, b.cat))),   // budget, ou dépensé s'il est dépassé

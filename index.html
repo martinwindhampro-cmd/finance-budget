@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-GlW61Sb91C8LjMutqsJdERAQSD9Hzpa9Af9YY4u8E5o=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-vBTZb6KIuFXpqVJn2cFv2uIhp8OOiGwNGSyV5PbEtZw=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -1006,12 +1006,14 @@ function chainBalance(targetKey) {
 }
 function calc(m, key) {
   const ex = m.expenses, inc = m.incomes, fx = ex.filter(e => e.isFixed), vr = ex.filter(e => !e.isFixed);
-  const bcats = new Set(m.budgets.map(b => b.cat));
+  const bcats = new Set(m.budgets.map(b => b.cat)), sav = isSavAcc();
   const r = {
     incAll: sum(inc), incIn: sum(inc.filter(i => i.status === 'Reçu')),
     outAll: sum(ex, cash), outPaid: sum(ex.filter(e => e.status === 'Payé'), cash), outPlan: sum(ex.filter(e => e.status !== 'Payé'), cash),
     fixAll: sum(fx, cash), fixPaid: sum(fx.filter(e => e.status === 'Payé'), cash),
-    varAll: sum(vr, cash), outMine: sum(ex, eff),          // outMine : ce que les dépenses m'ont coûté (stats)
+    varAll: sum(vr, cash), // Recettes et dépenses « vraies » (Historique, Mouvements) : sans les simples transferts entre mes comptes (sans catégorie). Sur un compte épargne, tout compte.
+    outMine: sum(sav ? ex : ex.filter(e => !xferPlain(e)), eff), incMine: sum(sav ? inc : inc.filter(i => !incPlain(i))),
+    xIn: sav ? 0 : sum(inc.filter(incPlain)), xInPaid: sav ? 0 : sum(inc.filter(i => incPlain(i) && i.status === 'Reçu')), xOut: sav ? 0 : sum(ex.filter(xferPlain), cash), xOutPaid: sav ? 0 : sum(ex.filter(e => xferPlain(e) && e.status === 'Payé'), cash),
     budAll: sum(m.budgets),
     budLeft: sum(m.budgets, b => Math.max(0, num(b.amount) - vspent(m, b.cat))),
     budEff: sum(m.budgets, b => Math.max(num(b.amount), vspent(m, b.cat))),   // budget, ou dépensé s'il est dépassé
@@ -1996,7 +1998,7 @@ document.addEventListener('load', e => { if (isLogo(e.target)) logoOk(e.target);
 document.addEventListener('error', e => { if (isLogo(e.target)) logoKo(e.target); }, true);
 // Icône d'un mouvement : image perso > icône du site web > icône de catégorie
 function ico(x, type, cls = '') {
-  const ci = x.xfer && (type === 'incomes' || !x.cat || x.cat === 'Virement') ? { col: '#0EA5E9', ic: 'swap' } : type === 'incomes' ? (incOf(x) ? incInfo(incOf(x)) : { col: '#10B981', ic: 'up' }) : catInfo(x.cat);
+  const ci = x.xfer && (type === 'incomes' ? !incOf(x) : !x.cat || x.cat === 'Virement') ? { col: '#0EA5E9', ic: 'swap' } : type === 'incomes' ? (incOf(x) ? incInfo(incOf(x)) : { col: '#10B981', ic: 'up' }) : catInfo(x.cat);
   const lg = (x.img || x.site) ? x : (logoFor(x.name) || {});
   const over = lg.img ? `<img src="${esc(lg.img)}" alt="">`
     : lg.site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(lg.site)}&amp;sz=64" data-site="${esc(lg.site)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
@@ -2083,7 +2085,7 @@ function rowHTML(x, type, k, opt = {}) {
   const inc = type === 'incomes', st = dueState(x, type, k);
   const name = x.name || (inc ? 'Recette' : x.cat);
   const sav = isSavAcc(), by = x.by && isShared() ? 'par ' + esc(x.by === currentUser?.email ? 'moi' : x.by.split('@')[0]) : '';
-  const meta = [x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' && x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
+  const meta = [x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' ? (x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') : incOf(x) ? esc(incOf(x)) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
   const amount = inc ? '+' + eur(num(x.amount)) : minus(x.share != null ? num(x.amount) : eff(x));   // dépense commune : le montant réellement payé
   let pill = '';
   if (opt.pill !== false && (st !== 'ok' || x.isFixed)) {
@@ -2280,8 +2282,8 @@ function vMouvements() {
   V.innerHTML = `
   <div class="mvgrid">
   ${simple ? `<div class="sbtns mvside"><button class="sbtn out" data-a="s-new" data-t="expenses"><b>−</b>${isSavAcc() ? 'Retrait' : 'Dépense'}</button><button class="sbtn in" data-a="s-new" data-t="incomes"><b>+</b>${isSavAcc() ? 'Versement' : 'Rentrée d\'argent'}</button>${bkNoteHTML()}</div>` : `<div class="mvside">
-    <div class="kp"><span>${isSavAcc() ? 'Versements' : 'Recettes'}</span><b style="color:var(--ok)">+${eur(c.incAll)}</b><small>${eur(c.incIn)} reçues</small></div>
-    <div class="kp"><span>Dépenses du mois ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)]], ['= Total', eur(c.outAll)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll)}</b><small>dont ${eur(c.outPaid)} déjà payées</small></div>
+    <div class="kp"><span>${isSavAcc() ? 'Versements' : 'Recettes'}</span><b style="color:var(--ok)">+${eur(c.incMine)}</b><small>${eur(c.incIn - c.xInPaid)} reçues${c.xIn ? ' · transferts reçus à part : ' + eur(c.xIn) : ''}</small></div>
+    <div class="kp"><span>Dépenses du mois ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)], c.xOut > 0 && ['− Simples transferts entre tes comptes', eur(c.xOut)]].filter(Boolean), ['= Total', eur(c.outAll - c.xOut)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll - c.xOut)}</b><small>dont ${eur(c.outPaid - c.xOutPaid)} déjà payées${c.xOut ? ' · transferts à part : ' + eur(c.xOut) : ''}</small></div>
     <div class="kp"><span>Reste à payer ${tip('reste à payer', 'Reste à payer', 'Dépenses de ce mois pas encore marquées « Payé », charges fixes comprises. Clique sur l\'étiquette d\'une ligne pour changer son statut.', 'lf')}</span><b style="color:var(--warn)">${eur(c.outPlan)}</b><small>${m.expenses.filter(e => e.status !== 'Payé').length} élément(s)</small></div>
     ${bkNoteHTML()}${halfOldHTML()}
   </div>`}
@@ -2456,7 +2458,7 @@ function hRows() {
     // (avant : toujours le calcul, qui pouvait contredire le solde réel saisi au 1er du mois suivant)
     const k1 = shiftK(k, 1), nx = S.months[k1], real = !cur && !!nx && nx.bankBalance != null;
     const end = cur ? c.est : chainBalance(k1), gap = real ? end - c.est : 0;
-    return { k, m, inc: c.incAll, out: c.outMine, sav: c.saving, net: c.incAll - c.outMine, tx: c.incAll > 0 ? (c.incAll - c.outMine) / c.incAll * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
+    return { k, m, inc: c.incMine, out: c.outMine, sav: c.saving, net: c.incMine - c.outMine, tx: c.incMine > 0 ? (c.incMine - c.outMine) / c.incMine * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
 }
 // Petit repère sous « Solde fin » : réel (✓), calculé (≈), estimé (mois en cours) et écart avec les opérations saisies
 const endMark = r => r.src === 'real' ? ` <small class="note" title="Solde réel saisi au 1er du mois suivant">✓</small>${r.gap ? `<br><small class="note num" style="color:${r.gap > 0 ? 'var(--ok)' : 'var(--bad)'}">écart ${r.gap > 0 ? '+' : '−'}${eur0(Math.abs(r.gap))}</small>` : ''}` : ` <small class="note" title="${r.src === 'est' ? 'Estimation : le mois n’est pas fini' : 'Calculé d’après tes opérations'}">≈</small>`;
@@ -2489,7 +2491,7 @@ function vHistorique() {
     <div class="kp"><span>Mois le plus lourd</span><b>${MN[+worst.k.slice(5) - 1]}</b><small class="num">${eur0(worst.out)} dépensés</small></div>
     <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
   </div>
-  <div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
+  ${isSavAcc() || !R.some(r => r.m.expenses.some(xferPlain) || r.m.incomes.some(incPlain)) ? '' : '<p class="note">Les simples transferts entre tes comptes ne comptent ni en recettes ni en dépenses. Pour qu’un virement compte, donne-lui une catégorie.</p>'}<div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
   <div class="grid2 insights">${compareHTML()}${forecastHTML()}</div>
   <section class="card"><div class="ch"><h2>Recettes et dépenses</h2></div><div class="cvh"><canvas id="c-hist"></canvas></div></section>
   <div class="grid2">
@@ -2544,7 +2546,7 @@ function vParametres() {
     fixes: () => `${shfixWrongHTML()}  <p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   <section class="card"><div class="ch"><h2>Recettes fixes</h2><button class="btn sm" data-a="tadd" data-t="incomes">${svg('plus', 16)} Recette fixe</button></div>
     <div class="tw"><table class="tpl"${isSavAcc() ? '' : ' style="min-width:560px"'}><thead><tr><th>Jour</th><th style="width:45%">Libellé</th>${isSavAcc() ? '' : '<th>Catégorie</th>'}<th>Montant</th><th></th></tr></thead><tbody>
-    ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td>${isSavAcc() ? '' : `<td>${incXfer(t) ? '' : `<select data-f="icat" aria-label="Catégorie"><option value="">${INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}</td>`}<td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
+    ${T.incomes.map(t => `<tr data-tpl="incomes" data-id="${t.tmplId}"><td><input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour"></td><td><input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (T.incomes.includes(t) ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : ''}</td>${isSavAcc() ? '' : `<td>${`<select data-f="icat" aria-label="Catégorie"><option value="">${incXfer(t) ? 'Simple transfert' : INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}</td>`}<td><input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"></td><td>${del}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune recette fixe (salaire, aides…).</td></tr>'}
     </tbody></table></div></section>
   <section class="card"><div class="ch"><h2>Charges fixes</h2><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px">${subsBtnHTML()}<button class="btn sm" data-a="tadd" data-t="expenses">${svg('plus', 16)} Charge fixe</button></span></div>
     <div class="tw"><table class="tpl" style="min-width:760px"><thead><tr><th>Jour</th><th></th><th>Libellé</th><th>Catégorie</th><th>Montant</th><th>Fréquence</th><th>Partage</th><th>Site web (logo)</th><th></th></tr></thead><tbody>
@@ -2663,7 +2665,7 @@ function paintPanel() {
     ${ex && !d.xfer ? compPanelHTML() : ''}
     <label class="fl">Libellé<input class="in" id="pn-n" list="pn-dl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses' : 'ex. Salaire'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
     ${ex ? `<div class="fl">Catégorie<div class="chips">${(d.xfer ? ['Virement', ...S.categories.filter(c => c !== 'Virement')] : S.categories).map(c => `<button class="chip cat${c === d.cat ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
-      ${P.addCat ? `<span style="display:flex;gap:8px"><input class="in" id="pn-nc" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>` : ''}</div>` : P.type === 'incomes' && !sav && !incXfer(d) ? incChipsHTML(d) : ''}
+      ${P.addCat ? `<span style="display:flex;gap:8px"><input class="in" id="pn-nc" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>` : ''}</div>` : P.type === 'incomes' && !sav ? incChipsHTML(d) : ''}
     ${sav ? '' : `<div class="fl">Icône
       <div class="seg" role="group" aria-label="Icône"><button class="${P.icon === 'cat' ? 'on' : ''}" data-p="icon" data-v="cat">${ex ? 'Catégorie' : 'Par défaut'}</button><button class="${P.icon === 'site' ? 'on' : ''}" data-p="icon" data-v="site">Logo du site</button><button class="${P.icon === 'img' ? 'on' : ''}" data-p="icon" data-v="img">Mon image</button></div>
       ${P.icon === 'site' ? `<span style="display:flex;gap:10px;align-items:center">${ico({ cat: d.cat, site: cleanSite(d.site) }, P.type)}<input class="in" id="pn-site" value="${esc(d.site || '')}" data-pf="site" placeholder="Site web, ex. monfournisseur.fr" style="font-weight:500"></span><small>L'icône est fournie par le site lui-même (service d'icônes de Google).</small>` : ''}
@@ -2752,7 +2754,7 @@ function savePanel() {
     const m = month(k);
     const clean = { name: d.name.trim() || (t === 'incomes' ? 'Recette' : d.cat), amount: Math.round(amt * 100) / 100, date: day(d.date), status: d.status };
     if (t === 'expenses') Object.assign(clean, isSavAcc() ? { cat: 'Autre', isDivided: false } : { cat: d.cat, isDivided: !!d.isDivided });
-    const incC = t === 'incomes' && !isSavAcc() && !(xf?.kind === 'acc'); if (incC && d.icat) clean.icat = d.icat;
+    const incC = t === 'incomes' && !isSavAcc(); if (incC && d.icat) clean.icat = d.icat;
     const setIcon = x => { delete x.site; delete x.img; if (icon === 'site' && cleanSite(d.site)) x.site = cleanSite(d.site); if (icon === 'img' && d.img) x.img = d.img; };
     if (fx) clean.fx = fx;
     let x;
@@ -3469,7 +3471,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v60';
+const APP_VERSION = '1 janv. · v61';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -6136,9 +6138,9 @@ function searchScopeHTML() {
 function searchAllHTML(q) {
   const R = searchAll(q, UI.flt), all = R.flatMap(r => r.items), n = all.length;
   if (!n) return `<p class="empty">Aucun résultat pour « ${esc(UI.q)} », tous mois confondus.</p>`;
-  const out = sum(all.filter(i => i[1] === 'expenses').map(i => i[0]), eff), inc = sum(all.filter(i => i[1] === 'incomes').map(i => i[0]));
+  const out = sum(all.filter(i => i[1] === 'expenses' && (isSavAcc() || !xferPlain(i[0]))).map(i => i[0]), eff), inc = sum(all.filter(i => i[1] === 'incomes' && (isSavAcc() || !incPlain(i[0]))).map(i => i[0])), tr = isSavAcc() ? 0 : sum(all.filter(i => i[1] === 'expenses' ? xferPlain(i[0]) : incPlain(i[0])).map(i => i[0]));
   let shown = 0;
-  return `<p class="qtotal"><b>${n} résultat${n > 1 ? 's' : ''}</b>${out ? ' · dépenses <b class="num">' + eur(out) + '</b>' : ''}${inc ? ' · recettes <b class="num">' + eur(inc) + '</b>' : ''}</p>`
+  return `<p class="qtotal"><b>${n} résultat${n > 1 ? 's' : ''}</b>${out ? ' · dépenses <b class="num">' + eur(out) + '</b>' : ''}${inc ? ' · recettes <b class="num">' + eur(inc) + '</b>' : ''}${tr ? ' · transferts <b class="num">' + eur(tr) + '</b>' : ''}</p>`
     + R.map(r => {
       if (shown >= 200) return '';
       const items = r.items.slice(0, 200 - shown); shown += items.length;
@@ -6459,7 +6461,7 @@ function yearReview(y) {
   keys.forEach(k => {
     const m = S.months[k], t = catTotals(m), mo = Object.values(t).reduce((a, b) => a + b, 0);
     Object.entries(t).forEach(([c, v]) => cats[c] = (cats[c] || 0) + v);
-    out += mo; inc += sum(m.incomes.filter(i => i.status === 'Reçu' && !i.xfer));
+    out += mo; inc += sum(m.incomes.filter(i => i.status === 'Reçu' && !incPlain(i)));
     if (!worst || mo > worst.v) worst = { k, v: mo };
     m.expenses.filter(e => !e.isFixed && !xferPlain(e) && !e.nc && eff(e) > 0).forEach(e => {
       if (!biggest || eff(e) > biggest.amount) biggest = { name: e.name || e.cat, amount: eff(e), k };
@@ -7385,7 +7387,7 @@ const reportsWipe = uid => Promise.all(REP_SLOTS.map(i => db.collection('reports
 /* ============================== CATÉGORIES DE RECETTES ==============================
    • Une recette porte `icat` (texte, absent = « À classer »). Champ à part de `cat` : `cat` reste réservé aux dépenses.
    • Liste du compte : S.incCats (absente tant qu'on n'y touche pas = DIC). Fusion entre appareils dans mergeMeta.
-   • Les virements entre mes comptes n'ont pas de catégorie : ce n'est pas de l'argent gagné.
+   • Un virement entre mes comptes sans catégorie est un simple transfert : ni recette, ni dépense. Avec une catégorie, il compte.
    • Remboursements d'avance et intérêts sont reconnus à l'affichage, sans réécrire les données.                 */
 const DIC = ['Salaire', 'Prime', 'Allocations et aides', 'Cadeau', 'Intérêts et dividendes', 'Remboursement', 'Vente', 'Impôts remboursés', 'Loyer perçu', 'Autre'];
 const INC_STYLE = { 'Salaire': ['#10B981', 'wallet'], 'Prime': ['#84CC16', 'up'], 'Allocations et aides': ['#0EA5E9', 'shield'], 'Cadeau': ['#EC4899', 'gift'], 'Intérêts et dividendes': ['#14B8A6', 'trend'],
@@ -7406,10 +7408,11 @@ const INC_WORDS = [
 const incCats = () => Array.isArray(S.incCats) && S.incCats.length ? S.incCats : DIC;
 const incInfo = c => { const s = INC_STYLE[c]; return s ? { col: s[0], ic: s[1] } : c === INC_TODO ? { col: '#64748B', ic: 'info' } : { col: catBase(c).col, ic: 'up' }; };
 const incXfer = x => x.xfer?.kind === 'acc';                       // virement entre mes comptes
+const incPlain = x => incXfer(x) && !x.icat;                       // … sans catégorie : simple transfert, pas une recette
 // Catégorie d'une recette : celle choisie, sinon celle que l'appli connaît d'office ; '' = à classer
 function incOf(x) {
-  if (incXfer(x)) return '';
   if (x.icat) return String(x.icat);
+  if (incXfer(x)) return '';
   const c = x.debt || x.triSrc ? 'Remboursement' : x.int ? 'Intérêts et dividendes' : '';
   return incCats().includes(c) ? c : '';
 }
@@ -7424,14 +7427,14 @@ function incAuto(name) {
 // Total reçu par catégorie (hors virements entre mes comptes), du plus gros au plus petit
 function incTotals(keys) {
   const o = {};
-  keys.forEach(k => S.months[k]?.incomes.forEach(x => { if (x.status !== 'Reçu' || incXfer(x) || !(num(x.amount) > 0)) return; const c = incOf(x) || INC_TODO; o[c] = (o[c] || 0) + num(x.amount); }));
+  keys.forEach(k => S.months[k]?.incomes.forEach(x => { if (x.status !== 'Reçu' || incPlain(x) || !(num(x.amount) > 0)) return; const c = incOf(x) || INC_TODO; o[c] = (o[c] || 0) + num(x.amount); }));
   return Object.entries(o).sort((a, b) => b[1] - a[1]);
 }
 
 /* ---------- Dans la fiche d'une recette ---------- */
 function incChipsHTML(d) {
   const L = d.icat && !incCats().includes(d.icat) ? [d.icat, ...incCats()] : incCats();
-  return `<div class="fl">Catégorie<div class="chips">${L.map(c => `<button class="chip cat${c === d.icat ? ' on' : ''}" style="--c:${incInfo(c).col}" data-p="icat" data-v="${esc(c)}" aria-pressed="${c === d.icat}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
+  return `<div class="fl">Catégorie${incXfer(d) ? ' <small style="font-weight:500;color:var(--mute)">avec une catégorie, ce virement compte comme une recette</small>' : ''}<div class="chips">${incXfer(d) ? `<button class="chip cat${d.icat ? '' : ' on'}" style="--c:#0EA5E9" data-p="icat" data-v="" aria-pressed="${!d.icat}"><i></i>Aucune (simple transfert)</button>` : ''}${L.map(c => `<button class="chip cat${c === d.icat ? ' on' : ''}" style="--c:${incInfo(c).col}" data-p="icat" data-v="${esc(c)}" aria-pressed="${c === d.icat}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
     ${P.addCat ? '<span style="display:flex;gap:8px"><input class="in" id="pn-nc" maxlength="40" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>' : ''}</div>`;
 }
 function incNameTyped(v) {
@@ -7492,7 +7495,7 @@ function incomeCardHTML(keys) {
   const n = incTargets().length;
   return `<section class="card" id="recettes-cat" style="display:flex;flex-direction:column;gap:10px"><div class="ch" style="margin:0"><h2>D'où vient l'argent</h2><b class="num" style="color:var(--ok)">+${eur0(T)}</b></div>
     <div>${L.map(([c, v]) => catLineHTML('incomes', c, v, v / T * 100, incInfo(c).col, keys)).join('')}</div>
-    <small class="note">Recettes reçues, sans les virements entre tes comptes.</small>
+    <small class="note">Recettes reçues, sans les simples transferts entre tes comptes.</small>
     ${n ? `<button class="btn sm" data-a="ic-sort" style="align-self:flex-start">Classer ${n} recette${n > 1 ? 's' : ''} d'après leur nom</button>` : ''}</section>`;
 }
 
@@ -7500,7 +7503,7 @@ function incomeCardHTML(keys) {
 const pctTxt = p => p > 0 && p < 1 ? '< 1 %' : Math.round(p) + ' %';
 const catLineHTML = (t, c, v, p, col, keys) => `<button class="catline" data-a="cat-sheet" data-t="${t}" data-v="${esc(c)}" data-ks="${esc(keys.join(' '))}" aria-label="${esc(c)} : voir le détail"><i style="--c:${col}"></i><span>${esc(c)}</span><b class="num">${eur0(v)}</b><small class="num">${pctTxt(p)}</small>${svg('right', 16)}</button>`;
 function catItems(t, c, keys) {
-  return keys.filter(k => S.months[k]).sort().reverse().map(k => ({ k, L: S.months[k][t].filter(x => t === 'incomes' ? x.status === 'Reçu' && !incXfer(x) && num(x.amount) > 0 && (incOf(x) || INC_TODO) === c
+  return keys.filter(k => S.months[k]).sort().reverse().map(k => ({ k, L: S.months[k][t].filter(x => t === 'incomes' ? x.status === 'Reçu' && !incPlain(x) && num(x.amount) > 0 && (incOf(x) || INC_TODO) === c
     : x.cat === c && eff(x) > 0 && !(x.isFixed && x.status !== 'Payé') && !xferPlain(x)).sort((a, b) => (+b.date || 0) - (+a.date || 0)) })).filter(g => g.L.length);
 }
 function catSheet(t, c, keys) {

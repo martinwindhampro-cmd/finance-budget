@@ -50,9 +50,9 @@ function searchScopeHTML() {
 function searchAllHTML(q) {
   const R = searchAll(q, UI.flt), all = R.flatMap(r => r.items), n = all.length;
   if (!n) return `<p class="empty">Aucun résultat pour « ${esc(UI.q)} », tous mois confondus.</p>`;
-  const out = sum(all.filter(i => i[1] === 'expenses').map(i => i[0]), eff), inc = sum(all.filter(i => i[1] === 'incomes').map(i => i[0]));
+  const out = sum(all.filter(i => i[1] === 'expenses' && (isSavAcc() || !xferPlain(i[0]))).map(i => i[0]), eff), inc = sum(all.filter(i => i[1] === 'incomes' && (isSavAcc() || !incPlain(i[0]))).map(i => i[0])), tr = isSavAcc() ? 0 : sum(all.filter(i => i[1] === 'expenses' ? xferPlain(i[0]) : incPlain(i[0])).map(i => i[0]));
   let shown = 0;
-  return `<p class="qtotal"><b>${n} résultat${n > 1 ? 's' : ''}</b>${out ? ' · dépenses <b class="num">' + eur(out) + '</b>' : ''}${inc ? ' · recettes <b class="num">' + eur(inc) + '</b>' : ''}</p>`
+  return `<p class="qtotal"><b>${n} résultat${n > 1 ? 's' : ''}</b>${out ? ' · dépenses <b class="num">' + eur(out) + '</b>' : ''}${inc ? ' · recettes <b class="num">' + eur(inc) + '</b>' : ''}${tr ? ' · transferts <b class="num">' + eur(tr) + '</b>' : ''}</p>`
     + R.map(r => {
       if (shown >= 200) return '';
       const items = r.items.slice(0, 200 - shown); shown += items.length;
