@@ -380,6 +380,11 @@ function vMouvements() {
 }
 
 /* ---------- BUDGETS & ÉCHÉANCIER ---------- */
+// Le prévu dépasse les recettes : dit dans la carte Répartition, avec le montant qui manque
+function shortHTML(c) {
+  if (c.past || c.free > -0.005) return '';
+  return `<p class="bshort" id="bud-short" role="status">${c.incAll > 0 ? `<b>Il manque ${eur(-c.free)}.</b> Tes dépenses, tes budgets et ton épargne prévue font ${eur(c.incAll - c.free)}, pour ${eur(c.incAll)} de recettes. Baisse un budget ou l’épargne prévue.` : '<b>Aucune recette notée pour ce mois.</b> Ajoute-la pour savoir ce qu’il te reste.'}</p>`;
+}
 function vBudgets() {
   const k = ck(), m = month(k), c = calc(m, k), V = $('v-budgets'), isCur = k === nowK();
   const base = Math.max(c.incAll, c.fixOut + c.budEff + c.varOut + c.xferOut + c.saving) || 1;
@@ -421,6 +426,7 @@ function vBudgets() {
     <div class="ch" style="margin:0"><h2>Répartition de tes recettes ${tip('répartition', 'Répartition des recettes', 'Comment tes recettes du mois sont réparties entre ce qui est prévu (charges fixes, budgets, épargne) et ce qui reste libre.' + eq([['Recettes', eur(c.incAll)], ['− Charges fixes', eur(c.fixOut)], ['− Budgets', eur(c.budEff)], c.varOut > 0 && ['− Hors budget', eur(c.varOut)], ['− Épargne', eur(c.saving)]], ['= Libre', eur(c.free)]), 'rt')}</h2><button class="btn sm" data-a="saving">Épargne prévue : ${eur(c.saving)} · modifier</button></div>
     <div class="stack" style="height:26px;border-radius:8px">${seg.map(([, v, col]) => `<i style="flex:${v / base};--c:${col}"></i>`).join('')}</div>
     <div class="legend">${seg.map(([l, v, col]) => `<span><i style="--c:${col}"></i>${l} <b class="num">${eur(v)}</b></span>`).join('')}<span style="margin-left:auto">sur <b class="num">${eur(c.incAll)}</b> de recettes</span></div>
+    ${shortHTML(c)}
     ${outCats.length ? `<p class="note">Dépenses sans budget : ${outCats.map(esc).join(', ')} (${eur(c.varOut)}). <button class="lnk" data-a="bud-new" data-v="${esc(outCats[0])}">Créer un budget ${esc(outCats[0])}</button></p>` : ''}
   </section>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px">
