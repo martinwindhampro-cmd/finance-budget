@@ -150,7 +150,7 @@ const ck = () => mkey(cur);
 
 // Copie d'un modèle dans un mois
 const inRange = (t, k) => (!t.from || k >= t.from) && (!t.until || k <= t.until) && dueIn(t, k);     // modèle limité dans le temps (ex. crédit)
-const instance = (type, t) => ({ ...JSON.parse(JSON.stringify(t, (key, v) => key === 'from' || key === 'until' || key === 'every' || key === 'anchor' || key === 'shf' || key === 'shOk' ? undefined : v)), id: uid(),
+const instance = (type, t) => ({ ...JSON.parse(JSON.stringify(t, (key, v) => key === 'from' || key === 'until' || key === 'every' || key === 'anchor' || key === 'shf' || key === 'shOk' ? undefined : key === 'mb' ? 1 : v)), id: uid(),
   ...(type === 'expenses' ? { status: 'Prévu', isFixed: true } : type === 'incomes' ? { status: 'En attente', isFixed: true } : {}) });
 
 // Mois affiché. Créé à la volée à partir des modèles ; tant qu'il n'est pas modifié, c'est un « brouillon » non sauvegardé.
@@ -268,6 +268,7 @@ function calc(m, key) {
     varAll: sum(vr, cash), // Recettes et dépenses « vraies » (Historique, Mouvements) : sans les simples transferts entre mes comptes (sans catégorie). Sur un compte épargne, tout compte.
     outMine: sum(sav ? ex : ex.filter(e => !xferPlain(e)), eff), incMine: sum(sav ? inc : inc.filter(i => !incPlain(i))),
     xIn: sav ? 0 : sum(inc.filter(incPlain)), xInPaid: sav ? 0 : sum(inc.filter(i => incPlain(i) && i.status === 'Reçu')), xOut: sav ? 0 : sum(ex.filter(xferPlain), cash), xOutPaid: sav ? 0 : sum(ex.filter(e => xferPlain(e) && e.status === 'Payé'), cash),
+    mbOut: sum(ex.filter(e => e.mb), e => cash(e) - eff(e)), mbPaid: sum(ex.filter(e => e.mb && e.status === 'Payé'), e => cash(e) - eff(e)),      // prélevé ici, payé par les membres (app33)
     budAll: sum(m.budgets),
     budLeft: sum(m.budgets, b => Math.max(0, num(b.amount) - vspent(m, b.cat))),
     budEff: sum(m.budgets, b => Math.max(num(b.amount), vspent(m, b.cat))),   // budget, ou dépensé s'il est dépassé
@@ -276,7 +277,7 @@ function calc(m, key) {
     saving: num(m.savingGoal)
   };
   // charges fixes rangées dans une catégorie qui a un budget : elles comptent dans le budget, pas en « charges fixes »
-  r.fixInBud = sum(fx.filter(e => bcats.has(e.cat) && !xferPlain(e)), cash); r.fixOut = r.fixAll - r.fixInBud;
+  r.fixInBud = sum(fx.filter(e => bcats.has(e.cat) && !xferPlain(e)), e => Math.min(cash(e), eff(e))); r.fixOut = r.fixAll - r.fixInBud;
   r.budPlan = sum(m.budgets, b => Math.max(num(b.amount), vfixed(m, b.cat)));
   r.fixLeft = r.fixAll - r.fixPaid;
   r.spent = r.fixPaid + r.varAll;

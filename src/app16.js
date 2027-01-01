@@ -33,7 +33,7 @@ function halfSet(tmplId) {
 }
 // Proposer une charge fixe (modèle tmplId du compte affiché) à une personne connectée
 function shfixDialog(tmplId) {
-  const t = S.templates.expenses.find(x => x.tmplId === tmplId); if (!t) return;
+  const t = S.templates.expenses.find(x => x.tmplId === tmplId); if (!t) return; if (t.mb || mbCan(t)) return mbDialog(tmplId);
   const ppl = linkedPeople().filter(p => p.uid);
   if (!ppl.length) return toast('Connecte-toi d\'abord à la personne (Paramètres › Mes connexions)');
   const already = shfixOf(active, tmplId).map(s => s.to);
@@ -92,22 +92,23 @@ async function fixCreate(src, t, shf) {
   const nowDue = dueIn(tpl, k);
   if (src === active) mutate(() => { addCat(S); if (nowDue) month(k).expenses.unshift(inst); tplAdd('expenses', tpl, shiftK(k, 1)); }, false);
   else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); });
-  if (!dest) return;
+  if (!dest) return rid;
   const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: recv, date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, deco);
   const iinst = Object.assign({ id: uid(), name: t.name, amount: recv, date: t.date || '', status: 'En attente', isFixed: true, tmplId: dtid, xfer: { id: xid, kind: 'acc', acc: src, accName: sn, rid } }, deco, isShared(dest) ? { by: currentUser.email } : {});
   if (dest === active) mutate(() => { month(k).incomes.unshift(iinst); tplAdd('incomes', itpl, shiftK(k, 1)); }, false);
   else await txMonth(dest, k, m => m.incomes.unshift(iinst), o => o.templates.incomes.push(itpl));
+  return rid;
 }
 function shfixDrop(id) { db.collection('shfix').doc(id).delete().then(() => render()).catch(() => {}); }
 // Petite étiquette dans la liste des charges fixes : avec qui elle est partagée
 function shfixTag(tmplId) {
-  const L = shfixOf(active, tmplId); if (!L.length) return '';
+  const L = shfixOf(active, tmplId), T = S.templates.expenses.find(t => t.tmplId === tmplId); if (T?.mb) return mbTag(T); if (!L.length) return '';
   return L.map(s => `<span class="xtag">👥 ${esc(shortName(s.toEmail))} ${s.status === 'accepted' ? '✓' : '⏳'}</span>`).join('');
 }
 
 /* ---------- Charges partagées avant la v59 : B payait le total, ou le joint recevait plus que ce qui sortait ----------
    Rien n'est corrigé tout seul : la personne choisit pour chaque charge. Modèle marqué `shOk` = déjà répondu. */
-const shfTpl = a => a === active ? S.templates : J(ACC[a]?.meta)?.templates || {};
+const shfMemo = {}, shfTpl = a => { if (a === active) return S.templates; const s = ACC[a]?.meta; if (shfMemo[a]?.s !== s) shfMemo[a] = { s, o: J(s)?.templates || {} }; return shfMemo[a].o; };      // lecture seule, relu seulement si le compte a changé
 const rowIn = (acc, t) => (shfTpl(t.xfer.acc).incomes || []).find(i => i.xfer?.kind === 'acc' && i.xfer.acc === acc && i.xfer.rid && i.xfer.rid === t.xfer.rid);
 function shfixWrong() {      // [{ acc, t, why: 'total' | 'joint', who, from }]
   const out = [], free = t => !t.shOk && !t.isDivided && t.share == null;
@@ -184,7 +185,7 @@ async function payRejAction(id, pid, what) {
   toast('Remboursement supprimé'); render();
 }
 function payConfMsgHTML() {
-  const C = payConfirmsForMe(), R = payRejectsForMe(), F = shfixForMe(); if (!C.length && !R.length && !F.length) return '';
+  const C = payConfirmsForMe(), R = payRejectsForMe(), F = shfixForMe(), mb = mbAskHTML(); if (!C.length && !R.length && !F.length && !mb) return '';
   return `<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>À valider</h2>
     ${C.map(({ d, p }) => `<div class="row" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">💸</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(shortName(d.emails?.[p.by]))}</b> dit t'avoir remboursé <b>${eur(p.amount)}</b> · ${esc(d.name)}</span><span class="rs">le ${fmtD(p.date)}${p.re ? ' · modifié' : ''}</span></span>
       <span class="chips"><button class="btn sm p" data-a="pc-ok" data-id="${d.id}" data-v="${p.id}">Confirmer</button><button class="btn sm" data-a="pc-no" data-id="${d.id}" data-v="${p.id}">Pas reçu</button></span></div>`).join('')}
@@ -192,9 +193,10 @@ function payConfMsgHTML() {
       <span class="chips"><button class="btn sm" data-a="pr-act" data-id="${d.id}" data-v="${p.id}" data-w="resend">Renvoyer</button><button class="btn sm" data-a="pr-act" data-id="${d.id}" data-v="${p.id}" data-w="drop">Supprimer</button></span></div>`).join('')}
     ${F.map(s => `<div class="row" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(shortName(s.fromEmail))}</b> te propose une charge fixe partagée : <b>${esc(s.tpl.name)}</b></span><span class="rs" style="white-space:normal">${esc(shfixWhat(s.tpl))}</span></span>
       <span class="chips"><button class="btn sm p" data-a="shfix-yes" data-id="${s.id}">Voir et accepter</button><button class="btn sm" data-a="shfix-no" data-id="${s.id}">Refuser</button></span></div>`).join('')}
+    ${mb}
   </section>`;
 }
-const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length + xfUnknown().length;
+const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length + mbCount() + xfUnknown().length;
 
 /* ---------- Notifications (app ouverte ou en arrière-plan) ---------- */
 let payStSeen = null, shSeen = null;
@@ -316,6 +318,7 @@ function openAct(act) {
       if (!invPending(d)) { toast('Déjà traité ✓'); return findDebt(id) ? debtView(id) : go('messages'); }
       return inviteDialog(id); }
     if (t === 'd') return e ? debtView(id) : later() || go('messages');
+    if (t === 'mb') { if (!mbTpl(id, pid)) return later() || go('messages'); return mbAskDialog(id, pid); }
     if (t === 'ti') return tiOf(id) ? go('epargne', { ti: id }) : later() || go('epargne');
     if (t === 'f') { UI.pt = 'fixes'; return go('parametres'); }
     return go('messages');
