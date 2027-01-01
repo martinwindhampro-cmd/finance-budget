@@ -74,17 +74,22 @@ function starterClean(x) {
    Liste de base : titres.json à la racine = [code, nom, 'a'|'e', zone, PEA (1 oui, 0 non, null pas connu), ISIN].
    Corrections de l'administrateur : config/titres = { items:[{ c, name, kind, zone, pea, isin, top, off }], v, at, by } (une entrée remplace celle de la liste).
    Code dans l'appli ↔ feuille des cours : « CW8 » = EPA:CW8 (Paris), « AAPL.US » = AAPL (États-Unis), « SAP.ETR » = ETR:SAP (autre bourse).
+   risk = { ISIN: [niveau 1 à 7, date du document, lien] } : risque officiel des ETF, lu dans le DIC de l'émetteur.
    Éligibilité au PEA : jamais devinée. Pas connue = « à vérifier chez ta banque ». */
 const PX_SHEET = '1Hsm4OqlQrJi9k9YuGeGIJSiHxc9-3L2ovAbibsNdBz8', PX_TAB = 'Cours';
 const TI_MAX = 600, TI_CODE = /^[A-Z0-9][A-Z0-9.]{0,13}$/, TI_TOP = ['WPEA', 'PE500', 'CAC', 'AI'];
 const TI_ZONES = ['Monde', 'États-Unis', 'Europe', 'France', 'Émergents', 'Japon', 'Asie-Pacifique', 'Obligations', 'Matières premières', 'Autre'];
 const tiSheet = c => { const i = c.lastIndexOf('.'); return i < 0 ? 'EPA:' + c : c.slice(i + 1) === 'US' ? c.slice(0, i) : c.slice(i + 1) + ':' + c.slice(0, i); };
 const tiCode = s => { s = String(s || '').trim().toUpperCase(); const i = s.indexOf(':'), c = i < 0 ? (s ? s + '.US' : '') : s.startsWith('EPA:') ? s.slice(4) : s.startsWith('CURRENCY:') ? '' : s.slice(i + 1) + '.' + s.slice(0, i); return TI_CODE.test(c) ? c : ''; };
+// Niveau de risque d'un ETF : indicateur officiel de 1 à 7 du document d'informations clés (DIC) de l'émetteur. { n, d: date du document, s: lien }. Jamais estimé : absent = « Non disponible ».
+const tiRisk = x => { const [n, d, s] = Array.isArray(x) ? x : x && typeof x === 'object' ? [x.n, x.d, x.s] : []; return Number.isInteger(n) && n >= 1 && n <= 7 && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d || '') ? { n, d, s: /^https:\/\/[^\s<>"']{4,300}$/.test(s || '') ? s : '' } : null; };
+// Entre le fichier du site et la saisie de l'administrateur : le document le plus récent
+const tiRiskOf = (t, R) => { if (!t || t.kind !== 'e') return null; const a = tiRisk(t.isin && R && Object.prototype.hasOwnProperty.call(R, t.isin) ? R[t.isin] : null), b = t.risk || null; return a && b ? (b.d >= a.d ? b : a) : a || b; };
 const tiPea = v => v === 1 || v === true ? 1 : v === 0 || v === false ? 0 : null;
 function tiClean(x) {
   if (!x || typeof x !== 'object' || typeof x.c !== 'string' || !TI_CODE.test(x.c)) return null;
   const txt = (v, n) => typeof v === 'string' ? v.replace(/[<>"]/g, '').trim().slice(0, n) : '';
-  return { c: x.c, name: txt(x.name, 70) || x.c, kind: x.kind === 'a' ? 'a' : 'e', zone: TI_ZONES.includes(x.zone) ? x.zone : 'Autre', pea: tiPea(x.pea), isin: /^[A-Z]{2}[A-Z0-9]{10}$/.test(x.isin || '') ? x.isin : '', top: x.top === true, off: x.off === true };
+  return { c: x.c, name: txt(x.name, 70) || x.c, kind: x.kind === 'a' ? 'a' : 'e', zone: TI_ZONES.includes(x.zone) ? x.zone : 'Autre', pea: tiPea(x.pea), isin: /^[A-Z]{2}[A-Z0-9]{10}$/.test(x.isin || '') ? x.isin : '', top: x.top === true, off: x.off === true, ...(x.kind !== 'a' && tiRisk(x.risk) ? { risk: tiRisk(x.risk) } : {}) };
 }
 const tiBase = L => (Array.isArray(L) ? L : []).map(a => Array.isArray(a) ? tiClean({ c: a[0], name: a[1], kind: a[2], zone: a[3], pea: a[4], isin: a[5], top: TI_TOP.includes(a[0]) }) : null).filter(Boolean);
 // Liste finale : Map code → titre (all = garder aussi les titres masqués, pour l'administrateur)

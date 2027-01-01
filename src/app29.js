@@ -3,7 +3,8 @@
    Écrans de l'onglet Épargne, du plus précis au plus général : fiche d'un titre (UI.ti ou UI.etf) › recherche (UI.titres) › placement (UI.pea) › accueil.
    Titres suivis : U.fav (codes). Relevés de l'appli : U.pxw = [{ id: code, h: { 'AAAA-MM-JJ': cours } }], un par semaine, secours si l'historique de la feuille s'arrête. */
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let tiNo = 0, TI = new Map(), TIBASE = (x => Array.isArray(x) && x.length ? x : null)(lsGet('tiBase')), TIADM = lsGet('tiAdm'), tiList = null, tiBusy = null, tiOk = false;
+let tiNo = 0, TI = new Map(), TIBASE = (x => Array.isArray(x) && x.length ? x : null)(lsGet('tiBase')), TIADM = lsGet('tiAdm'), TIRISK = lsGet('tiRisk') || {}, tiList = null, tiBusy = null, tiOk = false;
+const riskOf = t => tiRiskOf(t, TIRISK);
 function tiSet() { TI = tiMerge(TIBASE || Object.entries(ETFS).map(([c, [n, z, i]]) => [c, n, 'e', z, 1, i || '']), TIADM && TIADM.items); tiList = null; }
 tiSet();
 function tiStart() {                                        // à la connexion : corrections de l'administrateur (abonnement coupé par stopAll)
@@ -15,7 +16,7 @@ function tiStart() {                                        // à la connexion :
 function tiLoad() {
   if (tiOk || Date.now() - tiNo < 60e3) return Promise.resolve(false); if (tiBusy) return tiBusy;
   return tiBusy = Promise.resolve().then(() => fetch('titres.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-    if (!j || tiBase(j.items).length < 50) throw 0; const ch = !TIBASE || js(TIBASE) !== js(j.items); TIBASE = j.items; tiOk = true; if (ch) { lsSet('tiBase', TIBASE); tiSet(); } return ch;
+    if (!j || tiBase(j.items).length < 50) throw 0; const R = j.risk && typeof j.risk === 'object' ? j.risk : {}, ch = !TIBASE || js(TIBASE) !== js(j.items) || js(TIRISK) !== js(R); TIBASE = j.items; TIRISK = R; tiOk = true; if (ch) { lsSet('tiBase', TIBASE); lsSet('tiRisk', R); tiSet(); } return ch;
   }).catch(() => { tiNo = Date.now(); return false; }).finally(() => { tiBusy = null; });
 }
 const tiOf = c => TI.get(c) || (pxLive(c) ? { c, name: pxLive(c).n || c, kind: 'e', zone: 'Autre', pea: null, isin: '', top: false } : null);
@@ -147,7 +148,7 @@ function savCard(a) {
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
-  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? pxTxt(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.005 ? 'neg' : day > .005 ? 'pos' : ''}">${pctLab(day)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
+  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}${riskOf(t) ? ' · Risque\u00a0' + riskOf(t).n + '/7' : ''}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? pxTxt(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.005 ? 'neg' : day > .005 ? 'pos' : ''}">${pctLab(day)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
@@ -222,6 +223,11 @@ function tiPaint() {
   hiNeed(S_.slice(0, 25).map(t => t.c)); if (S_.length > 25) hiNeed(S_.slice(-25).map(t => t.c));
 }
 /* ---------- Fiche d'un titre ---------- */
+// Risque officiel de 1 (le plus faible) à 7 (le plus élevé), avec sa source et sa date ; les actions n'ont pas cet indicateur
+function riskHTML(t) {
+  if (!t || t.kind !== 'e') return ''; const r = riskOf(t);
+  return `<div class="kv"><span>Niveau de risque</span><b>${r ? r.n + ' sur 7' : 'Non disponible'}</b></div>` + (r ? `<div class="risk" role="img" aria-label="Risque ${r.n} sur 7">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i${i === r.n ? ' class="on"' : ''}>${i}</i>`).join('')}</div><p class="note">1 = le plus faible, 7 = le plus élevé. Source : ${r.s ? `<a href="${esc(r.s)}" target="_blank" rel="noopener noreferrer">document officiel de l’émetteur</a>` : 'document officiel de l’émetteur'} (${esc(r.d.split('-').reverse().join('/'))}).</p>` : '');
+}
 const holders = c => accs().flatMap(a => (a.pf?.lines || []).filter(l => l.code === c).map(l => ({ a, l })));
 function vTitre(t, a, l) {
   const x = l ? pxOf(a, l) : pxLive(t.c) || { p: 0, t: '' }, code = t ? t.c : '', name = l ? l.name : t.name, live = pxLive(code), P = t ? hiPts(code, x) : l.man ? [{ id: x.t.slice(0, 10), v: x.p }] : [], on = favs().includes(code); if (t) hiNeed([code]);
@@ -232,7 +238,7 @@ function vTitre(t, a, l) {
   ${H.map(h => `<section class="card tihave" aria-label="Ce que j’ai"><div class="slh"><h2>Ce que j’ai${H.length > 1 ? ' · ' + esc(h.a.name) : ''}</h2><small>${parts_(h.l.qty)} à <span class="num">${pxTxt(h.l.pru)}</span></small></div><div class="slh"><strong class="num">${eur(lineVal(h.a, h.l))}</strong>${gainHTML(lineGain(h.a, h.l), linePct(h.a, h.l))}</div>${H.length > 1 && h.l !== l ? lnk('Voir sur ' + esc(h.a.name), 'etf-open', `data-id="${esc(h.l.id)}" data-acc="${esc(h.a.id)}"`) : ''}</section>`).join('')}
   <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button>${l ? '<button class="btn" data-a="etf-sell">J’ai vendu</button>' : ''}</div>
   ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(lo)}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(hi)}</b></span></div>` : ''}
-  <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
+  <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${riskHTML(t)}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
   ${l ? `<div class="btn2">${lnk('Saisir le cours à la main', 'etf-px')}${lnk('Corriger ou supprimer', 'etf-edit')}</div>` : ''}
   <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros, courbe comprise' + (live.fx ? ' (1 ' + (live.cur === 'USD' ? '$' : esc(live.cur)) + ' = ' + live.fx.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' €)' : '') + '.' : ''}</p>`;
 }

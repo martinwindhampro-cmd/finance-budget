@@ -470,13 +470,14 @@ async function titCommit(fn) {
   } finally { busy = false; }
 }
 const TQF = { q: '', f: '', n: 40 };
+let TRISK = {};
 const titAll = () => [...tiMerge(TBASE, TT.items, true).values()], titAdm = () => new Set(TT.items.map(t => t.c)), titNoPx = t => !!TPX && !TPX[t.c];
 const titFmt = x => tiPx(x.p);
 const titPut = t => titCommit(L => L.some(x => x.c === t.c) ? L.map(x => x.c === t.c ? t : x) : L.concat([t]));
 async function titLoad(force) {                             // liste du site et cours de la feuille : à l'ouverture de l'onglet
   if (TLOAD || (TBASE && TPX && !force)) return; TLOAD = true; TERR = '';
   await Promise.all([
-    Promise.resolve().then(() => fetch('titres.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { if (!Array.isArray(j.items)) throw 0; TBASE = j.items; }).catch(() => { TERR = 'La liste des titres n’a pas pu être lue. '; }),
+    Promise.resolve().then(() => fetch('titres.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { if (!Array.isArray(j.items)) throw 0; TBASE = j.items; TRISK = j.risk || {}; }).catch(() => { TERR = 'La liste des titres n’a pas pu être lue. '; }),
     Promise.resolve().then(() => fetch(pxUrl('select A,B,C,D,E'), { credentials: 'omit' })).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { const R = pxParse(t); if (!Object.keys(R).length) throw 0; TPX = R; }).catch(() => { TERR += 'La feuille des cours ne répond pas : l’état des cours est inconnu.'; })]);
   TLOAD = false; titPaint();
 }
@@ -507,6 +508,7 @@ function titDialog(t) {
     <label class="fl">Nom affiché<input class="in" id="t_name" value="${esc(e.name)}" maxlength="70" placeholder="ex. Amundi MSCI World"></label>
     <div class="row2"><label class="fl">Type<select class="in" id="t_kind">${O([['e', 'ETF'], ['a', 'Action']], e.kind)}</select></label><label class="fl">Zone<select class="in" id="t_zone">${O(TI_ZONES.map(z => [z, z]), e.zone)}</select></label></div>
     <div class="row2"><label class="fl">Éligible au PEA<select class="in" id="t_pea">${O([['null', 'À vérifier'], ['1', 'Oui, vérifié'], ['0', 'Non']], e.pea)}</select></label><label class="fl">ISIN (facultatif)<input class="in" id="t_isin" value="${esc(e.isin)}" maxlength="12" placeholder="ex. FR0010315770"></label></div>
+    <div class="row2"><label class="fl">Risque (ETF, 1 à 7)<select class="in" id="t_risk">${O([['', 'Non disponible'], ...[1, 2, 3, 4, 5, 6, 7].map(n => [String(n), n + ' sur 7'])], (tiRiskOf(e, TRISK) || { n: '' }).n)}</select></label><label class="fl">Date du document<input class="in" type="date" id="t_rd" value="${(tiRiskOf(e, TRISK) || { d: '' }).d}"></label></div><p class="note">À lire dans le document d’informations clés (DIC) de l’ETF, ou sur sa page BoursoBank. Ne jamais l’estimer.</p>
     ${t ? '' : `<div class="msg"><b>Pour avoir son cours automatique</b><br>Écris le même code dans la première case vide de la colonne A, onglet « ${PX_TAB} », de <a href="https://docs.google.com/spreadsheets/d/${PX_SHEET}/edit" target="_blank" rel="noopener noreferrer">la feuille des cours</a>. Le reste se remplit tout seul.</div>`}
     <p class="msg bad" id="t_err" hidden></p>
     <div class="dact">${own ? `<button class="btn" data-k="2">Annuler mes modifications</button>` : ''}<button class="btn" data-k="0">Fermer</button><button class="btn p" data-k="1">Enregistrer</button></div>`);
@@ -519,7 +521,11 @@ function titDialog(t) {
     if (!$('t_name').value.trim()) return err('Écris le nom du titre.');
     if (isin && !/^[A-Z]{2}[A-Z0-9]{10}$/.test(isin)) return err('Un ISIN fait 12 caractères et commence par 2 lettres.');
     if (pea === '1' && c.endsWith('.US')) return err('Une action américaine n’est pas éligible au PEA.');
-    const r = tiClean({ ...e, c, name: $('t_name').value, kind: $('t_kind').value, zone: $('t_zone').value, pea: pea === '1' ? 1 : pea === '0' ? 0 : null, isin }); d.close();
+    const r0 = tiRiskOf(e, TRISK), rn = +$('t_risk').value, rd = $('t_rd').value, risk = !rn || $('t_kind').value === 'a' ? null : r0 && r0.n === rn && r0.d === rd ? e.risk || null : tiRisk({ n: rn, d: rd });
+    if (rn && $('t_kind').value !== 'a' && !tiRisk({ n: rn, d: rd })) return err('Indique la date du document où tu as lu le risque.');
+    if (!rn && r0 && !e.risk) return err('Ce risque vient du document officiel : choisis un autre niveau avec une date plus récente.');
+    if (rn && risk && !e.risk && r0 && rd < r0.d) return err('Un document plus récent (' + r0.d.split('-').reverse().join('/') + ') est déjà utilisé.');
+    const r = tiClean({ ...e, risk, c, name: $('t_name').value, kind: $('t_kind').value, zone: $('t_zone').value, pea: pea === '1' ? 1 : pea === '0' ? 0 : null, isin }); d.close();
     if (await titPut(r)) toast('Enregistré · en ligne pour tous');
   };
   $(t ? 't_name' : 't_c').focus();

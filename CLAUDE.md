@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v62`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v63`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v63 — niveau de risque des ETF** (`titres.json` `risk`, `mapcore.js` `tiRisk/tiRiskOf`, `app29.js` `riskHTML`, `admin.js` fiche d'un titre ; règles **inchangées** ; test `t75`) :
+> • `risk = {ISIN: [1 à 7, date du document, lien]}` : indicateur officiel du document d'informations clés (DIC) **de l'émetteur**. Jamais estimé ni déduit d'un autre ETF ; absent = « Non disponible ». Un document de plus de 18 mois n'est pas repris (les classes changent : PE500 est passé de 5 à 4).
+> • Rempli : 44 des 46 ETF éligibles au PEA, et WEWEU. Manquent E40 et ESE (seuls des documents de 2024 trouvés) et les ETF non classés PEA.
+> • Adresse des DIC Amundi : `https://www.amundietf.fr/pdfDocuments/kid-priips/{ISIN}/FRA/FRA`. BoursoBank affiche le même indicateur, mais son chiffre n'est pas lisible automatiquement.
+> • L'administrateur peut saisir un niveau avec la date du document (`item.risk`) ; entre les deux sources, le document le plus récent gagne.
 > **v62 — cours jamais arrondis** (`mapcore.js` `tiExact`, `tiPx` ; `app28/29.js`, `admin.js` ; règles **inchangées** ; test `t74`) :
 > • Cours, prix moyen et nombre de parts : gardés tels que reçus ou saisis ; `tiExact` ne retire que le bruit de calcul. Seuls les montants en euros (valeur, coût, espèces) sont au centime. **Ne jamais remettre d'arrondi avant un calcul.**
 > • Affichage : `pxTxt` / `tiPx` = toutes les décimales de la source ; résultat d'un calcul (dollars convertis, prix moyen) = 4 décimales à l'écran. Pourcentages : `pctLab` 2 décimales, calculés sur les valeurs exactes ; `pctAx` (court) seulement pour l'échelle de la courbe.
