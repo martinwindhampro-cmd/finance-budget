@@ -38,7 +38,8 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   click(A,'#g-emo [data-e="🎮"]'); A.document.querySelector('#dlg form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(50);
   const g=JSON.parse(ev(A,"JSON.stringify(U.goals[0])")); ok('Objectif créé (PS5, 600, 🎮)',g.name==='PS5'&&g.target===600&&g.emo==='🎮');
   { const txt=A.document.getElementById('v-epargne').textContent; ok('Carte objectif : 17 %, 100 €/mois',/17\s%/.test(txt)&&/100\s€\s\/ mois/.test(txt)); }
-  click(A,`[data-a=goal-add][data-id="${g.id}"]`); A.document.getElementById('f_amt').value='500'; A.document.getElementById('g-out').checked=true; A.document.querySelector('#dlg form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(50);
+  click(A,`[data-a=prj-open][data-id="${g.id}"]`); click(A,`[data-a=goal-add][data-id="${g.id}"]`);      // v67 : la carte ouvre la fiche du projet
+  A.document.getElementById('f_amt').value='500'; A.document.getElementById('g-out').checked=true; A.document.querySelector('#dlg form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(50);
   ok('Ajout 500 € → atteint 🎉',ev(A,"goalInfo(U.goals[0]).done")===true&&/Objectif atteint/.test(A.document.getElementById('v-epargne').textContent));
   ok('Option : dépense ajoutée sur le compte',ev(A,"month(nowK()).expenses.some(e=>e.name==='Objectif : PS5'&&e.amount===500)"));
   await wait(900); ok('Objectifs enregistrés dans le profil',(shared.store.get('users/uA').goals||[]).length===1);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-zpq/okSwxwffwNMJxPHadILcWsgmeaxy3idwI1+pygc=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-ECMNTdOQmHx0q/UKhDzO4YUOjgFuG9130PJuQ3ehMn0=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -231,7 +231,7 @@ const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX
      cap, calc 'q' quinzaine | 'd' jour, pay 'y'|'m'|'w'|'d', tax 'exo'|'pfu'|'pel', cond, src, chk (relevé le), ok (1 = recoupé), promo, off }.
    Un nouveau taux s'AJOUTE avec sa date : l'ancien reste, le passé ne change pas.                                          */
 const TA_MAX = 300, TA_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
+const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour ouvré' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
 const taNum = (v, max) => { v = +v; return isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1e4) / 1e4 : null; };
 function taTiers(L) {
   const T = (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? { u: x[0], p: x[1] } : x || {}).map(x => ({ u: taNum(x.u, 1e9), p: taNum(x.p, 30) })).filter(x => x.u != null && x.p != null).slice(0, 12);
@@ -290,7 +290,7 @@ const auth = firebase.auth();
 auth.languageCode = 'fr';
 const db = firebase.firestore();
 
-const ADMIN_VERSION = '1 janv. · v66', HIST_KEEP = 20, PAGE = 100;
+const ADMIN_VERSION = '1 janv. · v67', HIST_KEEP = 20, PAGE = 100;
 const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

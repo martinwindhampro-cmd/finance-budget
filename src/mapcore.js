@@ -143,7 +143,7 @@ const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX
      cap, calc 'q' quinzaine | 'd' jour, pay 'y'|'m'|'w'|'d', tax 'exo'|'pfu'|'pel', cond, src, chk (relevé le), ok (1 = recoupé), promo, off }.
    Un nouveau taux s'AJOUTE avec sa date : l'ancien reste, le passé ne change pas.                                          */
 const TA_MAX = 300, TA_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
+const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour ouvré' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
 const taNum = (v, max) => { v = +v; return isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1e4) / 1e4 : null; };
 function taTiers(L) {
   const T = (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? { u: x[0], p: x[1] } : x || {}).map(x => ({ u: taNum(x.u, 1e9), p: taNum(x.p, 30) })).filter(x => x.u != null && x.p != null).slice(0, 12);

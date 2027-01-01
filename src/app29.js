@@ -95,7 +95,7 @@ function crvDates(x0, x1) {                                 // [[position 0..1, 
   const st = Math.max(1, Math.ceil(M.length / 6)); M.forEach((d, i) => { const p = (+d - x0) / (x1 - x0); if (i % st === 0 && p > .05 && p < .95) out.push([p, MS[d.getMonth()] + (d.getMonth() === 0 || days > 500 ? ' ' + String(d.getFullYear()).slice(2) : '')]); });
   return out;
 }
-function curveHTML(pts, per, o) {                           // o = { id, act, fmt, tot }
+function curveHTML(pts, per, o) {                           // o = { id, act, fmt, five, empty, eur : pas de pourcentages (projets) }
   const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
   const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] === '5A' ? long && o.five : x[0] === 'T' ? long && !o.five : true), P = L4.find(x => x[0] === per) || L4[per === 'T' || per === '5A' ? L4.length - 1 : 1];
   const now = new Date(), from = P[2] ? +new Date(now.getFullYear(), now.getMonth() - P[2], now.getDate()) : -Infinity, inP = all.filter(p => p.x >= from), before = all.filter(p => p.x < from).pop();
@@ -103,7 +103,7 @@ function curveHTML(pts, per, o) {                           // o = { id, act, fm
   const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ x: x0, v: last.v }, { x: x1, v: last.v }];
   const b = L[0].v, vs = L.map(p => p.v), { T, s } = crvTicks(Math.min(...vs), Math.max(...vs)), y0 = T[0], y1 = T[T.length - 1], Y = v => (1 - (v - y0) / (y1 - y0)) * 100, X = x => (x - x0) / (x1 - x0) * 100;
   const line = 'M' + L.map(p => X(p.x).toFixed(2) + ' ' + Y(p.v).toFixed(2)).join(' L'), yb = Y(b), area = `${line} L100 ${yb.toFixed(2)} L0 ${yb.toFixed(2)} Z`, d = L[L.length - 1].v - b, id = o.id;
-  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat;
+  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat && !o.eur;
   const txt = pc ? ` (${pctLab((L[L.length - 1].v / b - 1) * 100)})` : '', since = whole ? P[3] : 'depuis le ' + dayTxt(new Date(L[0].x + 432e5).toISOString()), up = d >= 0;
   CRV[id] = { L, x0, x1, b, fmt, y0, y1, since, d, flat, pc, last: L[L.length - 1].v };
   const key = id + P[0] + L.length, anim = crvSeen !== key && !flat; crvSeen = key;
@@ -154,47 +154,49 @@ function tiRow(t, star) {
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
-  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti), liv = !pea && !t && !UI.titres && accs().find(a => a.id === UI.liv && !isPf(a)); taLoad().then(ch => { if (ch && UI.view === 'epargne' && !$('ti-l')) render(); }); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres || liv));
+  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti), liv = !pea && !t && !UI.titres && accs().find(a => a.id === UI.liv && !isPf(a)), acc = !pea && !t && !UI.titres && String(UI.liv || '').startsWith('acc:') && ACC[UI.liv.slice(4)] ? UI.liv.slice(4) : null, prj = !pea && !t && !UI.titres && !UI.liv && goals().find(g => g.id === UI.prj); setTimeout(savTick, 0); taLoad().then(ch => { if (ch && UI.view === 'epargne' && !$('ti-l')) render(); }); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres || liv || acc || prj));
   if (line) { V.innerHTML = vTitre(line.code ? tiOf(line.code) : null, pea, line); return; }
   if (t) { const h = holders(t.c)[0]; V.innerHTML = vTitre(t, h?.a, h?.l); return; }
   if (UI.titres) { vTitres(V); return; }
   if (pea) { V.innerHTML = vPea(pea); return; }
   if (liv) { V.innerHTML = vLivret(liv); return; }
-  const A = accs(), LK = savLinkIds(), SB = savBankIds().filter(id => !LK.includes(id)), val = id => num(ACC[id].summary?.current), bankInc = sum(SB.filter(savIncluded), val), tot = r2(sum(A, a => aBal(a)) + sum(savCountIds(), val));
-  const c = curveHTML(savPoints(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: tot > 0 ? '' : 'Ajoute ton premier placement pour suivre ton épargne' });
-  const fav = favs().map(tiOf).filter(Boolean), top = tiAll().filter(x => x.top), R = fav.length ? fav.slice(0, 6) : top.slice(0, 5), n = tiAll().length; hiNeed(R.map(x => x.c));
-  const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
-    return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
-      <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}${taHead(A)}</div>${tot > 0 ? c.html : ''}
-    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('trend', 'Titres', 'ti-list')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
-  <div class="scar" role="group" aria-label="Mes placements">${[...A, ...LK.map(linkAs)].sort((x, y) => aBal(y) - aBal(x)).map(a => a.link ? linkCard(a.link) : savCard(a)).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
-  ${taNextHTML(A)}<div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
-  <div class="slc">${SB.length ? `<section class="card sl" aria-label="Comptes bancaires d’épargne">${secH('Comptes d’épargne', `<b class="num">${eur(bankInc)}</b>`)}${sbRows}</section>` : ''}
-  ${goalsHTML()}</div></div>
+  if (acc) { V.innerHTML = vCompte(acc); return; }
+  if (prj) { V.innerHTML = vProjet(prj); return; }
+  const A = accs(), B = savAccIds(), tot = savTotal() ?? r2(sum(A, a => aBal(a)) + sum(savCountIds(), accBal)), res = gAlloc(), lt = r2(Math.max(0, tot - res)), pf = A.some(isPf), has = tot > 0 || A.length || B.length;
+  const c = curveHTML(ltPts(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: has ? '' : 'Ajoute ton premier placement pour suivre ton épargne' }), fav = pf ? [] : favs().map(tiOf).filter(Boolean).slice(0, 6); hiNeed(fav.map(x => x.c));
+  const cards = [...A.map(a => [1, aBal(a), savCard(a)]), ...B.map(id => [isCnt(id) ? 1 : 0, accBal(id), accCard(id)])].sort((x, y) => y[0] - x[0] || y[1] - x[1]);
+  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne long terme"><div class="hv"><span class="t">Épargne long terme</span>${heroVal(eur(lt))}${c.head}${taHead(A, B)}</div>${tot > 0 ? c.html : ''}
+    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
+  <section class="psec" aria-label="Mes placements">${secH('Mes placements', res > 0 ? `<small class="num">${eur(tot)} avec les projets</small>` : '')}<div class="scar" role="group">${cards.map(x => x[2]).join('')}<button class="scd add${cards.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}<span>${cards.length ? 'Ajouter' : 'Ajouter mon premier placement'}</span></button></div></section>
+  ${prjHTML()}
+  ${fav.length ? favHTML(fav) : ''}
   ${UI.simOpen ? simHTML(tot) : ''}`;
   if (UI.simOpen) svResults();
+}
+// Titres suivis : dans la fiche du PEA (sur l'accueil seulement si aucun PEA ou compte-titres n'existe)
+function favHTML(L) {
+  return `<section class="card sl" aria-label="Titres suivis">${secH('Titres suivis', lnk('Rechercher', 'ti-list'))}<p class="note">${L.length ? 'Ceux que tu surveilles.' : 'Touche l’étoile d’un titre pour le suivre ici.'}</p>${L.map(x => tiRow(x)).join('')}</section>`;
 }
 function savMenu() {
   const d = $('dlg'), m = month(nowK()), A = accs(), it = (i, t, s, a) => `<button type="button" class="mrow" data-m="${a}"><span class="ico" style="--c:#0F9F8C">${svg(i)}</span><span class="rt"><span class="rn">${t}</span><span class="rs">${s}</span></span></button>`; d.onclick = null;
   d.innerHTML = `<div class="dw"><div class="dh"><h2>Mon épargne</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div><div>
     ${A.length ? it('check', 'Mettre à jour mes soldes', 'Tous mes placements d’un coup', 'sav-bal') : ''}${it('plus', 'Ajouter un placement', 'Livret, PEL, assurance-vie, PEA…', 'sav-new')}${it('bank', 'Compte bancaire d’épargne', 'Avec ses versements et retraits', 'acc-new-sav')}
-    ${A.length || savLinkIds().length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
+    ${A.length || savLinkIds().length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('trend', 'Titres et marchés', 'ETF et actions : cours, courbes, alertes', 'ti-list')}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
   d.querySelector('[data-x]').onclick = () => d.close();
   d.querySelectorAll('[data-m]').forEach(b => b.onclick = e => { e.stopPropagation(); d.close(); const x = document.createElement('button'); x.hidden = true; x.dataset.a = b.dataset.m; document.body.append(x); x.click(); x.remove(); });
   d.showModal();
 }
 function savCondDialog() {
   const A = [...accs(), ...savLinkIds().map(linkAs)], bank = savCountIds().filter(id => !savLinkIds().includes(id)), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
-  d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}
+  d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}${taNextHTML(accs())}
     ${G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><em class="num">${eur(g.tot)}</em></div>${g.L.map(a => `<div class="pline"><span class="pt"><b>${esc(a.name)}</b><b class="num">${eur(aBal(a))}</b></span><span class="ptags">${a.link ? `<span class="ptag ok">${esc(linkSub(a.link))}</span>` : savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</div>`).join('')}`).join('')}</div>`;
   d.querySelector('[data-x]').onclick = () => d.close(); d.showModal();
 }
 
 /* ---------- Un placement avec des titres (PEA, compte-titres) ---------- */
 function vPea(a) {
-  const i = pfInfo(a), c = curveHTML([...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
-  hiNeed(i.lines.map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
+  const i = pfInfo(a), fav = favs().map(tiOf).filter(Boolean), c = curveHTML([...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
+  hiNeed([...i.lines, ...fav.map(x => ({ code: x.c }))].map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
   const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, tiCol(k)]).concat(i.cash > 0 ? [['Espèces', i.cash, '#8FA39D']] : []);
   const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${pctLab(p)}</small></div>`;
   return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="sav-acc" data-id="${esc(a.id)}" aria-label="Conditions du placement">${svg('gear', 20)}</button>`)}
@@ -202,11 +204,11 @@ function vPea(a) {
     <div class="qacts">${actBtn('plus', 'Titre', 'ti-list', '', 1)}${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('coin', 'Espèces', 'pea-cash')}</div>
     ${i.lines.length ? `<div class="bkk">${kp('Gain depuis l’achat', i.gain, i.gainPct)}${i.hasDay ? kp(i.isToday ? 'Aujourd’hui' : 'Dernière séance', i.day, i.dayPct) : ''}</div>` : ''}</section>
   ${pxErr && i.lines.length ? '<p class="note">Les cours ne répondent pas pour le moment : dernier cours connu affiché. Nouvel essai automatique.</p>' : ''}
-  <section class="card sl" aria-label="Contenu">${secH('Mes titres', inv > 0 ? `<b class="num">${eur(inv)}</b>` : '')}
+  <div class="slg"><div class="slc"><section class="card sl" aria-label="Contenu">${secH('Mes titres', inv > 0 ? `<b class="num">${eur(inv)}</b>` : '')}
     ${i.lines.slice().sort((x, y) => lineVal(a, y) - lineVal(a, x)).map(l => `<div class="trow"><button class="tbtn" data-a="etf-open" data-id="${esc(l.id)}">${tiTile(l.code || 'Titre', l.zone)}<span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${parts_(l.qty)} · <span class="num">${pxTxt(pxOf(a, l).p)}</span></span></span>${sparkHTML(hiPts(l.code))}<span class="pv"><b class="num">${eur(lineVal(a, l))}</b><span class="gain ${lineGain(a, l) < 0 ? 'neg' : lineGain(a, l) > 0 ? 'pos' : ''}">${pctLab(linePct(a, l))}</span></span></button></div>`).join('')}
     <div class="trow"><button class="tbtn" data-a="pea-cash"><span class="tcode cash">€</span><span class="rt"><span class="rn">Espèces</span><span class="rs">Disponibles pour acheter</span></span><span class="pv"><b class="num">${eur(i.cash)}</b></span></button></div></section>
   ${i.lines.length ? `<section class="card sl" aria-label="Répartition">${secH('Répartition')}<div class="stack">${Z.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${Z.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${pctTxt(x[1] / i.val * 100)}</b></span>`).join('')}</div></section><p class="note ctr">${esc(pxNote(i))}</p>`
-    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}`;
+    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}</div>${favHTML(fav)}</div>`;
 }
 
 /* ---------- Rechercher un titre ---------- */
@@ -280,9 +282,9 @@ function savAction(a, id, v, b) {
     case 'sav-out': return savMoveDialog(-1, id);
     case 'sav-more': return savMenu();
     case 'sav-cond': return savCondDialog();
-    case 'pea-open': UI.pea = id; UI.etf = UI.ti = null; UI.titres = false; return top();
-    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = UI.liv = null; return top();
-    case 'liv-open': UI.liv = id; UI.pea = UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'pea-open': UI.pea = id; UI.prj = UI.liv = UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = UI.liv = UI.prj = null; UI.accAll = false; return top();
+    case 'liv-open': UI.liv = id; UI.prj = UI.pea = UI.etf = UI.ti = null; UI.titres = false; return top();
     case 'liv-plan': return taPlan(id, v);
     case 'pea-cash': return peaCash();
     case 'ti-list': UI.titres = true; UI.tq = ''; UI.tn = 30; return top();

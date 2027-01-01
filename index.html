@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-rWdJGwsC4g4pi7crf7F3qiRqr5hBY8b9wzSL1WxkP+E=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-3zJp9nWRchHDzsOrxXCYjBkyeEdUk3pEf0KFegHCMMo=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -489,6 +489,15 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ctr{text-align:center}.zleg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:calc(13*var(--u));font-weight:600}.zleg span{display:flex;align-items:center;gap:6px}.zleg i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}.pempty p{margin:0;color:var(--ink2);font-size:calc(14*var(--u));max-width:420px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(14*var(--u))}.kv:last-child{border-bottom:0}.kv>span:first-child{color:var(--ink2)}.kv .gain{font-size:calc(14*var(--u))}.kv b{text-align:right}.risk{display:flex;gap:4px;margin:10px 0 6px}.risk i{flex:1;text-align:center;font-style:normal;font-weight:700;font-size:calc(13*var(--u));padding:6px 0;border-radius:8px;background:var(--soft);color:var(--ink2)}.risk i.on{background:var(--ink);color:var(--card)}
+/* placements côte à côte, projets (violet et ambre), fiche d'un compte d'épargne */
+.psec{display:flex;flex-direction:column;gap:10px;min-width:0}.scd.off{opacity:.72}.tcode.iv{background:var(--ok-s);color:var(--ok)}
+.hero.prj{--bk:#1B1846;--bk2:#2D2968;--bkt:#C7C9F5;--mint:#FBBF77;--coral:#FDA4AF}.prj .crv .cg{stroke:#37336F}.prj .crv .cb{stroke:#8F8BD0}.prj .crv .su,.prj .crv .su0{stop-color:#FBBF77}.prj .crv .sd,.prj .crv .sd0{stop-color:#FDA4AF}.prj .crv-c{background:#DAD9FA}
+.prjg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch}.prjg .hero.prj{display:flex;flex-direction:column}.prjg .hero.prj .v{font-size:calc(32*var(--u))}.prjg .crv{grid-template-rows:130px 22px}.prjg .crv.flat{grid-template-rows:80px 22px}.prjl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.prjc{display:flex;flex-direction:column;gap:12px;width:100%;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);font:inherit;text-align:left;padding:16px 18px;cursor:pointer;transition:transform .15s}.prjc:active{transform:scale(.985)}
+.prjc .pt{display:flex;align-items:center;gap:12px}.prjc .rt{flex:1;min-width:0}.prjc .rn{font-weight:800;font-size:calc(16*var(--u));white-space:normal;overflow-wrap:anywhere}.prjc .pt>b{font-size:calc(19*var(--u));font-weight:800}.prjc .bar{display:block;height:10px;--c:#F59E0B}.prjc .pf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:calc(13*var(--u));color:var(--ink2)}.prjc .pf b{color:var(--ink)}
+.pico{flex:none;width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,#F59E0B 18%,var(--card));display:flex;align-items:center;justify-content:center;font-size:22px}.tcode.pv_{background:color-mix(in srgb,#F59E0B 18%,var(--card));color:var(--ink)}
+.prj0{display:flex;align-items:center;gap:16px;width:100%;border:1.5px dashed #8F8BD0;border-radius:22px;background:none;color:var(--ink);font:inherit;text-align:left;padding:18px;cursor:pointer}.prj0 svg{flex:none}.prj0 span{display:flex;flex-direction:column;gap:4px}.prj0 small{color:var(--ink2);font-size:calc(13*var(--u));line-height:1.45}
+.swr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:calc(14*var(--u));cursor:pointer}
 /* intérêts des livrets */
 .tday{display:block;color:var(--mint);font-weight:700;font-size:calc(14*var(--u));margin-top:4px}
 .mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;height:112px;max-width:520px;width:100%}.mbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:center;font-size:calc(12*var(--u));color:var(--bkt)}.mbars i{background:var(--mint);border-radius:5px 5px 2px 2px;margin-bottom:5px;min-height:2px}
@@ -502,8 +511,8 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
   .v-sav .top-sw .accsw,.v-sav .tools .ib,.v-sav .syncp{background:#17352F;border-color:#17352F;color:#fff}.v-sav .top-sw .accsw *{color:#fff}.v-sav .syncp{color:#5EEAD4}
   .v-sub .top-sw,.v-sub .top{display:none}.v-sub main::before{display:none}
   .v-sav #v-epargne{gap:22px}.v-sav .hero.bk{margin:0 -14px;border-radius:0;padding:6px 20px 24px}.v-sub .hero.bk{margin-top:-16px;padding-top:16px}
-  .v-sav .savhero.bk{padding-bottom:72px}.v-sav .scar{margin:-72px -14px 0;padding:0 16px;position:relative}
-  .v-sav .sl{background:none;box-shadow:none;border:0;padding:0 6px}.v-sav .crv{margin:0 -8px}.slg{grid-template-columns:minmax(0,1fr);gap:22px}.v-sav .goal{background:var(--card);border:0;border-radius:22px}
+  .v-sav .scar{margin:0 -14px;padding:2px 16px 8px}
+  .v-sav .sl{background:none;box-shadow:none;border:0;padding:0 6px}.v-sav .crv{margin:0 -8px}.slg,.prjg{grid-template-columns:minmax(0,1fr)}.slg{gap:22px}.v-sav .prjg .hero.prj{margin:0;border-radius:22px;padding:18px 20px 20px}.v-sav .psec .slh{padding:0 6px}.v-sav .prj0,.v-sav .prjc{border-radius:20px}.v-sav .goal{background:var(--card);border:0;border-radius:22px}
 }
 .btn2{display:flex;gap:10px}.btn2>*{flex:1;min-height:48px;justify-content:center;text-align:center}
 .etfc{display:flex;align-items:center;gap:10px;min-height:44px;font-size:calc(14*var(--u))}.etfc input{width:20px;height:20px;flex:none}
@@ -1166,7 +1175,7 @@ function mergeAcc(b, l, r) {
 }
 function mergeUser(b, l, r) {
   const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'savLink', 'xfAcc', 'contacts', 'fav', 'pxw', 'pal']);
-  o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = mergeList(b.goals, l.goals, r.goals); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
+  o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = both(b.goals, l.goals, r.goals, mergeGoal); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
   o.savDays = mergeList(b.savDays, l.savDays, r.savDays).sort((x, y) => x.id < y.id ? -1 : 1); o.savIncl = mergeMap(b.savIncl, l.savIncl, r.savIncl); o.savLink = mergeMap(b.savLink, l.savLink, r.savLink); o.xfAcc = mergeMap(b.xfAcc, l.xfAcc, r.xfAcc);
   o.fav = mergeSet(b.fav, l.fav, r.fav); o.pal = mergeList(b.pal, l.pal, r.pal); o.pxw = both(b.pxw, l.pxw, r.pxw, (x, y, z) => ({ id: z.id, h: mergeMap(x.h, y.h, z.h) }));
   return sortKeys(o);
@@ -1471,7 +1480,7 @@ function stopAll() {
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
   ACC = {}; accIds = []; active = null; USER = null; INV = { in: [], out: [] }; ACT = {}; XF = { in: [], out: [] }; LINKS = []; PDEBTS = [];
-  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} }; Ubase = null; pxAutoAt = 0;
+  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} }; Ubase = null; pxAutoAt = 0; AX = {}; tickAt = 0;
 }
 function showScreen(w) {
   $('auth-screen').hidden = w !== 'auth';
@@ -1495,7 +1504,7 @@ function openAccount(id) {
     S = normalize(o);
     Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); raw[k] = months[k]; });   // versions normalisées : pas de réécriture inutile
     if (meta) { base.meta = sent.meta = metaOf(S); raw.meta = meta; }
-    loaded = true; outResume(id); setTimeout(pxAuto, 3000);
+    loaded = true; outResume(id); setTimeout(pxAuto, 3000); tickAt = 0;
     // Ancienne épargne stockée dans le compte → déplacée vers l'utilisateur (une seule fois)
     if ((S.savAcc || []).length || S.savings) {
       const have = new Set(U.savAcc.map(a => a.id)); (S.savAcc || []).forEach(a => { if (!have.has(a.id)) U.savAcc.push(a); });
@@ -1548,7 +1557,7 @@ function syncAccountList(ids) {
     listSubs[id] = accDoc(id).onSnapshot(d => {
       if (!d.exists) return;
       ACC[id] = dataOf(d); syncActivity(); if (XF.in.length) processTransfers(); publishDir();
-      if (loaded) { renderChrome(); if (UI.view === 'comptes' || UI.view === 'messages' || (UI.view === 'parametres' && id === active) || (UI.view === 'budgets' && id !== active)) render(); }
+      if (loaded) { renderChrome(); if (UI.view === 'comptes' || UI.view === 'messages' || (UI.view === 'parametres' && id === active) || (UI.view === 'budgets' && id !== active) || (UI.view === 'epargne' && id !== active && !$('ti-l') && savAccIds().includes(id))) render(); }
     }, () => { if (USER && (USER.accounts || []).includes(id)) accountGone(id); });
   });
   if (!active || !ids.includes(active)) {
@@ -2105,7 +2114,7 @@ const MONTH_VIEWS = ['accueil','mouvements','budgets'];
 const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
-  UI.view = v; UI.pea = UI.etf = null; UI.ti = opt.ti || null; UI.titres = false;
+  UI.view = v; UI.pea = UI.etf = UI.liv = UI.prj = null; UI.ti = opt.ti || null; UI.titres = false;
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
   try { localStorage.setItem('bt', v); } catch (e) {}
@@ -3283,7 +3292,7 @@ function txMonth(accId, k, fn, metaFn) {
     const d = Math.round((flow(m) - before) * 100) / 100, dA = Math.round((all(m) - beforeAll) * 100) / 100, s = aS.data().summary;
     if ((d || dA) && s && s.k && k <= s.k) { const dp = k < s.k ? d : dA;   // mois passé : seul le réel compte ; mois en cours : le prévu aussi
       upd.summary = Object.assign({}, s, { current: Math.round((num(s.current) + d) * 100) / 100, est: Math.round((num(s.est) + dp) * 100) / 100, rav: Math.round((num(s.rav) + dp) * 100) / 100 }); }
-    if (Object.keys(upd).length) tx.update(aRef, Object.assign(upd, { updatedAt: Date.now(), updatedBy: currentUser.uid }));
+    tx.update(aRef, Object.assign(upd, { updatedAt: Date.now(), updatedBy: currentUser.uid }));      // toujours daté : les copies lues sans ouvrir le compte (accState) savent qu'un mois a changé
   });
 }
 // Répercute une modification (ou une suppression si upd = null) sur l'autre côté du virement
@@ -3474,7 +3483,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v66';
+const APP_VERSION = '1 janv. · v67';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -3721,7 +3730,7 @@ function fxSelectHTML() {
 function fxPaint() { const e = $('pn-fx'); if (e) e.innerHTML = fxLine(); }
 
 /* ============================== OBJECTIFS D'ÉPARGNE ==============================
-   Personnels (profil) : nom, montant visé, déjà mis de côté, date souhaitée (facultative).                      */
+   Personnels (profil). Écrans, versements mensuels et courbe des projets : app34.js. Ici : la liste du mode simple.              */
 const GOAL_EMO = ['🎯', '🎮', '✈️', '🚗', '🏠', '🎁', '💍', '📱', '💻', '🏖️', '🚲', '💰'];
 const goals = () => U.goals = U.goals || [];
 function goalInfo(g) {
@@ -3742,40 +3751,6 @@ function goalsHTML() {
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
   </section>`;
 }
-function goalDialog(id) {
-  const g = id ? goals().find(x => x.id === id) : null; let emo = g?.emo || '🎯';
-  formDialog({ title: g ? g.name : 'Nouvel objectif', intro: g ? '' : 'Pour quoi veux-tu mettre de l\'argent de côté ?',
-    fields: [{ id: 'name', label: 'Objectif', value: g?.name || '', ph: 'ex. PS5' }, { id: 'target', label: 'Montant à atteindre', type: 'num', value: g?.target, ph: 'ex. 600' },
-      { id: 'saved', label: 'Déjà mis de côté', type: 'num', value: g?.saved ?? 0, ph: '0' }, { id: 'date', label: 'Pour quand ? (facultatif)', value: g?.date || '', ph: 'mois' }],
-    onDelete: g ? () => { U.goals = goals().filter(x => x.id !== id); saveUser(); render(); toast('Objectif supprimé'); } : null,
-    onSave: v => {
-      if (!v.name) { toast('Donne un nom à ton objectif'); return false; }
-      if (!(v.target > 0)) { toast('Indique le montant à atteindre'); return false; }
-      const o = { name: v.name, target: Math.round(v.target * 100) / 100, saved: Math.max(0, Math.round(num(v.saved) * 100) / 100), date: v.date || '', emo };
-      if (g) Object.assign(g, o); else goals().push(Object.assign({ id: uid(), at: Date.now() }, o));
-      saveUser(); render(); toast(g ? 'Objectif modifié' : '🎯 Objectif créé : ' + v.name);
-    } });
-  const dt = $('f_date'); if (dt) dt.type = 'month';
-  if (g) { $('dlg').querySelector('.dact').insertAdjacentHTML('afterbegin', '<button type="button" class="btn" id="g-todebt" title="Le transformer en avance à rembourser">C\'est un remboursement</button>'); $('g-todebt').onclick = () => goalToDebt(g); }
-  const f = $('dlg').querySelector('form');
-  f.insertAdjacentHTML('afterbegin', '');
-  $('f_name').closest('label').insertAdjacentHTML('beforebegin', `<div class="chips" id="g-emo" role="group" aria-label="Icône">${GOAL_EMO.map(e => `<button type="button" class="chip${e === emo ? ' on' : ''}" data-e="${e}" style="font-size:calc(18*var(--u));padding:4px 10px">${e}</button>`).join('')}</div>`);
-  $('g-emo').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; emo = b.dataset.e; $$('#g-emo .chip').forEach(x => x.classList.toggle('on', x === b)); };
-}
-function goalAddDialog(id) {
-  const g = goals().find(x => x.id === id); if (!g) return; const i = goalInfo(g);
-  formDialog({ title: (g.emo || '🎯') + ' ' + g.name, intro: `Déjà ${eur(i.s)} sur ${eur(i.t)}. Combien mets-tu de côté ?`, ok: 'Ajouter',
-    fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.per ? Math.ceil(i.per) : null, ph: '0,00' }],
-    onSave: v => {
-      if (!v.amt) { toast('Indique un montant'); return false; }
-      g.saved = Math.max(0, Math.round((num(g.saved) + v.amt) * 100) / 100);
-      if ($('g-out')?.checked && v.amt > 0) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: v.amt, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
-      saveUser(); render();
-      toast(goalInfo(g).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(v.amt) + ' pour ' + g.name);
-    } });
-  if (!isSavAcc()) $('f_amt').closest('label').insertAdjacentHTML('afterend', `<label class="chk"><input type="checkbox" id="g-out">L'enlever aussi de « ${esc(accName())} » (ajoute une dépense)</label>`);
-}
-
 /* ============================== CRÉDITS ==============================
    Rattachés au compte bancaire qui paie la mensualité (partagés avec ses membres).
    Mensualité calculée (prêt amortissable à taux fixe) + assurance ; ajoutée aux charges fixes jusqu'à la dernière échéance. */
@@ -5299,52 +5274,70 @@ function stmAlerts() {
    versement, fiscalité, plafond. Les intérêts sont estimés avec les mouvements notés dans l'app :
    • par quinzaine (Livret A, LDDS, LEP…) : un versement compte à partir de la quinzaine suivante,
      un retrait est retiré dès le début de sa quinzaine ;
-   • au jour le jour (comptes rémunérés) ; • sur le solde de fin de mois.                                     */
+   • au jour le jour (comptes rémunérés) ; • sur le solde de fin de mois.
+   Versement chaque jour ouvré (v67, ex. Revolut) : pay 'day' + from = jour du réglage (rien n'est recalculé avant) ; tx = { id, pl:[{ id: jour, p: formule }] } livret de la liste des taux,
+   rh = anciens taux saisis. L'appli tient une seule ligne par mois, « Intérêts … », id int-AAAA-MM, ia = montant calculé (amount ≠ ia : corrigé à la main, l'écart est gardé).   */
 const SAVT = {
   'Livret A': { cap: 22950, calc: 'q', pay: 'year', tax: 'net' }, 'LDDS': { cap: 12000, calc: 'q', pay: 'year', tax: 'net' },
   'LEP': { cap: 10000, calc: 'q', pay: 'year', tax: 'net' }, 'Livret Jeune': { cap: 1600, calc: 'q', pay: 'year', tax: 'net' },
   'PEL': { cap: 61200, calc: 'm', pay: 'year', tax: 'pfu' }, 'Livret bancaire / compte rémunéré': { cap: 0, calc: 'd', pay: 'month', tax: 'pfu' },
   'Autre': { cap: 0, calc: 'd', pay: 'year', tax: 'pfu' } };
 const SCALC = { q: 'Par quinzaine (livrets réglementés)', d: 'Au jour le jour', m: 'Sur le solde de fin de mois' };
-const SPAY = { year: 'Une fois par an, au 31 décembre', month: 'Chaque mois' };
+const SPAY = { year: 'Une fois par an, au 31 décembre', month: 'Chaque mois', day: 'Chaque jour ouvré (ex. Revolut)' };
 const STAX = { net: 'Net d\'impôt (Livret A, LDDS, LEP, Livret Jeune)', pfu: 'Imposable : prélèvement de 31,4 %' };
-// Livret A, LDDS, LEP : taux de l'État, avec sa date (app30.js) ; sinon le taux saisi
-const savRate = (c, k) => taLaw(c.type, k + '-01') || c.rate, savNet = c => c.tax !== 'pfu' ? 1 : c.type === 'PEL' ? .7 : 1 - TA_TAX.pfu;
-const savCfg = () => S.sav || null;
-function savDialog() {
-  const c = savCfg() || {}, t0 = c.type || 'Livret A', d0 = Object.assign({}, SAVT[t0], c);
-  formDialog({ title: '💰 Caractéristiques · ' + accName(), intro: 'Sert à estimer les intérêts de ce compte. Le taux est celui affiché par ta banque (il peut changer, pense à le mettre à jour).',
-    fields: [{ id: 'type', label: 'Type d\'épargne', type: 'select', options: Object.keys(SAVT), value: t0 },
+const savNet = c => c.tax !== 'pfu' ? 1 : c.type === 'PEL' ? .7 : 1 - TA_TAX.pfu;
+const savCfg = () => S.sav || null, savTiers = (c, day) => taLaw(c.type, day) || c.tx || c.rh ? taTiersOf(c, day) : [{ u: 0, p: num(c.rate) }];      // taux par tranche ce jour-là
+// Livrets de la banque de ce compte dans la liste des taux : [libellé, livret, formule]
+const savOffers = acc => { const b = taKey(ACC[acc]?.bank || ''), n = ' ' + taKey(ACC[acc]?.name || '') + ' '; return [...TA.values()].filter(t => t.bank && !TA_LAW[t.name] && (taKey(t.bank) === b || (!b && n.includes(' ' + taKey(t.bank) + ' ')))).flatMap(t => t.plans.map(p => [t.name + (p.name ? ' · ' + p.name : ''), t, p.name])); };
+const savSet = (acc, fn, msg) => acc === active ? Promise.resolve(mutate(() => fn(S), msg)) : accTx(acc, o => fn(o)).then(() => { toast(msg); render(); }).catch(e => toast('⚠ Non enregistré (' + (e.code || e.message) + ')'));
+function savDialog(acc = active) {
+  const wait_ = TABASE ? null : Promise.race([taLoad(), new Promise(r => setTimeout(r, 1500))]); return wait_ ? wait_.then(() => savDialogOpen(acc)) : savDialogOpen(acc);
+}
+function savDialogOpen(acc) {
+  const c = (acc === active ? S.sav : J(ACC[acc]?.meta)?.sav) || {}, t0 = c.type || 'Livret A', d0 = Object.assign({}, SAVT[t0], c), O = savOffers(acc), HAND = 'Je saisis mon taux';
+  const was = c.tx && O.find(([, t, p]) => t.id === c.tx.id && p === taPlanOf(c)), pick0 = was ? was[0] : !c.type && O.length ? O[0][0] : HAND;
+  formDialog({ title: '💰 Intérêts · ' + accName(acc), intro: O.length ? 'Choisis ta formule : le taux et les règles de ta banque se remplissent, et suivent ses changements.' : 'Sert à estimer les intérêts de ce compte. Le taux est celui affiché par ta banque (il peut changer, pense à le mettre à jour).',
+    fields: [...(O.length ? [{ id: 'tx', label: 'Livret et formule', type: 'select', options: [...O.map(x => x[0]), HAND], value: pick0 }] : []),
+      { id: 'type', label: 'Type d\'épargne', type: 'select', options: Object.keys(SAVT), value: t0 },
       { id: 'rate', label: 'Taux annuel (%)', type: 'num', value: c.rate, ph: 'ex. 1,5' },
       { id: 'calc', label: 'Calcul des intérêts', type: 'select', options: Object.values(SCALC), value: SCALC[d0.calc] },
-      { id: 'pay', label: 'Versement des intérêts', type: 'select', options: Object.values(SPAY), value: SPAY[d0.pay] },
+      { id: 'pay', label: 'Versement des intérêts', type: 'select', options: Object.values(SPAY), value: SPAY[d0.pay], hint: 'Chaque jour ouvré : l’appli ajoute les intérêts au solde toute seule, à partir d’aujourd’hui.' },
       { id: 'tax', label: 'Fiscalité', type: 'select', options: Object.values(STAX), value: STAX[d0.tax] },
       { id: 'cap', label: 'Plafond de versement (vide = aucun)', type: 'num', value: d0.cap || '', ph: 'ex. 22950' }],
-    onDelete: c.type ? () => mutate(() => { delete S.sav; }, 'Caractéristiques retirées') : null, delLabel: 'Retirer',
+    onDelete: c.type ? () => savSet(acc, o => { delete o.sav; }, 'Caractéristiques retirées') : null, delLabel: 'Retirer',
     onSave: v => {
-      if (!(num(v.rate) > 0) || num(v.rate) > 30) { toast('Indique le taux (ex. 1,5)'); return false; }
-      const key = (o, val) => Object.keys(o).find(k => o[k] === val);
-      mutate(() => { S.sav = { type: v.type, rate: Math.round(num(v.rate) * 1000) / 1000, calc: key(SCALC, v.calc), pay: key(SPAY, v.pay), tax: key(STAX, v.tax), cap: num(v.cap) > 0 ? num(v.cap) : 0 }; }, 'Taux enregistré : ' + String(num(v.rate)).replace('.', ',') + ' %');
+      const of = O.find(x => x[0] === v.tx), key = (o, val) => Object.keys(o).find(k => o[k] === val), d = todayISO(); let n;
+      if (of) { const [, t, p] = of, old = c.tx?.id === t.id && c.tx.pl?.length ? c.tx.pl : null;
+        n = { type: 'Livret bancaire / compte rémunéré', rate: taAt(t, p, d).t[0].p, calc: t.calc, pay: { d: 'day', m: 'month', w: 'month', y: 'year' }[t.pay], tax: t.tax === 'exo' ? 'net' : 'pfu', cap: t.cap || 0, tx: { id: t.id, pl: !old ? [{ id: TA_OLD, p }] : lastAt(old, d).p === p ? old : [...old.filter(y => y.id !== d), { id: d, p }] } };
+      } else {
+        if (!(num(v.rate) > 0) || num(v.rate) > 30) { toast('Indique le taux (ex. 1,5)'); return false; }
+        n = { type: v.type, rate: Math.round(num(v.rate) * 1000) / 1000, calc: key(SCALC, v.calc), pay: key(SPAY, v.pay), tax: key(STAX, v.tax), cap: num(v.cap) > 0 ? num(v.cap) : 0 };
+        if (n.pay === 'day' && c.pay === 'day' && !c.tx && num(c.rate) > 0 && num(c.rate) !== n.rate) n.rh = [...(c.rh || [{ id: TA_OLD, r: num(c.rate) }]).filter(y => y.id !== d), { id: d, r: n.rate }]; else if (n.pay === 'day' && c.rh) n.rh = c.rh;
+      }
+      if (n.pay === 'day') { n.calc = 'd'; n.from = c.pay === 'day' && c.from ? c.from : d; }
+      savSet(acc, o => { o.sav = n; }, 'Taux enregistré : ' + (of ? of[0] : pcTxt(n.rate))).then(() => savTick(1));
     } });
-  // le type pré-remplit le reste (modifiable)
+  // le type pré-remplit le reste (modifiable) ; une formule de la banque remplit tout
+  const ids = ['type', 'rate', 'calc', 'pay', 'tax', 'cap'], paint = () => { const off = $('f_tx') && $('f_tx').value !== HAND; ids.forEach(i => { $('f_' + i).closest('label').hidden = !!off; }); };
   $('f_type').addEventListener('change', () => { const p = SAVT[$('f_type').value]; $('f_calc').value = SCALC[p.calc]; $('f_pay').value = SPAY[p.pay]; $('f_tax').value = STAX[p.tax]; $('f_cap').value = p.cap ? fmtIn(p.cap) : ''; });
+  $('f_tx')?.addEventListener('change', paint); paint();
 }
 
 // Mouvements d'un mois (jour, montant signé), pour reconstituer le solde au fil des jours
-function savMoves(k) {
+function savMoves(k, skip) {
   const m = S.months[k]; if (!m) return [];
-  return [...m.incomes.filter(i => i.status === 'Reçu').map(i => [parseInt(i.date) || 1, num(i.amount)]), ...m.expenses.filter(e => e.status === 'Payé').map(e => [parseInt(e.date) || 1, -cash(e)])];
+  return [...m.incomes.filter(i => i.status === 'Reçu' && i !== skip).map(i => [parseInt(i.date) || 1, num(i.amount)]), ...m.expenses.filter(e => e.status === 'Payé').map(e => [parseInt(e.date) || 1, -cash(e)])];
 }
-// Intérêts bruts d'un mois donné (taux r en %)
+// Intérêts bruts d'un mois donné (r = taux en %, ou taux par tranche)
 function savMonthInt(k, r, calc) {
-  const start = chainBalance(k), mv = savMoves(k), n = dim(k), t = r / 100;
-  if (calc === 'm') return Math.max(0, start + sum(mv, x => x[1])) * t / 12;
-  if (calc === 'd') { let b = start, s = 0; for (let d = 1; d <= n; d++) { b += sum(mv.filter(x => x[0] === d), x => x[1]); s += Math.max(0, b) * t / 365; } return s; }
+  const start = chainBalance(k), mv = savMoves(k), n = dim(k), T = Array.isArray(r) ? r : [{ u: 0, p: r }], an = b => taGross(T, Math.max(0, b));
+  if (calc === 'm') return an(start + sum(mv, x => x[1])) / 12;
+  if (calc === 'd') { let b = start, s = 0; for (let d = 1; d <= n; d++) { b += sum(mv.filter(x => x[0] === d), x => x[1]); s += an(b) / 365; } return s; }
   // quinzaines : 1-15, 16-fin
   let s = 0;
   [[1, 15], [16, n]].forEach(([a, z]) => {
     const before = start + sum(mv.filter(x => x[0] < a), x => x[1]), out = sum(mv.filter(x => x[0] >= a && x[0] <= z && x[1] < 0), x => x[1]);
-    s += Math.max(0, before + out) * t / 24;
+    s += an(before + out) / 24;
   });
   return s;
 }
@@ -5352,21 +5345,23 @@ function savInterest() {
   const c = savCfg(); if (!c || !(c.rate > 0)) return null;
   const Y = nowK().slice(0, 4), first0 = Object.keys(S.months).filter(k => !isDraft(S.months[k])).sort()[0] || nowK();
   const K = []; for (let k = first0 > Y + '-01' ? first0 : Y + '-01'; k <= nowK(); k = kAdd(k, 1)) K.push(k);      // tous les mois, même jamais ouverts
-  const net = v => v * savNet(c), rate = savRate(c, nowK());
+  const net = v => v * savNet(c), T = savTiers(c, todayISO());
   // mois écoulés : complets ; mois en cours : au prorata (jusqu'à aujourd'hui)
   let ytd = 0; const per = {};
-  K.forEach(k => { let v = savMonthInt(k, savRate(c, k), c.calc); if (k === nowK()) v *= today() / dim(k); per[k] = v; ytd += v; });
+  K.forEach(k => { let v = savMonthInt(k, savTiers(c, k + '-01'), c.calc); if (k === nowK()) v *= today() / dim(k); per[k] = v; ytd += v; });
   const bal = calc(month(nowK()), nowK()).current, first = K[0];
   const rest = (() => { const now = new Date(), end = new Date(now.getFullYear(), 11, 31); return Math.max(0, (end - now) / 864e5) / 365; })();
-  const year = ytd + Math.max(0, bal) * rate / 100 * rest;
-  return { c, Y, ytd: net(ytd), year: net(year), brut: year, bal, rate, day: net(Math.max(0, bal) * rate / 36500), first, per, net, partial: first && first > Y + '-01' };
+  const an = taGross(T, Math.max(0, bal)), rate = bal > 0 ? an / bal * 100 : T[0].p, year = ytd + an * rest, D = savDayRun();
+  if (D) return { c, Y, T, D, ytd: D.ytd, year: D.ytd + net(an) * rest, brut: year, bal, rate, day: D.day, first: c.from > Y ? c.from.slice(0, 7) : first, per, net, partial: c.from > Y + '-01-01', since: c.from };
+  return { c, Y, T, ytd: net(ytd), year: net(year), brut: year, bal, rate, day: net(an) / 365, first, per, net, partial: first && first > Y + '-01' };
 }
 // Intérêts déjà enregistrés (lignes « Intérêts ») et prochain versement à noter
 function savDue(I) {
+  if (I.c.pay === 'day') return null;      // tenu à jour tout seul
   const c = I.c, tracked = k => Object.keys(S.months).some(x => x <= k && !isDraft(S.months[x])), has = p => Object.values(S.months).some(m => m.incomes.some(i => i.int === p));
-  if (c.pay === 'month') { const pk = kAdd(nowK(), -1); if (tracked(pk) && !has(pk)) { const v = I.net(savMonthInt(pk, savRate(c, pk), c.calc)); return v >= 0.01 ? { p: pk, k: nowK(), day: '1', amt: v, label: 'Intérêts ' + mlab(pk).toLowerCase() } : null; } return null; }
+  if (c.pay === 'month') { const pk = kAdd(nowK(), -1); if (tracked(pk) && !has(pk)) { const v = I.net(savMonthInt(pk, savTiers(c, pk + '-01'), c.calc)); return v >= 0.01 ? { p: pk, k: nowK(), day: '1', amt: v, label: 'Intérêts ' + mlab(pk).toLowerCase() } : null; } return null; }
   const py = String(+I.Y - 1), dec = py + '-12';
-  if (nowK() <= I.Y + '-02' && tracked(dec) && !has(py)) { const v = I.net(Object.keys(S.months).filter(k => k.startsWith(py)).reduce((s, k) => s + savMonthInt(k, savRate(c, k), c.calc), 0)); return v >= 0.01 ? { p: py, k: dec, day: '31', amt: v, label: 'Intérêts ' + py } : null; }
+  if (nowK() <= I.Y + '-02' && tracked(dec) && !has(py)) { const v = I.net(Object.keys(S.months).filter(k => k.startsWith(py)).reduce((s, k) => s + savMonthInt(k, savTiers(c, k + '-01'), c.calc), 0)); return v >= 0.01 ? { p: py, k: dec, day: '31', amt: v, label: 'Intérêts ' + py } : null; }
   return null;
 }
 function savIntHTML() {
@@ -5377,9 +5372,9 @@ function savIntHTML() {
   const I = savInterest(), due = I && savDue(I), capP = c.cap ? Math.min(100, Math.max(0, I.bal) / c.cap * 100) : 0;
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="ch"><h2>💰 Intérêts ${I.Y}</h2><button class="lnk" data-a="sav-int">Modifier</button></div>
-    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${pcTxt(I.rate)}</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de ' + pcTxt(r2((1 - savNet(c)) * 100))} · <b class="num" style="color:var(--ok)">${taPlus(I.day)} aujourd’hui</b></p>
+    <p class="note" style="font-size:calc(13*var(--u));margin:0">${esc(c.type)} · <b style="color:var(--ink)">${pcTxt(I.rate)}</b> par an · ${esc(SCALC[c.calc].toLowerCase())} · ${c.pay === 'day' ? 'versés chaque jour ouvré' : c.pay === 'month' ? 'versés chaque mois' : 'versés au 31 décembre'} · ${c.tax === 'net' ? 'net d\'impôt' : 'après prélèvement de ' + pcTxt(r2((1 - savNet(c)) * 100))} · <b class="num" style="color:var(--ok)">${taPlus(I.day)} aujourd’hui</b></p>
     <div class="savint">
-      <span><small>Gagnés depuis le ${I.partial ? '1er ' + mlab(I.first).toLowerCase() : '1er janvier'}</small><b class="num">${eur(I.ytd)}</b></span>
+      <span><small>Gagnés depuis le ${I.since && I.partial ? dayTxt(I.since) : I.partial ? '1er ' + mlab(I.first).toLowerCase() : '1er janvier'}</small><b class="num">${eur(I.ytd)}</b></span>
       <span><small>Estimés sur ${I.Y}${c.tax === 'pfu' ? ' (net)' : ''}</small><b class="num">${eur(I.year)}</b></span>
     </div>
     ${c.cap ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="note" style="font-size:calc(13*var(--u))">Plafond : <b style="color:var(--ink)">${eur0(Math.max(0, I.bal))}</b> sur ${eur0(c.cap)}${I.bal >= c.cap ? ' · <b style="color:var(--warn)">plafond atteint</b>' : ' · encore ' + eur0(c.cap - I.bal) + ' possibles'}</span><span class="bar" style="display:block;height:8px"><i style="width:${capP}%;--c:#14B8A6"></i></span></div>` : ''}
@@ -5390,6 +5385,45 @@ function savIntHTML() {
 function savIntAdd() {
   const I = savInterest(), due = I && savDue(I); if (!due) return;
   mutate(() => { month(due.k).incomes.unshift({ id: uid(), name: due.label, amount: Math.round(due.amt * 100) / 100, date: due.day, status: 'Reçu', isFixed: false, int: due.p }); }, due.label + ' ajoutés : ' + eur(due.amt));
+}
+
+/* ---------- Intérêts versés chaque jour ouvré ---------- */
+// Jour ouvré : du lundi au vendredi, hors jours fériés français. Les intérêts du week-end sont versés le jour ouvré suivant.
+const isoOf = d => d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+const dayAdd = (id, n) => { const [y, m, d] = id.split('-').map(Number); return isoOf(new Date(Date.UTC(y, m - 1, d + n))); }, holMemo = {};
+function holidays(y) {
+  if (holMemo[y]) return holMemo[y];
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  const E = y + '-' + String(Math.floor(n / 31)).padStart(2, '0') + '-' + String(n % 31 + 1).padStart(2, '0');      // dimanche de Pâques
+  return holMemo[y] = new Set([dayAdd(E, 1), dayAdd(E, 39), dayAdd(E, 50), ...['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].map(x => y + '-' + x)]);
+}
+const bizDay = id => { const [y, m, d] = id.split('-').map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w > 0 && w < 6 && !holidays(y).has(id); };
+const bizNext = id => { while (!bizDay(id)) id = dayAdd(id, 1); return id; };
+/* Rejoue le compte S jour par jour depuis c.from. Un versement est compté dans le solde à partir du lendemain.
+   { months: { k: { amt, ia, last } } à écrire, paid: [{ id, v }], day, ytd, next: { id, v }, pts: [{ id, v }] soldes de fin de journée } */
+function savDayRun() {
+  const c = savCfg(); if (!c || c.pay !== 'day' || !c.from) return null;
+  const now = todayISO(), C = { tax: c.tax === 'net' ? 'exo' : c.type === 'PEL' ? 'pel' : 'pfu' }, R = { months: {}, paid: [], day: 0, ytd: 0, next: null }; let pend = 0, adj = 0;
+  for (let k = c.from.slice(0, 7); k <= nowK(); k = kAdd(k, 1)) {
+    const m = S.months[k], o = m?.incomes.find(i => i.id === 'int-' + k), was = o && o.status === 'Reçu' ? num(o.amount) : 0, fix = o ? r2(num(o.amount) - num(o.ia ?? o.amount)) : 0;
+    if (m?.bankBalance != null) adj = 0;      // solde réel saisi au 1er : il contient déjà les intérêts d'avant
+    const mv = {}; savMoves(k, o).forEach(([d, v]) => { mv[d] = (mv[d] || 0) + v; }); let b = chainBalance(k) + adj + fix, got = 0, last = '';
+    for (let d = 1, n = dim(k); d <= n; d++) {
+      const id = k + '-' + String(d).padStart(2, '0'); if (id > now) break; b += mv[d] || 0; if (id < c.from) continue;
+      const y = +k.slice(0, 4), g = taGross(savTiers(c, id), Math.max(0, b)) / 365 * taKeep(C, y); pend += g; if (y === +now.slice(0, 4)) R.ytd += g;
+      if (id === now) { R.day = g; const nx = bizNext(now), days = Math.round((isoDay(nx) - isoDay(now)) / 864e5); R.next = { id: nx, v: Math.floor((pend + g * days) * 100 + 1e-7) / 100 }; break; }
+      if (!bizDay(id)) continue; const p = Math.floor(pend * 100 + 1e-7) / 100; if (p > 0) { b = r2(b + p); got = r2(got + p); pend = Math.max(0, pend - p); last = String(d); R.paid.push({ id, v: p }); }
+    }
+    const amt = r2(got + fix); R.months[k] = { amt, ia: got, last }; adj = r2(adj + amt - was);
+  }
+  R.acc = pend; return R;
+}
+// Mois dont la ligne « Intérêts » n'est pas à jour
+const intDue = R => R ? Object.entries(R.months).filter(([k, x]) => { const o = S.months[k]?.incomes.find(i => i.id === 'int-' + k); return o ? num(o.ia ?? o.amount) !== x.ia : x.ia > 0; }) : [];
+function intApply(m, k, x) {
+  const id = 'int-' + k, o = m.incomes.find(i => i.id === id), fix = o ? r2(num(o.amount) - num(o.ia ?? o.amount)) : 0;
+  if (o) Object.assign(o, { amount: r2(x.ia + fix), ia: x.ia }, x.last ? { date: x.last } : {});
+  else m.incomes.unshift({ id, name: 'Intérêts ' + mlab(k).toLowerCase(), amount: x.ia, ia: x.ia, date: x.last, status: 'Reçu', isFixed: false, int: k });
 }
 
 
@@ -7082,7 +7116,7 @@ const pxUrl = (tq, extra = '') => 'https://docs.google.com/spreadsheets/d/' + PX
      cap, calc 'q' quinzaine | 'd' jour, pay 'y'|'m'|'w'|'d', tax 'exo'|'pfu'|'pel', cond, src, chk (relevé le), ok (1 = recoupé), promo, off }.
    Un nouveau taux s'AJOUTE avec sa date : l'ancien reste, le passé ne change pas.                                          */
 const TA_MAX = 300, TA_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
+const TA_CALC = { q: 'Par quinzaine', d: 'Chaque jour' }, TA_PAY = { y: 'Le 31 décembre', m: 'Chaque mois', w: 'Chaque semaine', d: 'Chaque jour ouvré' }, TA_TAXL = { exo: 'Sans impôt', pfu: 'Imposable (31,4 %)', pel: 'Imposable (30 %)' };
 const taNum = (v, max) => { v = +v; return isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1e4) / 1e4 : null; };
 function taTiers(L) {
   const T = (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? { u: x[0], p: x[1] } : x || {}).map(x => ({ u: taNum(x.u, 1e9), p: taNum(x.p, 30) })).filter(x => x.u != null && x.p != null).slice(0, 12);
@@ -7667,12 +7701,15 @@ const gainHTML = (g, p) => `<span class="gain ${g < 0 ? 'neg' : g > 0 ? 'pos' : 
 /* ---------- Verser, retirer, solde ---------- */
 // Verser / retirer : change le solde du placement (les espèces pour un PEA). Aucun mouvement n'est créé dans un compte.
 function savMoveDialog(sign, id) {
-  const A = accs(); if (!A.length) return accountDialog(null);
+  if (String(id || '').startsWith('acc:')) return accMoveDialog(sign, id.slice(4));
+  const A = accs(), C = id ? [] : savCountIds(); if (!A.length) { if (C.length) return accMoveDialog(sign, C[0]); return accountDialog(null); }
   const lab = a => a.name + (savBank(a) && !a.name.includes(savBank(a)) ? ' · ' + savBank(a) : ''), names = []; A.forEach(a => { let n = lab(a), i = 2; while (names.includes(n)) n = lab(a) + ' (' + i++ + ')'; names.push(n); });
+  const CN = C.map(c => { let n = accName(c) + (ACC[c].bank ? ' · ' + ACC[c].bank : ''), i = 2; const n0 = n; while (names.includes(n)) n = n0 + ' (' + i++ + ')'; names.push(n); return n; });
   const one = id ? A.findIndex(a => a.id === id) : -1;
-  formDialog({ title: sign > 0 ? 'Verser' : 'Retirer', intro: 'Met à jour le solde du placement. Aucun mouvement n’est ajouté à ton compte courant.', ok: sign > 0 ? 'Verser' : 'Retirer',
+  formDialog({ title: sign > 0 ? 'Verser' : 'Retirer', intro: 'Met à jour le solde du placement. Aucun mouvement n’est ajouté à ton compte courant' + (C.length ? ', sauf pour un compte suivi dans l’appli : un virement est noté des deux côtés.' : '.'), ok: sign > 0 ? 'Verser' : 'Retirer',
     fields: [{ id: 'a', label: 'Placement', type: 'select', options: one >= 0 ? [names[one]] : names, value: names[Math.max(0, one)] }, { id: 'v', label: 'Montant', type: 'num', ph: 'ex. 50' }],
     onSave: v => {
+      const ca = C[CN.indexOf(v.a)]; if (ca) { setTimeout(() => accMoveDialog(sign, ca, v.v), 30); return true; }
       const a = A[names.indexOf(v.a)], x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; }
       const have = a.pf ? pfOf(a).cash : aBal(a); if (sign < 0 && x > have) { toast('Il n’y a que ' + eur(have) + (isPf(a) ? ' d’espèces' : '') + ' sur ce placement'); return false; }
       userMut(() => { const y = accs().find(z => z.id === a.id); if (y) setBal(y, r2(have + sign * x)); }, (sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x));
@@ -7815,7 +7852,7 @@ function crvDates(x0, x1) {                                 // [[position 0..1, 
   const st = Math.max(1, Math.ceil(M.length / 6)); M.forEach((d, i) => { const p = (+d - x0) / (x1 - x0); if (i % st === 0 && p > .05 && p < .95) out.push([p, MS[d.getMonth()] + (d.getMonth() === 0 || days > 500 ? ' ' + String(d.getFullYear()).slice(2) : '')]); });
   return out;
 }
-function curveHTML(pts, per, o) {                           // o = { id, act, fmt, tot }
+function curveHTML(pts, per, o) {                           // o = { id, act, fmt, five, empty, eur : pas de pourcentages (projets) }
   const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
   const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] === '5A' ? long && o.five : x[0] === 'T' ? long && !o.five : true), P = L4.find(x => x[0] === per) || L4[per === 'T' || per === '5A' ? L4.length - 1 : 1];
   const now = new Date(), from = P[2] ? +new Date(now.getFullYear(), now.getMonth() - P[2], now.getDate()) : -Infinity, inP = all.filter(p => p.x >= from), before = all.filter(p => p.x < from).pop();
@@ -7823,7 +7860,7 @@ function curveHTML(pts, per, o) {                           // o = { id, act, fm
   const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ x: x0, v: last.v }, { x: x1, v: last.v }];
   const b = L[0].v, vs = L.map(p => p.v), { T, s } = crvTicks(Math.min(...vs), Math.max(...vs)), y0 = T[0], y1 = T[T.length - 1], Y = v => (1 - (v - y0) / (y1 - y0)) * 100, X = x => (x - x0) / (x1 - x0) * 100;
   const line = 'M' + L.map(p => X(p.x).toFixed(2) + ' ' + Y(p.v).toFixed(2)).join(' L'), yb = Y(b), area = `${line} L100 ${yb.toFixed(2)} L0 ${yb.toFixed(2)} Z`, d = L[L.length - 1].v - b, id = o.id;
-  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat;
+  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat && !o.eur;
   const txt = pc ? ` (${pctLab((L[L.length - 1].v / b - 1) * 100)})` : '', since = whole ? P[3] : 'depuis le ' + dayTxt(new Date(L[0].x + 432e5).toISOString()), up = d >= 0;
   CRV[id] = { L, x0, x1, b, fmt, y0, y1, since, d, flat, pc, last: L[L.length - 1].v };
   const key = id + P[0] + L.length, anim = crvSeen !== key && !flat; crvSeen = key;
@@ -7874,47 +7911,49 @@ function tiRow(t, star) {
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
-  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti), liv = !pea && !t && !UI.titres && accs().find(a => a.id === UI.liv && !isPf(a)); taLoad().then(ch => { if (ch && UI.view === 'epargne' && !$('ti-l')) render(); }); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres || liv));
+  const V = $('v-epargne'), pea = curPea(), line = curEtf(), t = UI.ti && tiOf(UI.ti), liv = !pea && !t && !UI.titres && accs().find(a => a.id === UI.liv && !isPf(a)), acc = !pea && !t && !UI.titres && String(UI.liv || '').startsWith('acc:') && ACC[UI.liv.slice(4)] ? UI.liv.slice(4) : null, prj = !pea && !t && !UI.titres && !UI.liv && goals().find(g => g.id === UI.prj); setTimeout(savTick, 0); taLoad().then(ch => { if (ch && UI.view === 'epargne' && !$('ti-l')) render(); }); document.body.classList.toggle('v-sub', !!(pea || t || UI.titres || liv || acc || prj));
   if (line) { V.innerHTML = vTitre(line.code ? tiOf(line.code) : null, pea, line); return; }
   if (t) { const h = holders(t.c)[0]; V.innerHTML = vTitre(t, h?.a, h?.l); return; }
   if (UI.titres) { vTitres(V); return; }
   if (pea) { V.innerHTML = vPea(pea); return; }
   if (liv) { V.innerHTML = vLivret(liv); return; }
-  const A = accs(), LK = savLinkIds(), SB = savBankIds().filter(id => !LK.includes(id)), val = id => num(ACC[id].summary?.current), bankInc = sum(SB.filter(savIncluded), val), tot = r2(sum(A, a => aBal(a)) + sum(savCountIds(), val));
-  const c = curveHTML(savPoints(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: tot > 0 ? '' : 'Ajoute ton premier placement pour suivre ton épargne' });
-  const fav = favs().map(tiOf).filter(Boolean), top = tiAll().filter(x => x.top), R = fav.length ? fav.slice(0, 6) : top.slice(0, 5), n = tiAll().length; hiNeed(R.map(x => x.c));
-  const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
-    return `<div class="srow2${inc ? '' : ' off'}"><button class="rowb" data-a="acc-open" data-id="${id}"><span class="accbig">${accBadge(a, 20)}</span><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${esc([a.bank, mem.length > 1 ? 'partagé à ' + mem.length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</span></span><b class="num">${a.summary ? eur(a.summary.current) : '—'}</b></button>
-      <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
-  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}${taHead(A)}</div>${tot > 0 ? c.html : ''}
-    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('trend', 'Titres', 'ti-list')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
-  <div class="scar" role="group" aria-label="Mes placements">${[...A, ...LK.map(linkAs)].sort((x, y) => aBal(y) - aBal(x)).map(a => a.link ? linkCard(a.link) : savCard(a)).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
-  ${taNextHTML(A)}<div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
-  <div class="slc">${SB.length ? `<section class="card sl" aria-label="Comptes bancaires d’épargne">${secH('Comptes d’épargne', `<b class="num">${eur(bankInc)}</b>`)}${sbRows}</section>` : ''}
-  ${goalsHTML()}</div></div>
+  if (acc) { V.innerHTML = vCompte(acc); return; }
+  if (prj) { V.innerHTML = vProjet(prj); return; }
+  const A = accs(), B = savAccIds(), tot = savTotal() ?? r2(sum(A, a => aBal(a)) + sum(savCountIds(), accBal)), res = gAlloc(), lt = r2(Math.max(0, tot - res)), pf = A.some(isPf), has = tot > 0 || A.length || B.length;
+  const c = curveHTML(ltPts(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: has ? '' : 'Ajoute ton premier placement pour suivre ton épargne' }), fav = pf ? [] : favs().map(tiOf).filter(Boolean).slice(0, 6); hiNeed(fav.map(x => x.c));
+  const cards = [...A.map(a => [1, aBal(a), savCard(a)]), ...B.map(id => [isCnt(id) ? 1 : 0, accBal(id), accCard(id)])].sort((x, y) => y[0] - x[0] || y[1] - x[1]);
+  V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne long terme"><div class="hv"><span class="t">Épargne long terme</span>${heroVal(eur(lt))}${c.head}${taHead(A, B)}</div>${tot > 0 ? c.html : ''}
+    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
+  <section class="psec" aria-label="Mes placements">${secH('Mes placements', res > 0 ? `<small class="num">${eur(tot)} avec les projets</small>` : '')}<div class="scar" role="group">${cards.map(x => x[2]).join('')}<button class="scd add${cards.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}<span>${cards.length ? 'Ajouter' : 'Ajouter mon premier placement'}</span></button></div></section>
+  ${prjHTML()}
+  ${fav.length ? favHTML(fav) : ''}
   ${UI.simOpen ? simHTML(tot) : ''}`;
   if (UI.simOpen) svResults();
+}
+// Titres suivis : dans la fiche du PEA (sur l'accueil seulement si aucun PEA ou compte-titres n'existe)
+function favHTML(L) {
+  return `<section class="card sl" aria-label="Titres suivis">${secH('Titres suivis', lnk('Rechercher', 'ti-list'))}<p class="note">${L.length ? 'Ceux que tu surveilles.' : 'Touche l’étoile d’un titre pour le suivre ici.'}</p>${L.map(x => tiRow(x)).join('')}</section>`;
 }
 function savMenu() {
   const d = $('dlg'), m = month(nowK()), A = accs(), it = (i, t, s, a) => `<button type="button" class="mrow" data-m="${a}"><span class="ico" style="--c:#0F9F8C">${svg(i)}</span><span class="rt"><span class="rn">${t}</span><span class="rs">${s}</span></span></button>`; d.onclick = null;
   d.innerHTML = `<div class="dw"><div class="dh"><h2>Mon épargne</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div><div>
     ${A.length ? it('check', 'Mettre à jour mes soldes', 'Tous mes placements d’un coup', 'sav-bal') : ''}${it('plus', 'Ajouter un placement', 'Livret, PEL, assurance-vie, PEA…', 'sav-new')}${it('bank', 'Compte bancaire d’épargne', 'Avec ses versements et retraits', 'acc-new-sav')}
-    ${A.length || savLinkIds().length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
+    ${A.length || savLinkIds().length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('trend', 'Titres et marchés', 'ETF et actions : cours, courbes, alertes', 'ti-list')}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
   d.querySelector('[data-x]').onclick = () => d.close();
   d.querySelectorAll('[data-m]').forEach(b => b.onclick = e => { e.stopPropagation(); d.close(); const x = document.createElement('button'); x.hidden = true; x.dataset.a = b.dataset.m; document.body.append(x); x.click(); x.remove(); });
   d.showModal();
 }
 function savCondDialog() {
   const A = [...accs(), ...savLinkIds().map(linkAs)], bank = savCountIds().filter(id => !savLinkIds().includes(id)), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
-  d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}
+  d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}${taNextHTML(accs())}
     ${G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><em class="num">${eur(g.tot)}</em></div>${g.L.map(a => `<div class="pline"><span class="pt"><b>${esc(a.name)}</b><b class="num">${eur(aBal(a))}</b></span><span class="ptags">${a.link ? `<span class="ptag ok">${esc(linkSub(a.link))}</span>` : savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</div>`).join('')}`).join('')}</div>`;
   d.querySelector('[data-x]').onclick = () => d.close(); d.showModal();
 }
 
 /* ---------- Un placement avec des titres (PEA, compte-titres) ---------- */
 function vPea(a) {
-  const i = pfInfo(a), c = curveHTML([...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
-  hiNeed(i.lines.map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
+  const i = pfInfo(a), fav = favs().map(tiOf).filter(Boolean), c = curveHTML([...(a.days || []).filter(x => x.id < todayISO()), { id: todayISO(), v: i.val }], UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
+  hiNeed([...i.lines, ...fav.map(x => ({ code: x.c }))].map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
   const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, tiCol(k)]).concat(i.cash > 0 ? [['Espèces', i.cash, '#8FA39D']] : []);
   const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${pctLab(p)}</small></div>`;
   return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="sav-acc" data-id="${esc(a.id)}" aria-label="Conditions du placement">${svg('gear', 20)}</button>`)}
@@ -7922,11 +7961,11 @@ function vPea(a) {
     <div class="qacts">${actBtn('plus', 'Titre', 'ti-list', '', 1)}${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('coin', 'Espèces', 'pea-cash')}</div>
     ${i.lines.length ? `<div class="bkk">${kp('Gain depuis l’achat', i.gain, i.gainPct)}${i.hasDay ? kp(i.isToday ? 'Aujourd’hui' : 'Dernière séance', i.day, i.dayPct) : ''}</div>` : ''}</section>
   ${pxErr && i.lines.length ? '<p class="note">Les cours ne répondent pas pour le moment : dernier cours connu affiché. Nouvel essai automatique.</p>' : ''}
-  <section class="card sl" aria-label="Contenu">${secH('Mes titres', inv > 0 ? `<b class="num">${eur(inv)}</b>` : '')}
+  <div class="slg"><div class="slc"><section class="card sl" aria-label="Contenu">${secH('Mes titres', inv > 0 ? `<b class="num">${eur(inv)}</b>` : '')}
     ${i.lines.slice().sort((x, y) => lineVal(a, y) - lineVal(a, x)).map(l => `<div class="trow"><button class="tbtn" data-a="etf-open" data-id="${esc(l.id)}">${tiTile(l.code || 'Titre', l.zone)}<span class="rt"><span class="rn">${esc(l.name)}</span><span class="rs">${parts_(l.qty)} · <span class="num">${pxTxt(pxOf(a, l).p)}</span></span></span>${sparkHTML(hiPts(l.code))}<span class="pv"><b class="num">${eur(lineVal(a, l))}</b><span class="gain ${lineGain(a, l) < 0 ? 'neg' : lineGain(a, l) > 0 ? 'pos' : ''}">${pctLab(linePct(a, l))}</span></span></button></div>`).join('')}
     <div class="trow"><button class="tbtn" data-a="pea-cash"><span class="tcode cash">€</span><span class="rt"><span class="rn">Espèces</span><span class="rs">Disponibles pour acheter</span></span><span class="pv"><b class="num">${eur(i.cash)}</b></span></button></div></section>
   ${i.lines.length ? `<section class="card sl" aria-label="Répartition">${secH('Répartition')}<div class="stack">${Z.map(x => `<i style="flex:${x[1]};--c:${x[2]}"></i>`).join('')}</div><div class="zleg">${Z.map(x => `<span><i style="--c:${x[2]}"></i>${esc(x[0])} <b>${pctTxt(x[1] / i.val * 100)}</b></span>`).join('')}</div></section><p class="note ctr">${esc(pxNote(i))}</p>`
-    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}`;
+    : `<section class="card pempty"><span class="ico" style="--c:#4338CA">${svg('trend')}</span><h2>Pas encore de titre</h2><p>Après ton premier achat chez ta banque, ajoute-le ici. Son cours se met ensuite à jour tout seul.</p><button class="btn p" data-a="ti-list">Choisir un titre</button></section>`}</div>${favHTML(fav)}</div>`;
 }
 
 /* ---------- Rechercher un titre ---------- */
@@ -8000,9 +8039,9 @@ function savAction(a, id, v, b) {
     case 'sav-out': return savMoveDialog(-1, id);
     case 'sav-more': return savMenu();
     case 'sav-cond': return savCondDialog();
-    case 'pea-open': UI.pea = id; UI.etf = UI.ti = null; UI.titres = false; return top();
-    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = UI.liv = null; return top();
-    case 'liv-open': UI.liv = id; UI.pea = UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'pea-open': UI.pea = id; UI.prj = UI.liv = UI.etf = UI.ti = null; UI.titres = false; return top();
+    case 'sav-back': if (UI.etf || UI.ti) { UI.etf = UI.ti = null; if (UI.titres && UI.tiFrom !== undefined) UI.pea = UI.tiFrom; delete UI.tiFrom; } else if (UI.titres) UI.titres = false; else UI.pea = UI.liv = UI.prj = null; UI.accAll = false; return top();
+    case 'liv-open': UI.liv = id; UI.prj = UI.pea = UI.etf = UI.ti = null; UI.titres = false; return top();
     case 'liv-plan': return taPlan(id, v);
     case 'pea-cash': return peaCash();
     case 'ti-list': UI.titres = true; UI.tq = ''; UI.tn = 30; return top();
@@ -8072,10 +8111,10 @@ function taRun(a) {
     if (!seen) { const gain = pend + q - was; if (y === +now.slice(0, 4)) { R.ytd += gain; R.months[id.slice(0, 7)] = (R.months[id.slice(0, 7)] || 0) + gain; } }
     if (id >= now && !seen) { seen = true; R.bal = r2(bal); R.day = g; R.acc = Math.max(0, pend + q); R.wait = C.calc === 'q' && bal > qb + .005 ? r2(bal - qb) : 0; if (!on) break; }
     if (dd === 15 || dd === end) { pend += q; q = 0; qn = 0; }
-    const pay = C.pay === 'd' || (C.pay === 'w' ? o.getUTCDay() === 0 : dd === end && (C.pay === 'm' || o.getUTCMonth() === 11)), p = pay ? (C.pay === 'd' ? Math.floor(pend * 100 + 1e-7) / 100 : r2(pend)) : 0;
+    const pay = C.pay === 'd' ? bizDay(id) : (C.pay === 'w' ? o.getUTCDay() === 0 : dd === end && (C.pay === 'm' || o.getUTCMonth() === 11)), p = pay ? (C.pay === 'd' ? Math.floor(pend * 100 + 1e-7) / 100 : r2(pend)) : 0;
     if (pay && !n && C.pay !== 'd') { pend = 0; continue; }      // solde noté le jour même du versement : il le contient déjà
     if (p > 0) { bal = r2(bal + p); pend = Math.max(0, pend - p); }
-    if (seen && (pay && p > 0 || C.pay === 'd')) { R.next = { id, v: p }; break; }
+    if (seen && pay && (p > 0 || C.pay === 'd')) { R.next = { id, v: p }; break; }
   }
   taMemo.set(a, { key, R }); return R;
 }
@@ -8094,11 +8133,11 @@ function taNote(a) {
 const taPlus = v => v >= .005 ? '+' + eur(v) : v > 0 ? 'moins de 0,01 €' : eur(0);
 const taDay = a => { const R = taRun(a); return R && R.on && aBal(a) > 0 ? taPlus(R.day) + ' aujourd’hui' : ''; };
 const taRuns = A => A.filter(a => !isPf(a)).map(a => ({ a, R: taRun(a) })).filter(x => x.R && x.R.on && x.R.bal > 0);
-const taHead = A => { const X = taRuns(A); return X.length ? `<span class="tday num">${taPlus(sum(X, x => x.R.day))} d’intérêts aujourd’hui</span>` : ''; };
+const taHead = (A, B = []) => { const X = [...taRuns(A).map(x => x.R.day), ...B.filter(isCnt).map(id => accBal(id) > 0 ? accInt(id)?.day || 0 : 0)].filter(v => v > 0); return X.length ? `<span class="tday num">${taPlus(sum(X, x => x))} d’intérêts aujourd’hui</span>` : ''; };
 const taWhen = id => id === todayISO() ? 'ce soir' : dayTxt(id);
 function taNextHTML(A) {
   const X = taRuns(A).filter(x => x.R.next).sort((x, y) => x.R.next.id < y.R.next.id ? -1 : 1); if (!X.length) return '';
-  return `<section class="card sl" aria-label="Intérêts à venir">${secH('Intérêts à venir', `<small class="num">${eur(sum(X, x => x.R.acc))} acquis, pas encore versés</small>`)}${X.map(({ a, R }) => `<div class="trow"><button class="tbtn" data-a="liv-open" data-id="${esc(a.id)}"><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${R.C.pay === 'd' ? 'Versés chaque jour' : 'Versés ' + (R.next.id === todayISO() ? 'ce soir' : 'le ' + dayTxt(R.next.id))}</span></span><span class="pv"><b class="num gain pos">${taPlus(R.next.v || R.day)}</b></span></button></div>`).join('')}</section>`;
+  return `<section class="card sl" aria-label="Intérêts à venir">${secH('Intérêts à venir', `<small class="num">${eur(sum(X, x => x.R.acc))} acquis, pas encore versés</small>`)}${X.map(({ a, R }) => `<div class="trow"><button class="tbtn" data-a="liv-open" data-id="${esc(a.id)}"><span class="rt"><span class="rn">${esc(a.name)}</span><span class="rs">${R.C.pay === 'd' ? 'Versés chaque jour ouvré' : 'Versés ' + (R.next.id === todayISO() ? 'ce soir' : 'le ' + dayTxt(R.next.id))}</span></span><span class="pv"><b class="num gain pos">${taPlus(R.next.v || R.day)}</b></span></button></div>`).join('')}</section>`;
 }
 const taKv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`;
 const taTierHTML = (T, b) => { let lo = 0; return T.map(x => { const hi = x.u || Infinity, v = Math.max(0, Math.min(b, hi) - lo), l = lo; lo = hi; return `<div class="tier"><span><b>${x.u ? 'Jusqu’à ' + taEur(x.u) : l ? 'Au-delà' : 'Tout le solde'}</b><b>${pcTxt(x.p)}</b></span><span class="bar"><i style="width:${b > 0 ? v / b * 100 : 0}%;--c:#0B6E5B"></i></span><small class="note num">${eur(v)} à ce taux</small></div>`; }).join(''); };
@@ -8111,9 +8150,10 @@ function vLivret(a) {
     <div class="hv"><span class="t">${esc([savBank(a), plan].filter(Boolean).join(' ') || a.type)}</span>${heroVal(eur(b))}${on ? `<span class="tday num">${taPlus(R.day)} aujourd’hui${C.tax === 'exo' ? '' : C.tax === 'ir' ? ', avant impôt' : ', après impôt'}</span>` : ''}</div>
     ${on ? `<div class="bkk"><div><span>Gagné en ${Y}, estimé</span><b class="num">${eur(R.ytd)}</b></div>${day ? '' : `<div><span>Acquis, pas encore versé</span><b class="num">${eur(R.acc)}</b></div>`}</div>${bars}` : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', `data-id="${esc(a.id)}"`, 1)}${actBtn('dn', 'Retirer', 'sav-out', `data-id="${esc(a.id)}"`)}${actBtn('gear', 'Modifier', 'sav-acc', `data-id="${esc(a.id)}"`)}</div></section>
+  ${goals().some(g => g.src === a.id) ? `<section class="card sl">${secH('Gardé pour tes projets', `<b class="num">${eur(gOn(a.id))}</b>`)}${goals().filter(g => g.src === a.id).map(gRow).join('')}</section>` : ''}
   ${t && t.plans.length > 1 && a.type !== 'PEL' ? `<section class="card sl">${secH('Ma formule')}<div class="chips">${t.plans.map(p => `<button class="chip${p.name === plan ? ' on' : ''}" aria-pressed="${p.name === plan}" data-a="liv-plan" data-id="${esc(a.id)}" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div><p class="note">Un changement compte à partir d’aujourd’hui.</p></section>` : ''}
   ${on ? `${T.length > 1 ? `<section class="card sl" aria-label="Taux par tranche">${secH('Mon taux', `<b>${pcTxt(taAvg(a))} en moyenne</b>`)}${taTierHTML(T, b)}</section>` : ''}
-  <section class="card">${T.length > 1 ? '' : taKv(prm ? 'Taux promo' : 'Taux actuel', pcTxt(T[0].p) + (C.tax === 'exo' ? ' sans impôt' : ' brut'))}${prm ? taKv('Fin du taux promo', dayTxt(a.prm.u)) : ''}${taKv('Calcul', C.calc === 'd' ? 'Chaque jour' : 'Par quinzaine')}${taKv('Versement', day ? 'Chaque jour' : R.next ? eur(R.next.v) + ' le ' + dayTxt(R.next.id) : TA_PAY[C.pay])}${C.tax === 'pfu' || C.tax === 'pel' ? taKv('Impôt déduit', pcTxt(TA_TAX[C.tax] * 100)) : ''}${taKv('Sur un an, au solde actuel', '+' + eur(taYear(a) * taKeep(C, +Y)))}${cap > 0 ? taKv('Plafond', b >= cap ? 'Atteint (' + eur0(cap) + ')' : 'Reste ' + eur0(cap - b)) : ''}</section>`
+  <section class="card">${T.length > 1 ? '' : taKv(prm ? 'Taux promo' : 'Taux actuel', pcTxt(T[0].p) + (C.tax === 'exo' ? ' sans impôt' : ' brut'))}${prm ? taKv('Fin du taux promo', dayTxt(a.prm.u)) : ''}${taKv('Calcul', C.calc === 'd' ? 'Chaque jour' : 'Par quinzaine')}${taKv('Versement', day ? 'Chaque jour ouvré' : R.next ? eur(R.next.v) + ' le ' + dayTxt(R.next.id) : TA_PAY[C.pay])}${C.tax === 'pfu' || C.tax === 'pel' ? taKv('Impôt déduit', pcTxt(TA_TAX[C.tax] * 100)) : ''}${taKv('Sur un an, au solde actuel', '+' + eur(taYear(a) * taKeep(C, +Y)))}${cap > 0 ? taKv('Plafond', b >= cap ? 'Atteint (' + eur0(cap) + ')' : 'Reste ' + eur0(cap - b)) : ''}</section>`
     : `<section class="card pempty"><h2>${TA_NO.includes(a.type) ? 'Pas d’intérêts quotidiens' : 'Taux à renseigner'}</h2><p>${TA_NO.includes(a.type) ? 'La valeur de ce placement varie : mets son solde à jour de temps en temps.' : 'Choisis ta banque et ton livret, ou saisis ton taux : l’appli calcule ensuite tes intérêts chaque jour.'}</p><button class="btn p" data-a="sav-acc" data-id="${esc(a.id)}">Modifier ce placement</button></section>`}
   ${on && C.calc === 'q' ? `<section class="card sl"><h2>Verser et retirer au bon moment</h2><p class="note">${R.wait ? `<b class="num">${eur(R.wait)}</b> versés récemment compteront à partir de la prochaine quinzaine. ` : ''}Un versement compte à partir du 1er ou du 16 qui suit. Un retrait est déduit dès le début de sa quinzaine.</p></section>` : ''}
   ${t && t.cond ? `<p class="note ctr">${esc(t.cond)}</p>` : ''}
@@ -8150,7 +8190,7 @@ function taForm(f, a, type) {
 }
 
 /* ============================== ÉPARGNE : RATTACHER UN DE MES COMPTES ==============================
-   U.savLink = { idDuCompte: { bank, at, inc } } (profil). Le compte apparaît avec les placements, rangé sous `bank` ; son solde est lu dans le compte, jamais recopié.
+   U.savLink = { idDuCompte: { bank, at, inc } } (profil). Le compte apparaît avec les placements (accCard, app34.js), rangé sous `bank` ; son solde est lu dans le compte, jamais recopié.
    Compté UNE fois : le total additionne les placements saisis + savCountIds() (comptes d'épargne comptés ∪ comptes rattachés, sans doublon).
    `inc` = ce compte était-il compté avant le rattachement ? Remis en place quand on le détache. */
 const savLinkIds = () => Object.keys(U.savLink || {}).filter(id => ACC[id] && accIds.includes(id));
@@ -8159,10 +8199,6 @@ const savCountIds = () => [...new Set([...savBankIds().filter(savIncluded), ...s
 const linkAs = id => ({ id: 'acc:' + id, link: id, name: ACC[id].name, bank: U.savLink[id].bank || ACC[id].bank || '', type: 'Autre', hist: { [nowK()]: num(ACC[id].summary?.current) } });
 const linkSub = id => 'Compte ' + (ACC[id].bank || (isSavAcc(id) ? 'épargne' : 'courant'));
 const linkable = () => accIds.filter(id => ACC[id] && !savLinkIds().includes(id) && membersOf(id).length < 2).sort((a, b) => isSavAcc(b) - isSavAcc(a));
-function linkCard(id) {
-  const a = linkAs(id);
-  return `<button class="scd" style="--c:${PCOL.Autre}" data-a="link-open" data-id="${esc(id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(a.bank || 'Sans banque')}</small></span></span><span class="s2"><strong class="num">${ACC[id].summary ? eur(num(ACC[id].summary.current)) : '—'}</strong><small>${esc(linkSub(id))}</small></span></button>`;
-}
 // « Ajouter un livret » : en créer un, ou rattacher un compte déjà dans l'appli
 function savNewDialog() {
   if (!linkable().length) return accountDialog(null);
@@ -8253,14 +8289,14 @@ function mbLinked(acc, tid) { for (const a of allAccs()) { const t = (shfTpl(a).
 // Modifie un compte (modèles et mois ≥ ce mois-ci) : compte affiché ou non
 async function accTx(acc, fn) {
   const k0 = nowK();
-  if (acc === active) { mutate(() => { month(k0); fn(S, monthsFrom(k0).map(k => S.months[k])); }, false); return; }
+  if (acc === active) { mutate(() => { month(k0); const K = monthsFrom(k0); fn(S, K.map(k => S.months[k]), K); }, false); return; }
   const ids = (await monthCol(acc).get()).docs.map(d => d.id).filter(k => k >= k0);
   await db.runTransaction(async tx => {
     const ref = accDoc(acc), s = await tx.get(ref); if (!s.exists) throw new Error('Compte introuvable');
     const D = []; for (const k of ids) { const d = await tx.get(monthCol(acc).doc(k)); if (d.exists) D.push({ k, m: parseSafe(d.data().data) }); }
     const o = J(s.data().meta) || {}; o.templates = o.templates || {}; ['expenses', 'incomes', 'budgets'].forEach(t => o.templates[t] = o.templates[t] || []); o.categories = o.categories || [];
     const paid = m => sum(m.incomes.filter(i => i.status === 'Reçu')) - sum(m.expenses.filter(e => e.status === 'Payé'), cash), all = m => sum(m.incomes) - sum(m.expenses, cash), cur = D.find(x => x.k === k0), p0 = cur && paid(cur.m), a0 = cur && all(cur.m), was = D.map(x => canon(x.m));
-    fn(o, D.map(x => x.m));
+    fn(o, D.map(x => x.m), D.map(x => x.k));
     const up = { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }, y = s.data().summary;
     if (cur && y && y.k === k0) { const d = paid(cur.m) - p0, a = all(cur.m) - a0; if (d || a) up.summary = Object.assign({}, y, { current: r2(num(y.current) + d), est: r2(num(y.est) + a), rav: r2(num(y.rav) + a) }); }
     tx.update(ref, up); D.forEach((x, i) => { const c = canon(x.m); if (c !== was[i]) tx.set(monthCol(acc).doc(x.k), { data: c, updatedAt: Date.now(), updatedBy: currentUser.uid }); });
@@ -8402,6 +8438,303 @@ function mbUndone() {
 const mbRowTxt = x => { const t = S.templates.expenses.find(y => y.tmplId === x.tmplId && y.mb), n = t && mbNames(t), rest = num(x.share); return (n ? 'payé par ' + esc(n) : 'payé par les membres') + (rest > 0 ? ' · ' + eur(rest) + ' sur ce compte' : ''); };
 const mbTag = t => t.mb ? t.mb.parts.filter(p => num(p.amt) || p.ask || p.no).map(p => `<span class="xtag">👥 ${mine(p.u) ? 'Moi' : esc(shortName(p.e))} ${eur(num(p.ask || p.amt))} ${p.ask ? '⏳' : p.no ? '✕' : '✓'}</span>`).join('') : '';
 const mbCan = t => isShared() && !isSavAcc() && !!t && !t.xfer && !shfixOf(active, t.tmplId).length;
+
+/* ============================== ÉPARGNE : COMPTES, PROJETS ET LONG TERME (v67) ==============================
+   1. Un compte d'épargne de l'appli a sa fiche dans l'onglet Épargne (UI.liv = 'acc:ID'), sans changer de compte affiché.
+      Ses mois sont lus à la demande (accState) et calculés avec les fonctions habituelles (inAcc).
+   2. Un projet (U.goals) : { id, name, target, saved, date, emo, at, h:[{ id, d: jour, v, i? }], src, mon:{ a, d, from, rid?, acc? }, skip:[id] }.
+      h = versements (négatif = utilisé, i = mis de côté au départ) ; saved = leur somme, gardé pour les appareils en v66. Un écart entre les deux = correction faite par un ancien appareil.
+      src = où est l'argent : '' ailleurs, 'acc:ID' un de mes comptes, sinon l'id d'un placement. mon = versement mensuel ; rid = virement automatique qui l'apporte : compté quand il est coché payé.
+   3. Long terme = total de l'épargne − ce que les projets gardent sur un placement compté. U.savDays reste le TOTAL.                                                                        */
+
+/* ---------- Lire un de mes comptes sans l'ouvrir ---------- */
+let AX = {}; const accVer = a => [a.updatedAt || 0, (a.meta || '').length, js(a.summary || 0)].join('|');
+function accState(id) {
+  if (id === active) return loaded ? S : null;
+  const a = ACC[id]; if (!a) return null; const x = AX[id] || (AX[id] = {}), v = accVer(a);
+  if (x.v !== v && !x.p) x.p = monthCol(id).get().then(q => {
+    const o = ACC[id]?.meta ? parseSafe(ACC[id].meta) : fresh(); o.months = {}; q.docs.forEach(d => { o.months[d.id] = parseSafe(d.data().data); }); x.S = normalize(o);
+  }).catch(noteErr('lecture d’un compte épargne')).finally(() => { x.v = v; x.p = null; if (loaded && AX[id] === x && UI.view === 'epargne' && !$('ti-l')) render(); });
+  return x.S || null;
+}
+// La copie lue correspond-elle au compte d'aujourd'hui ? Exigé avant toute écriture automatique
+const accFresh = id => id === active || (!!accState(id) && AX[id].v === accVer(ACC[id]));
+// Exécute fn comme si ce compte était affiché. fn doit être immédiate et ne rien modifier.
+function inAcc(id, fn) {
+  const st = accState(id); if (!st) return null; if (id === active) return fn();
+  const s0 = S, a0 = active; S = st; active = id; try { return fn(); } finally { S = s0; active = a0; }
+}
+const accBal = id => num(ACC[id]?.summary?.current), accInt = id => inAcc(id, savInterest), isCnt = id => savCountIds().includes(id);
+const savAccIds = () => [...new Set([...savBankIds(), ...savLinkIds()])];      // tous les comptes montrés dans l'onglet
+
+/* ---------- Écritures automatiques : intérêts du jour, versements des projets ---------- */
+let tickAt = 0, tickBusy = false;
+async function savTick(force) {
+  if (tickBusy || !currentUser || !loaded || !Ubase || navigator.onLine === false || (!force && Date.now() - tickAt < 60e3)) return; tickBusy = true; tickAt = Date.now();
+  try {
+    if (goalsAuto()) userMut(() => {});
+    // Compte d'épargne pas ouvert depuis le mois dernier : son solde affiché (summary) est remis à jour
+    for (const id of savAccIds().filter(x => x !== active && ACC[x].summary?.k !== nowK())) {
+      if (!accFresh(id)) { tickAt = 0; continue; } const s = inAcc(id, summaryOf); if (s) await accDoc(id).update({ summary: s });
+    }
+    for (const id of accIds.filter(x => ACC[x])) {
+      if ((id === active ? S.sav : accSav(id))?.pay !== 'day') continue;
+      if (!accFresh(id)) { tickAt = 0; continue; }      // compte pas encore lu : nouvel essai juste après
+      const due = inAcc(id, () => intDue(savDayRun())); if (!due || !due.length) continue;
+      if (id === active) { due.forEach(([k, x]) => intApply(month(k), k, x)); save(); render(); }
+      else for (const [k, x] of due) await txMonth(id, k, m => intApply(m, k, x));
+    }
+  } catch (e) { noteErr('épargne automatique')(e); } finally { tickBusy = false; }
+}
+const savMemo = {}, accSav = id => { const s = ACC[id]?.meta; if (savMemo[id]?.s !== s) savMemo[id] = { s, v: J(s)?.sav || null }; return savMemo[id].v; };
+setInterval(savTick, 4000);
+
+/* ---------- Carte et fiche d'un compte d'épargne ---------- */
+function accCard(id) {
+  const a = ACC[id], I = accInt(id), bal = accBal(id), on = isCnt(id), cfg = id === active ? S.sav : accSav(id);
+  const foot = !on ? 'Pas compté dans ton épargne' : I && bal > 0 ? taPlus(I.day) + ' aujourd’hui · ' + pcTxt(I.rate) : cfg ? pcTxt(num(cfg.rate)) + ' par an' : isSavAcc(id) ? 'Taux à renseigner' : linkSub(id);
+  return `<button class="scd${on ? '' : ' off'}" style="--c:#1F4E9E" data-a="liv-open" data-id="acc:${esc(id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc([U.savLink?.[id]?.bank || a.bank, membersOf(id).length > 1 ? 'partagé à ' + membersOf(id).length : ''].filter(Boolean).join(' · ') || 'Compte épargne')}</small></span>${sparkHTML(accPts(id) || [], 1)}</span><span class="s2"><strong class="num">${a.summary ? eur(bal) : '—'}</strong><small class="num">${esc(foot)}</small></span></button>`;
+}
+// Solde en fin de journée, aux jours où il a changé
+const accPts = id => inAcc(id, () => {
+  const ks = Object.keys(S.months).filter(k => k <= nowK() && !isDraft(S.months[k])).sort(), R = savDayRun(), now = todayISO(), L = []; if (!ks.length) return [];
+  ks.forEach(k => {
+    const auto = R?.months[k] && S.months[k].incomes.find(i => i.id === 'int-' + k), mv = {}; savMoves(k, auto).forEach(([d, v]) => { mv[d] = (mv[d] || 0) + v; });
+    if (R) R.paid.filter(p => p.id.startsWith(k)).forEach(p => { const d = +p.id.slice(8); mv[d] = (mv[d] || 0) + p.v; });
+    let b = chainBalance(k); if (L.length === 0 || Math.abs(L[L.length - 1].v - b) > .005) L.push({ id: k + '-01', v: b });
+    Object.keys(mv).map(Number).sort((x, y) => x - y).forEach(d => { b = r2(b + mv[d]); const i = k + '-' + String(Math.min(d, dim(k))).padStart(2, '0'); if (i > now) return; if (L[L.length - 1].id === i) L[L.length - 1].v = b; else L.push({ id: i, v: b }); });
+  });
+  return [...L.filter(p => p.id < now), { id: now, v: accBal(id) }].map(p => ({ id: p.id, v: Math.max(0, p.v) }));
+});
+function vCompte(id) {
+  const a = ACC[id], I = accInt(id), c = I?.c, D = I?.D, bal = accBal(id), linked = savLinkIds().includes(id), on = isCnt(id), K = `data-id="acc:${esc(id)}"`, P_ = accPts(id);
+  const cv = P_ ? curveHTML(P_, UI.savP || '6M', { id: 'acc', act: 'sav-per' }) : null, res = goals().filter(g => g.src === 'acc:' + id), resv = gOn('acc:' + id), pl = c?.tx ? taPlanOf(c) : '', t = c?.tx ? TA.get(c.tx.id) : null;
+  const k1 = D ? r2(sum(D.paid.filter(p => p.id.slice(0, 7) === nowK()), p => p.v)) : 0, paid = D ? D.paid.slice().reverse() : [], all = UI.accAll ? 60 : 4;
+  return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="acc-rate" ${K} aria-label="Taux et versement">${svg('gear', 20)}</button>`)}
+    <div class="hv"><span class="t">${esc(a.bank || 'Solde')}</span>${heroVal(eur(bal))}${I && bal > 0 ? `<span class="tday num">${taPlus(I.day)} aujourd’hui${c.tax === 'net' ? '' : ', après impôt'}</span>` : ''}</div>
+    ${I ? `<div class="bkk">${D ? `<div><span>Versé en ${MN[new Date().getMonth()].toLowerCase()}</span><b class="num">${eur(k1)}</b></div><div><span>Prochain versement</span><b class="num">${D.next.v > 0 ? '+' + eur(D.next.v) : 'moins de 0,01 €'}</b><small>${taWhen(D.next.id)}</small></div>` : `<div><span>Gagné en ${I.Y}, estimé</span><b class="num">${eur(I.ytd)}</b></div><div><span>Attendu sur ${I.Y}</span><b class="num">${eur(I.year)}</b></div>`}</div>` : ''}
+    ${cv ? (bal > 0 || P_.length > 1 ? `<div class="hv">${cv.head}</div>${cv.html}` : '') : '<p class="hshort">Lecture du compte…</p>'}
+    <div class="qacts">${actBtn('up', 'Verser', 'sav-in', K, 1)}${actBtn('dn', 'Retirer', 'sav-out', K)}${actBtn('out', 'Ouvrir', 'link-go', `data-id="${esc(id)}"`)}</div></section>
+  <div class="slg"><div class="slc">${D ? `<section class="card sl" aria-label="Derniers intérêts versés">${secH('Derniers intérêts versés', paid.length > 4 ? lnk(UI.accAll ? 'Réduire' : 'Tout voir', 'acc-all') : '')}${paid.length ? paid.slice(0, all).map(p => `<div class="trow"><span class="tbtn"><span class="tcode iv">${svg('plus', 18)}</span><span class="rt"><span class="rn">${esc(dayTxt(p.id))}</span><span class="rs">Après impôt</span></span><span class="pv"><b class="num gain pos">+${eur(p.v)}</b></span></span></div>`).join('') : `<p class="note">Le premier versement arrive ${taWhen(D.next.id) === 'ce soir' ? 'ce soir' : 'le ' + taWhen(D.next.id)}. Dans le compte, tout le mois tient sur une seule ligne « Intérêts ».</p>`}</section>` : ''}
+    ${res.length ? `<section class="card sl">${secH('Gardé pour tes projets', `<b class="num">${eur(resv)}</b>`)}${res.map(g => gRow(g)).join('')}</section>` : ''}
+    <section class="card sl">${secH('Dans mon épargne')}${linked ? `<div class="kv"><span>Rangé avec</span><b>${esc(U.savLink[id].bank || a.bank || 'Sans banque')}</b></div>${lnk('Modifier ou détacher', 'link-open', `data-id="${esc(id)}"`)}` : `<label class="swr"><span>Compter ce compte dans mon épargne</span><span class="swi"><input type="checkbox" data-a="sav-incl" data-id="${esc(id)}" ${on ? 'checked' : ''} aria-label="Compter ce compte dans mon épargne"><i></i></span></label>`}</section></div>
+  ${I ? `<section class="card sl" aria-label="Mon taux">${secH('Mon taux', `<b>${pcTxt(I.rate)}${I.T.length > 1 ? ' en moyenne' : ''}</b>`)}${I.T.length > 1 ? taTierHTML(I.T, Math.max(0, bal)) : ''}
+    ${pl ? taKv('Formule', esc(pl)) : ''}${taKv('Calcul', c.calc === 'd' ? 'Chaque jour' : c.calc === 'q' ? 'Par quinzaine' : 'Fin de mois')}${taKv('Versement', c.pay === 'day' ? 'Chaque jour ouvré' : c.pay === 'month' ? 'Chaque mois' : 'Le 31 décembre')}${c.tax === 'net' ? '' : taKv('Impôt déduit', pcTxt(r2((1 - savNet(c)) * 100)))}${taKv('Sur un an, au solde actuel', '+' + eur(I.net(taGross(I.T, Math.max(0, bal)))))}${c.cap > 0 ? taKv('Plafond', bal >= c.cap ? 'Atteint (' + eur0(c.cap) + ')' : 'Reste ' + eur0(c.cap - bal)) : ''}
+    ${lnk('Modifier', 'acc-rate', K)}<p class="note">${D ? 'Compté depuis le ' + dayTxt(c.from) + '. Les intérêts du week-end arrivent le jour ouvré suivant. ' : ''}Estimation : le montant exact est celui de ta banque.${t && !t.ok ? ' Taux à vérifier auprès de ta banque.' : ''}</p></section>`
+    : P_ ? `<section class="card pempty"><h2>Taux à renseigner</h2><p>${savOffers(id).length ? 'Choisis ta formule : l’appli calcule ensuite tes intérêts chaque jour.' : 'Saisis ton taux : l’appli calcule ensuite tes intérêts.'}</p><button class="btn p" data-a="acc-rate" ${K}>Choisir mon taux</button></section>` : ''}</div>`;
+}
+
+/* ---------- Déplacer de l'argent entre deux de mes comptes (sans les ouvrir) ---------- */
+const OUTSIDE = 'Hors de l’appli';
+const accNames = (L, pre = '') => { const N = []; L.forEach(id => { let n = pre + accOpt(id), i = 2; while (N.includes(n)) n = pre + accOpt(id) + ' (' + i++ + ')'; N.push(n); }); return N; };
+async function xferNow(src, dst, amt, label) {
+  const k = nowK(), date = String(today()), xid = uid(), by = a => isShared(a) ? { by: currentUser.email } : {};
+  if (src) await onAcc(src, k, m => m.expenses.unshift({ id: uid(), name: label || (dst ? 'Virement vers ' + accName(dst) : 'Retrait'), amount: amt, date, status: 'Payé', cat: dst ? 'Virement' : 'Autre', isFixed: false, isDivided: false, ...by(src), ...(dst ? { xfer: { id: xid, kind: 'acc', acc: dst, accName: accName(dst) } } : {}) }));
+  if (dst) await onAcc(dst, k, m => m.incomes.unshift({ id: uid(), name: label || (src ? 'Virement de ' + accName(src) : 'Versement'), amount: amt, date, status: 'Reçu', isFixed: false, ...by(dst), ...(src ? { xfer: { id: xid, kind: 'acc', acc: src, accName: accName(src) } } : {}) }));
+}
+const xferErr = e => toast('⚠ Pas entièrement enregistré (' + (e.code || e.message) + '). Vérifie les deux comptes.');
+function accMoveDialog(sign, id, amt) {
+  const L = accIds.filter(x => ACC[x] && x !== id).sort((a, b) => (b === active) - (a === active)), N = [...accNames(L), OUTSIDE];
+  formDialog({ title: (sign > 0 ? 'Verser sur ' : 'Retirer de ') + accName(id), ok: sign > 0 ? 'Verser' : 'Retirer', intro: 'Le virement est noté aujourd’hui dans les deux comptes. Fais le même dans ta banque.',
+    fields: [{ id: 'v', label: 'Montant', type: 'num', value: amt, ph: 'ex. 50' }, { id: 'o', label: sign > 0 ? 'Depuis' : 'Vers', type: 'select', options: N, value: N[0] }],
+    onSave: v => { const x = r2(v.v), o = L[N.indexOf(v.o)] || null; if (!(x > 0)) { toast('Saisis un montant'); return false; } if (sign < 0 && x > accBal(id) + .005) { toast('Il n’y a que ' + eur(accBal(id)) + ' sur ce compte'); return false; }
+      (sign > 0 ? xferNow(o, id, x) : xferNow(id, o, x)).then(() => { toast((sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x)); render(); }).catch(xferErr); } });
+}
+
+/* ============================== PROJETS ============================== */
+const gRaw = g => Array.isArray(g.h) ? g.h.filter(x => x && x.id && x.d) : [], isoLoc = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function gH(g) {      // versements, du plus ancien au plus récent
+  const L = gRaw(g), gap = r2(num(g.saved) - sum(L, x => num(x.v)));
+  return (Math.abs(gap) < .005 ? L.slice() : [...L, L.length ? { id: 'c' + todayISO() + L.length, d: todayISO(), v: gap } : { id: 'i', d: g.at ? isoLoc(g.at) : todayISO(), v: gap, i: 1 }]).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+const gSet = (g, L) => { g.h = L; g.saved = r2(Math.max(0, sum(L, x => num(x.v)))); return g; }, gPut = (g, x) => gSet(g, [...gH(g), x]);
+// Fusion de deux appareils : les versements des deux restent ; un ancien appareil qui n'a changé que `saved` est respecté
+function mergeGoal(b, l, r) {
+  const o = Object.assign({}, r), gap = g => r2(num(g.saved) - sum(gRaw(g), x => num(x.v))); pickRest(o, b, l, r, ['h', 'saved', 'skip']);
+  if (l.h || r.h) { o.h = mergeList(gRaw(b), gRaw(l), gRaw(r)); o.saved = r2(Math.max(0, sum(o.h, x => num(x.v)) + gap(r) + gap(l) - gap(b))); } else o.saved = r2(Math.max(0, num(r.saved) + num(l.saved) - num(b.saved)));
+  if (l.skip || r.skip) o.skip = mergeSet(b.skip, l.skip, r.skip); return o;
+}
+const gAt = (g, d, back) => Math.max(0, sum(gH(g).filter(x => x.d <= d || (back && x.i)), x => num(x.v)));      // back : la somme de départ vaut aussi pour les jours d'avant (long terme)
+const srcAcc = g => String(g.src || '').startsWith('acc:') ? g.src.slice(4) : null, srcPl = g => g.src && !srcAcc(g) ? accs().find(a => a.id === g.src) || null : null;
+const srcBal = src => src.startsWith('acc:') ? (isCnt(src.slice(4)) ? accBal(src.slice(4)) : 0) : (a => a ? aBal(a) : 0)(accs().find(x => x.id === src));
+const srcName = g => srcAcc(g) ? (ACC[srcAcc(g)] ? accName(srcAcc(g)) + (ACC[srcAcc(g)].bank ? ' · ' + ACC[srcAcc(g)].bank : '') : '') : (a => a ? a.name + (savBank(a) ? ' · ' + savBank(a) : '') : '')(srcPl(g));
+const gOn = (src, d = todayISO()) => Math.min(Math.max(0, srcBal(src)), sum(goals().filter(g => g.src === src), g => gAt(g, d, 1)));
+const gAlloc = (d = todayISO()) => r2(sum([...new Set(goals().map(g => g.src).filter(Boolean))], s => gOn(s, d)));      // argent des projets déjà compris dans le total de l'épargne
+const ltPts = tot => savPoints(tot).map(p => ({ id: p.id, v: r2(Math.max(0, p.v - gAlloc(p.id))) }));
+const prjTot = () => r2(sum(goals(), g => num(g.saved)));
+function prjPts(G) {
+  const now = todayISO(), D = [...new Set(G.flatMap(g => gH(g).map(x => x.d)))].filter(d => d < now).sort();
+  return [...D, now].map(d => ({ id: d, v: r2(sum(G, g => gAt(g, d))) }));
+}
+
+/* ---------- Versement mensuel ---------- */
+const gDay = (M, k) => k + '-' + String(Math.min(Math.max(1, +M.d || 1), dim(k))).padStart(2, '0');
+// Virement automatique du projet : modèle du compte qui le reçoit (null = arrêté ou supprimé, undefined = compte pas encore lu)
+const gTpl = g => { const M = g.mon, to = srcAcc(g); if (!M?.rid || !to || !ACC[to]) return null; return (shfTpl(to).incomes || []).find(t => t.xfer?.rid === M.rid) || null; };
+const gMon = g => { const M = g.mon; if (!M) return null; if (!M.rid) return num(M.a) > 0 ? { a: num(M.a), d: +M.d || 1 } : null; const t = gTpl(g); return t ? { a: num(t.amount), d: +t.date || +M.d || 1, acc: M.acc } : null; };
+function goalsAuto() {      // ajoute les versements arrivés à leur date ; ids fixes : deux appareils n'ajoutent jamais deux fois le même mois
+  let ch = false; const t = todayISO();
+  goals().forEach(g => {
+    const M = g.mon; if (!M || !M.from) return; const no = new Set(g.skip || []), left = () => r2(num(g.target) - num(g.saved));
+    if (M.rid) {
+      const to = srcAcc(g); if (!to || !ACC[to] || !accFresh(to)) return; const st = accState(to);
+      Object.keys(st.months).filter(k => k >= M.from && k <= nowK()).sort().forEach(k => {
+        const id = 'm' + k, e = st.months[k].incomes.find(i => i.xfer?.rid === M.rid && i.status === 'Reçu'), o = gRaw(g).find(x => x.id === id); if (no.has(id)) return;
+        if (!e) { if (o && o.r) { gSet(g, gH(g).filter(x => x.id !== id)); ch = true; } return; }      // virement décoché : le versement n'est plus compté
+        const v = Math.min(num(e.amount), r2(left() + (o ? num(o.v) : 0))), d = gDay({ d: e.date }, k); if (o ? (Math.abs(num(o.v) - v) < .005 && o.d === d) || v <= 0 : v <= 0) return;
+        gSet(g, [...gH(g).filter(x => x.id !== id), { id, d: d > t ? t : d, v, r: 1 }]); ch = true;
+      });
+      return;
+    }
+    for (let k = M.from, n = 0; k <= nowK() && n < 120; k = kAdd(k, 1), n++) {
+      const id = 'm' + k, d = gDay(M, k); if (d > t) break; if (no.has(id) || gRaw(g).some(x => x.id === id)) continue;
+      const v = r2(Math.min(num(M.a), left())); if (!(v > 0)) break; gPut(g, { id, d, v }); ch = true;
+      const a = srcPl(g); if (a && !isPf(a)) setBal(a, r2(aBal(a) + v));
+    }
+  });
+  return ch;
+}
+// Chiffres d'un projet : rythme, nombre de versements, mois d'arrivée
+function prjInfo(g) {
+  const i = goalInfo(g), M = gMon(g), n = gH(g).filter(x => x.id[0] === 'm' && x.v > 0).length, o = { ...i, M, n, tot: null, end: null, next: null, need: null }; if (i.done) return o;
+  if (M) { const c = Math.ceil(r2(i.left) / M.a - 1e-9), done = gRaw(g).some(x => x.id === 'm' + nowK()) || (g.skip || []).includes('m' + nowK()) || g.mon.from > nowK(), k0 = done ? (g.mon.from > nowK() ? g.mon.from : kAdd(nowK(), 1)) : nowK(); o.tot = n + c; o.end = kAdd(k0, c - 1); o.next = gDay(M, k0); if (g.date && o.end > g.date) o.need = Math.ceil(i.left / Math.max(1, kDiff(k0, g.date) + 1)); }
+  return o;
+}
+const kTxt = k => mlab(k).toLowerCase();
+
+/* ---------- Affichage ---------- */
+const pcI = i => i.done ? 100 : Math.min(99, Math.round(i.p));
+const prjIco = g => `<span class="pico" aria-hidden="true">${esc(g.emo || '🎯')}</span>`;
+function prjCard(g) {
+  const i = prjInfo(g);
+  return `<button class="prjc" data-a="prj-open" data-id="${esc(g.id)}"><span class="pt">${prjIco(g)}<span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num">${eur0(i.s)} sur ${eur0(i.t)}</span></span><b>${pcI(i)} %</b></span><span class="bar"><i style="width:${i.p.toFixed(1)}%"></i></span>
+    <span class="pf"><span class="num">${i.done ? '🎉 Objectif atteint !' : i.M ? eur0(i.M.a) + ' par mois · ' + i.n + ' versement' + (i.n > 1 ? 's' : '') + ' sur ' + i.tot : i.per != null ? eur0(Math.ceil(i.per)) + ' / mois pour y arriver' : 'Reste ' + eur0(i.left)}</span>${i.done ? '' : i.end ? `<b>Prêt en ${kTxt(i.end)}</b>` : g.date ? `<b>Pour ${kTxt(g.date)}</b>` : ''}</span></button>`;
+}
+const gRow = g => `<div class="trow"><button class="tbtn" data-a="prj-open" data-id="${esc(g.id)}">${prjIco(g)}<span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs">${pcI(goalInfo(g))} % de ${eur0(g.target)}</span></span><span class="pv"><b class="num">${eur(g.saved)}</b></span></button></div>`;
+function prjHTML() {
+  const G = goals(), c = G.length ? curveHTML(prjPts(G), UI.prjP || '6M', { id: 'prj', act: 'prj-per', eur: 1 }) : null;
+  return `<section class="psec" aria-label="Mes projets">${secH('Mes projets', lnk('Nouveau projet', 'goal-new'))}
+    ${G.length ? `<div class="prjg"><section class="hero bk prj" aria-label="Épargne pour mes projets"><div class="hv"><span class="t">Mis de côté pour mes projets</span>${heroVal(eur(prjTot()))}${c.head}</div>${c.html}</section><div class="prjl">${G.map(prjCard).join('')}</div></div>`
+      : `<button class="prj0" data-a="goal-new">${svg('plus', 22)}<span><b>Un achat en vue ?</b><small>Voiture, vacances, travaux… Fixe un montant et un versement par mois : l’appli te dit quand tu seras prêt, à part de ton épargne long terme.</small></span></button>`}</section>`;
+}
+function vProjet(g) {
+  const i = prjInfo(g), L = gH(g), c = curveHTML(prjPts([g]), UI.prjP || '6M', { id: 'pj1', act: 'prj-per', eur: 1 }), K = `data-id="${esc(g.id)}"`, src = srcName(g), M = i.M, R = L.slice().reverse(), all = UI.prjAll ? 400 : 4, stopped = g.mon && !M;
+  const from = M?.acc && ACC[M.acc] ? accName(M.acc) : '', lab = x => x.i ? 'Mis de côté au départ' : x.id[0] === 'm' ? (x.r && from ? 'Virement de ' + from : 'Versement du mois') : x.id[0] === 'c' ? 'Correction' : x.v < 0 ? 'Utilisé' : 'Versement', low = g.src && src && num(g.saved) > srcBal(g.src) + .005;
+  const sub = 'Projet · ' + eur0(i.t) + (g.date ? ' pour ' + kTxt(g.date) : '');
+  return `<section class="hero bk prj" aria-label="${esc(g.name)}">${backBar((g.emo || '🎯') + ' ' + g.name)}
+    <div class="hv"><span class="t">${esc(sub)}</span>${heroVal(eur(i.s))}<span class="hdelta"><b class="num">${i.done ? '🎉 Objectif atteint !' : pcI(i) + ' %</b> · il reste ' + eur(i.left) + '<b>'}</b></span></div>${c.html}
+    ${M ? `<div class="bkk"><div><span>Chaque mois</span><b class="num">${eur0(M.a)}</b></div>${i.done ? '' : `<div><span>Versements</span><b>${i.n} sur ${i.tot}</b></div><div><span>Prêt en</span><b>${kTxt(i.end)}</b></div>`}</div>` : ''}
+    <div class="qacts">${actBtn('up', 'Verser', 'goal-add', K, 1)}${actBtn('dn', 'Utiliser', 'goal-use', K)}${actBtn('gear', 'Modifier', 'goal-edit', K)}</div></section>
+  ${i.need ? `<div class="alert"><span>À ce rythme, tu seras prêt en ${kTxt(i.end)}. Pour ${kTxt(g.date)}, il faudrait <b class="num">${eur0(i.need)}</b> par mois.</span><button class="lnk" data-a="goal-edit" ${K}>Ajuster</button></div>` : ''}
+  ${i.done && M?.acc ? `<div class="alert"><span>Objectif atteint : le virement automatique de ${eur0(M.a)} continue.</span><button class="lnk" data-a="goal-stop" ${K}>L’arrêter</button></div>` : ''}
+  <div class="slg"><section class="card sl" aria-label="Versements">${secH('Versements')}${R.slice(0, all).map(x => `<div class="trow"><span class="tbtn"><span class="tcode pv_">${svg(x.v < 0 ? 'dn' : x.id[0] === 'm' ? 'swap' : 'up', 18)}</span><span class="rt"><span class="rn">${esc(dayTxt(x.d))}</span><span class="rs">${esc(lab(x))}</span></span><span class="pv"><b class="num">${sgn(num(x.v))}</b></span></span><button class="star" data-a="goal-del1" ${K} data-v="${esc(x.id)}" aria-label="Retirer ce versement">${svg('x', 16)}</button></div>`).join('') || '<p class="note">Aucun versement pour l’instant.</p>'}${R.length > 4 ? `<div class="ctr">${lnk(UI.prjAll ? 'Réduire' : 'Voir les ' + R.length + ' versements', 'prj-all')}</div>` : ''}</section>
+  <section class="card sl" aria-label="Comment ça avance">${secH('Comment ça avance')}<div class="kv"><span>Argent gardé sur</span><b>${src ? esc(src) : `<button class="lnk" data-a="goal-edit" ${K}>À indiquer</button>`}</b></div>
+    ${M ? taKv(M.acc ? 'Virement automatique' : 'Versement mensuel', eur0(M.a) + ' le ' + (M.d === 1 ? '1er' : M.d) + ' du mois') + (M.acc && from ? taKv('Depuis', esc(from)) : '') + (i.next ? taKv('Prochain versement', i.next < todayISO() ? 'À cocher comme payé' : dayTxt(i.next)) : '') : stopped ? taKv('Virement automatique', 'Arrêté') : ''}
+    ${taKv('Compté dans', src ? 'Projets, pas dans le long terme' : 'Projets seulement')}
+    ${low ? `<p class="note"><b>⚠ Il n’y a que ${eur(srcBal(g.src))} sur ${esc(src)}${srcAcc(g) && !isCnt(srcAcc(g)) ? ' dans l’épargne comptée' : ''}.</b> Vérifie où est l’argent du projet.</p>` : ''}
+    <p class="note">${M?.acc ? 'Compté dès que tu coches le virement comme payé dans tes mouvements.' : M && srcPl(g) ? 'Chaque mois, l’appli ajoute aussi la somme au solde de ce placement.' : M ? 'Compté tout seul à la date prévue : pense à faire le virement dans ta banque.' : src ? '' : 'Dis où est cet argent pour qu’il ne soit pas compté aussi dans ton épargne long terme.'}</p></section></div>`;
+}
+
+/* ---------- Créer, modifier ---------- */
+const gSrcs = () => { const P0 = accs().filter(a => !isPf(a)), I = [...savAccIds().map(id => ['acc:' + id, accName(id) + (ACC[id].bank ? ' · ' + ACC[id].bank : '')]), ...P0.map(a => [a.id, a.name + (savBank(a) ? ' · ' + savBank(a) : '')])], N = new Set(); return [['', 'Ailleurs (pas dans ces placements)'], ...I].map(([v, n]) => { let x = n, i = 2; while (N.has(x)) x = n + ' (' + i++ + ')'; N.add(x); return [v, x]; }); };
+function goalDialog(id) {
+  const g = id ? goals().find(x => x.id === id) : null, M = g ? gMon(g) : null, Q = gSrcs(), L = accIds.filter(x => ACC[x]).sort((a, b) => (b === active) - (a === active)), N = ['Je fais le virement moi-même', ...accNames(L, 'Virement automatique depuis ')], a0 = M?.acc && L.includes(M.acc) ? N[L.indexOf(M.acc) + 1] : N[0]; let emo = g?.emo || '🎯';
+  const was = M?.acc ? { acc: M.acc, to: srcAcc(g), rid: g.mon.rid } : null;
+  formDialog({ title: g ? g.name : 'Nouveau projet', intro: g ? '' : 'Pour quoi veux-tu mettre de l’argent de côté ?', delLabel: 'Supprimer',
+    fields: [{ id: 'name', label: 'Projet', value: g?.name || '', ph: 'ex. Voiture' }, { id: 'target', label: 'Montant à atteindre', type: 'num', value: g?.target, ph: 'ex. 4 800' },
+      { id: 'saved', label: 'Déjà mis de côté', type: 'num', value: g?.saved ?? 0, ph: '0' },
+      { id: 'src', label: 'Où est gardé cet argent ?', type: 'select', options: Q.map(x => x[1]), value: (Q.find(x => x[0] === (g?.src || '')) || Q[0])[1], hint: 'Il compte alors dans tes projets, et plus dans ton épargne long terme.' },
+      { id: 'mon', label: 'Versement par mois (facultatif)', type: 'num', value: M?.a || null, ph: 'ex. 200' }, { id: 'day', label: 'Le combien du mois ?', type: 'num', value: M?.d || 5, ph: '5' },
+      { id: 'from', label: 'Comment arrive-t-il ?', type: 'select', options: N, value: a0, hint: 'Le virement automatique s’ajoute aux charges fixes du compte choisi, sans compter comme une dépense.' },
+      { id: 'date', label: 'Pour quand ? (facultatif)', value: g?.date || '', ph: 'mois' }],
+    onDelete: g ? () => ask('Supprimer le projet « ' + g.name + ' » ?' + (g.src && num(g.saved) > 0 ? ' L’argent ne bouge pas : il redevient de l’épargne long terme.' : '') + (M?.acc ? ' Son virement automatique sera arrêté.' : ''), { ok: 'Supprimer', danger: 1 }).then(y => { if (!y) return; if (M?.acc) monStop(monOf(g)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(x => x.id !== id); }, 'Projet supprimé'); }) : null,
+    onSave: v => {
+      if (!v.name) { toast('Donne un nom à ton projet'); return false; }
+      if (!(v.target > 0)) { toast('Indique le montant à atteindre'); return false; }
+      const mon = r2(v.mon), day_ = Math.round(num(v.day)) || 5, src = (Q.find(x => x[1] === v.src) || Q[0])[0], to = src.startsWith('acc:') ? src.slice(4) : null, acc = mon > 0 && to ? L[N.indexOf(v.from) - 1] || null : null, t = todayISO();
+      if (mon > 0 && (day_ < 1 || day_ > 31)) { toast('Indique un jour entre 1 et 31'); return false; }
+      if (acc && acc === to) { toast('Le virement doit partir d’un autre compte'); return false; }
+      const o = { name: v.name, target: r2(v.target), date: v.date || '', emo, src }, sv = Math.max(0, r2(v.saved)), k0 = gDay({ d: day_ }, nowK()) >= t ? nowK() : kAdd(nowK(), 1); let x = g;
+      const k1 = g && gRaw(g).some(y => y.id === 'm' + nowK()) ? kAdd(nowK(), 1) : k0, same = was && acc === was.acc && to === was.to, mine_ = f => userMut(() => { const y = goals().find(z => z.id === x.id); if (y) f(y); });
+      userMut(() => {
+        if (!x) { x = Object.assign({ id: uid(), at: Date.now() }, o); gSet(x, sv > 0 ? [{ id: 'i', d: t, v: sv, i: 1 }] : []); goals().push(x); }
+        else { const d = r2(sv - num(x.saved)), h = gH(x); Object.assign(x, o); gSet(x, Math.abs(d) < .005 ? h : [...h, { id: 'c' + uid(), d: t, v: d }]); }
+        if (same) return;
+        if (mon > 0 && !acc) x.mon = { a: mon, d: day_, from: !was && x.mon && +x.mon.d === day_ ? x.mon.from : k1 }; else delete x.mon;
+      }, g ? 'Projet modifié' : '🎯 Projet créé : ' + v.name);
+      // Virement automatique : modifié, arrêté ou créé dans les deux comptes
+      (async () => {
+        if (same) { if (M.a !== mon || M.d !== day_) { await ridEdit(acc, 'expenses', was.rid, mon, day_); await ridEdit(to, 'incomes', was.rid, mon, day_); } return; }
+        if (was) await monStop(was);
+        if (acc) { const rid = uid(); await monCreate(acc, to, v.name, mon, day_, k1, rid); mine_(y => { y.mon = { a: mon, d: day_, from: k1, rid, acc }; }); }
+      })().then(() => savTick(1)).catch(xferErr);
+    } });
+  const dt = $('f_date'); if (dt) dt.type = 'month';
+  const paint = () => { const on = parseAmt($('f_mon').value) > 0, q = (Q.find(x => x[1] === $('f_src').value) || Q[0])[0]; $('f_day').closest('label').hidden = !on; $('f_from').closest('label').hidden = !on || !q.startsWith('acc:'); };
+  $('f_mon').addEventListener('input', paint); $('f_src').addEventListener('change', () => { if (!M?.acc && $('f_src').value !== Q[0][1]) { const q = Q.find(x => x[1] === $('f_src').value)[0]; if (q.startsWith('acc:') && q.slice(4) !== active && L[0] === active) $('f_from').value = N[1]; } paint(); }); paint();
+  if (g) { $('dlg').querySelector('.dact').insertAdjacentHTML('beforebegin', '<button type="button" class="lnk" id="g-todebt" style="align-self:flex-start;min-height:44px" title="Le transformer en avance à rembourser">C\'est un remboursement, pas un projet</button>'); $('g-todebt').onclick = () => { UI.prj = null; goalToDebt(g); }; }
+  $('f_name').closest('label').insertAdjacentHTML('beforebegin', `<div class="chips" id="g-emo" role="group" aria-label="Icône">${GOAL_EMO.map(e => `<button type="button" class="chip${e === emo ? ' on' : ''}" data-e="${e}" style="font-size:calc(18*var(--u));padding:4px 10px">${e}</button>`).join('')}</div>`);
+  $('g-emo').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; emo = b.dataset.e; $$('#g-emo .chip').forEach(x => x.classList.toggle('on', x === b)); };
+}
+// Le même virement automatique dans les deux comptes, relié par rid (comme un virement « chaque mois »)
+async function monCreate(from, to, name, amt, d, k0, rid) {
+  const put = (acc, type, o) => accTx(acc, (s, M, ks) => { const t = { tmplId: uid(), name: 'Projet ' + name, amount: amt, date: String(d), isDivided: false, from: k0, ...o }; s.templates[type].push(t); M.forEach((m, i) => { if (ks[i] >= k0) m[type].push(instance(type, t)); }); });
+  await put(from, 'expenses', { cat: 'Virement', xfer: { kind: 'acc', acc: to, accName: accName(to), auto: true, rid } });
+  await put(to, 'incomes', { xfer: { kind: 'acc', acc: from, accName: accName(from), auto: true, rid } });
+}
+// amt null = arrêter : les virements déjà payés restent
+const ridEdit = (acc, type, rid, amt, d) => !ACC[acc] ? Promise.resolve() : accTx(acc, (o, M) => {
+  const t = o.templates[type].find(x => x.xfer?.rid === rid); if (!t) return; const open = e => e.tmplId === t.tmplId && !isPaid(e, type);
+  if (amt == null) { o.templates[type] = o.templates[type].filter(x => x !== t); M.forEach(m => { m[type] = m[type].filter(e => !open(e)); }); return; }
+  [t, ...M.flatMap(m => m[type].filter(open))].forEach(e => { e.amount = amt; e.date = String(d); });
+});
+async function monStop(w) { await ridEdit(w.acc, 'expenses', w.rid, null); if (w.to) await ridEdit(w.to, 'incomes', w.rid, null); }
+const monOf = g => ({ acc: g.mon.acc, to: srcAcc(g), rid: g.mon.rid });
+
+/* ---------- Verser, utiliser, retirer un versement ---------- */
+function goalAddDialog(id) {
+  const g = goals().find(x => x.id === id); if (!g) return; const i = prjInfo(g), A = srcAcc(g), a = srcPl(g), nm = srcName(g), L = A ? accIds.filter(x => ACC[x] && x !== A).sort((x, y) => (y === active) - (x === active)) : [];
+  const keep = 'C’est déjà sur ' + nm + ' : je le réserve', O = A ? [...accNames(L, 'Virement depuis '), keep] : a ? ['Je l’ajoute au solde de ' + a.name, keep] : [];
+  formDialog({ title: (g.emo || '🎯') + ' ' + g.name, intro: `Déjà ${eur(i.s)} sur ${eur(i.t)}. Combien mets-tu de côté ?`, ok: 'Ajouter',
+    fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.M ? i.M.a : i.per ? Math.ceil(i.per) : null, ph: '0,00' }, ...(O.length ? [{ id: 'how', label: 'D’où vient cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
+    onSave: v => {
+      const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) { toast('Indique un montant'); return false; }
+      if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
+      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) setBal(p, r2(aBal(p) + x)); }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
+      if (from) xferNow(from, A, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
+    } });
+  if (!isSavAcc() && !A) $('f_amt').closest('label').insertAdjacentHTML('afterend', `<label class="chk"><input type="checkbox" id="g-out">L'enlever aussi de « ${esc(accName())} » (ajoute une dépense)</label>`);
+}
+function prjUse(id) {
+  const g = goals().find(x => x.id === id); if (!g) return; const A = srcAcc(g), a = srcPl(g), nm = srcName(g), L = A ? accIds.filter(x => ACC[x] && x !== A).sort((x, y) => (y === active) - (x === active)) : [];
+  if (!(num(g.saved) > 0)) return toast('Rien n’est encore mis de côté');
+  const keep = 'Il reste sur ' + nm + ' (long terme)', O = A ? [...accNames(L, 'Virement vers '), 'Payé directement depuis ' + accName(A), keep] : a ? ['Je le retire du solde de ' + a.name, keep] : [];
+  formDialog({ title: 'Utiliser · ' + g.name, intro: `Tu as mis de côté <b class="num">${eur(g.saved)}</b>.`, ok: 'Utiliser', fields: [{ id: 'amt', label: 'Montant', type: 'num', value: g.saved }, ...(O.length ? [{ id: 'how', label: 'Où va cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
+    onSave: v => {
+      const x = r2(v.amt); if (!(x > 0)) { toast('Indique un montant'); return false; } if (x > num(g.saved) + .005) { toast('Ce projet n’a que ' + eur(g.saved)); return false; }
+      const n = O.indexOf(v.how), to = A && L[n], out = to || (A && n === L.length);
+      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && n === 0 && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: -x }); if (p) setBal(p, r2(Math.max(0, aBal(p) - x))); }, 'Utilisé : ' + eur(x));
+        const y = goals().find(z => z.id === id); if (y && !(num(y.saved) > 0)) setTimeout(() => ask('Ton projet « ' + y.name + ' » est-il terminé ? Si oui, il quitte la liste' + (gMon(y)?.acc ? ' et son virement automatique s’arrête' : '') + '.', { ok: 'Oui, terminé', no: 'Non, je continue' }).then(ok => { if (!ok) return; if (gMon(y)?.acc) monStop(monOf(y)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(z => z.id !== id); }, 'Projet terminé 🎉'); }), 60); };
+      if (out) xferNow(A, to || null, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
+    } });
+}
+function prjDel1(id, hid) {
+  const g = goals().find(x => x.id === id), x = g && gH(g).find(y => y.id === hid); if (!x) return;
+  ask('Retirer ' + eur(Math.abs(x.v)) + ' (' + dayTxt(x.d) + ') du projet ?' + (g.src ? ' Le solde de ' + srcName(g) + ' ne change pas.' : ''), { ok: 'Retirer', danger: 1 }).then(y => y && userMut(() => { const z = goals().find(w => w.id === id); if (!z) return; gSet(z, gH(z).filter(w => w.id !== hid)); if (hid[0] === 'm') z.skip = [...(z.skip || []), hid].slice(-60); }, 'Versement retiré'));
+}
+function prjAction(a, id, v) {
+  const top = () => { render(); scrollTo({ top: 0 }); };
+  switch (a) {
+    case 'prj-open': UI.prj = id; UI.prjAll = false; UI.pea = UI.liv = UI.etf = UI.ti = null; UI.titres = false; UI.view = 'epargne'; return top();
+    case 'prj-per': UI.prjP = v; return render();
+    case 'prj-all': UI.prjAll = !UI.prjAll; return render();
+    case 'acc-all': UI.accAll = !UI.accAll; return render();
+    case 'acc-rate': return savDialog(id.replace(/^acc:/, ''));
+    case 'goal-use': return prjUse(id);
+    case 'goal-del1': return prjDel1(id, v);
+    case 'goal-stop': { const g = goals().find(x => x.id === id); return g && ask('Arrêter le virement automatique du projet « ' + g.name + ' » ? Les virements déjà faits restent.', { ok: 'L’arrêter' }).then(y => y && monStop(monOf(g)).then(() => userMut(() => { const z = goals().find(w => w.id === id); if (z) delete z.mon; }, 'Virement automatique arrêté')).catch(xferErr)); }
+  }
+}
 
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
@@ -8626,6 +8959,7 @@ document.addEventListener('click', ev => {
     case 'goal-new': return goalDialog(null);
     case 'goal-edit': return goalDialog(id);
     case 'goal-add': return goalAddDialog(id);
+    case 'prj-open': case 'prj-per': case 'prj-all': case 'acc-all': case 'acc-rate': case 'goal-use': case 'goal-del1': case 'goal-stop': return prjAction(a, id, b.dataset.v);
     case 'link-yes': return linkAnswer(id, true);
     case 'link-no': return linkAnswer(id, false);
     case 'link-del': return linkRemove(id);

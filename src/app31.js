@@ -1,5 +1,5 @@
 /* ============================== ÉPARGNE : RATTACHER UN DE MES COMPTES ==============================
-   U.savLink = { idDuCompte: { bank, at, inc } } (profil). Le compte apparaît avec les placements, rangé sous `bank` ; son solde est lu dans le compte, jamais recopié.
+   U.savLink = { idDuCompte: { bank, at, inc } } (profil). Le compte apparaît avec les placements (accCard, app34.js), rangé sous `bank` ; son solde est lu dans le compte, jamais recopié.
    Compté UNE fois : le total additionne les placements saisis + savCountIds() (comptes d'épargne comptés ∪ comptes rattachés, sans doublon).
    `inc` = ce compte était-il compté avant le rattachement ? Remis en place quand on le détache. */
 const savLinkIds = () => Object.keys(U.savLink || {}).filter(id => ACC[id] && accIds.includes(id));
@@ -8,10 +8,6 @@ const savCountIds = () => [...new Set([...savBankIds().filter(savIncluded), ...s
 const linkAs = id => ({ id: 'acc:' + id, link: id, name: ACC[id].name, bank: U.savLink[id].bank || ACC[id].bank || '', type: 'Autre', hist: { [nowK()]: num(ACC[id].summary?.current) } });
 const linkSub = id => 'Compte ' + (ACC[id].bank || (isSavAcc(id) ? 'épargne' : 'courant'));
 const linkable = () => accIds.filter(id => ACC[id] && !savLinkIds().includes(id) && membersOf(id).length < 2).sort((a, b) => isSavAcc(b) - isSavAcc(a));
-function linkCard(id) {
-  const a = linkAs(id);
-  return `<button class="scd" style="--c:${PCOL.Autre}" data-a="link-open" data-id="${esc(id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(a.bank || 'Sans banque')}</small></span></span><span class="s2"><strong class="num">${ACC[id].summary ? eur(num(ACC[id].summary.current)) : '—'}</strong><small>${esc(linkSub(id))}</small></span></button>`;
-}
 // « Ajouter un livret » : en créer un, ou rattacher un compte déjà dans l'appli
 function savNewDialog() {
   if (!linkable().length) return accountDialog(null);
