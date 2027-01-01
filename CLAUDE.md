@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`30 déc. · v58`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v59`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v59 — partage des charges fixes à deux** (`app16.js`, `app15.js` `cmTpl`, `app7.js`, `app3/4.js` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t71`, `t33` adapté) :
+> • **Cause du bug** : `shfix.tpl` portait le montant total sans le « ½ ». Maintenant `tpl.half` = 1 (moitié, par défaut) ou 0 (même montant) ; absent = demande d'avant la v59. `amount` reste toujours le **total**. Chez A (`halfSet`) et chez B (`fixCreate`) : `isDivided: true`.
+> • **Virement à moitié** : le compte d'en face reçoit `cash(dépense)`, jamais `amount` (`xferTplSync`, `xferPropagate`).
+> • **« Partagée » (`share`) sur une charge fixe** est gardée dans le modèle (`cmTpl`).
+> • **Anciennes charges acceptées** : `shfixWrong()` les liste (carte `#shw`, accueil et Charges fixes), `shfixFix` corrige seulement sur choix de la personne, après sauvegarde. Modèle : `shf` = demande d'origine, `shOk` = déjà répondu (jamais copiés dans les mois).
 > **v58 — intérêts du jour et taux par banque** (`app30.js` nouveau, juste après `app29.js` ; `taux.json` nouveau à la racine, fabriqué par `python3 src/data/taux-gen.py` ; `mapcore.js` `taClean/taMerge/taAt/taGross/taParse` ; `app1/3/4/14/20/22/28/29.js`, `shell.html`, `admin.js/html` onglet « Taux » ; `firestore.rules` **à republier** ; `MIN_COMPAT` inchangé ; test `t70`, `t28/t45/t68` adaptés) :
 > • **Taux** : `taux.json` + corrections `config/taux {items (≤ 300), v, at, by}`. Un livret a des formules (`plans`), chacune avec des taux datés par tranche. **Un nouveau taux s'ajoute avec sa date d'effet, on n'efface jamais l'ancien.** `ok: 0` = une seule source, affiché « à vérifier ». Firestore refuse un tableau dans un tableau : la forme `{d, t:[{u, p}]}` est obligatoire dans `config/taux`.
 > • **Placement** : `a.tx = {id, pl:[{id: jour, p: formule}]}` ; à la main : `a.rate` + `a.rh` (anciens taux) ; promo `a.prm = {r, u, m, d}`. Livret A, LDDS, LEP : toujours le taux de l'État (`TA_LAW`), aussi dans `app14.js`.

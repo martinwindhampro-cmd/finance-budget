@@ -205,6 +205,11 @@ async function detachNew(xid, k, did) {
   if (e.home.shared) { if (e.d.invite && e.d.invite.status !== 'accepted') return declinedAction(did, 'drop'); return toast('ℹ L\'avance « ' + e.d.name + ' » est déjà acceptée : supprime-la depuis Budgets si besoin'); }
   await dropDebt(e);
 }
+// Charge fixe « Partagée » : ma part est gardée dans le modèle et dans les mois suivants pas encore payés (null = plus partagée)
+function cmTpl(tmplId, share, from) {
+  const t = S.templates.expenses.find(z => z.tmplId === tmplId), set = y => { if (share == null) delete y.share; else { y.share = share; y.isDivided = false; } }; if (!t) return; set(t);
+  monthsFrom(from).forEach(k => S.months[k].expenses.forEach(e => { if (e.tmplId === tmplId && e.status !== 'Payé' && !e.cpdebt && !e.newdebt) set(e); }));
+}
 async function compPanelSave(xid, k, o, prev) {
   const get = () => month(k).expenses.find(e => e.id === xid), x = get(); if (!x) return;
   const tot = num(x.amount), half = !(parseAmt(o.part) > 0), part = half ? Math.round(tot * 50) / 100 : Math.min(tot, Math.round(parseAmt(o.part) * 100) / 100), mine = Math.round((tot - part) * 100) / 100;
@@ -213,6 +218,7 @@ async function compPanelSave(xid, k, o, prev) {
   if (prev.cpdebt && (o.mode !== 'debt' || o.comp !== prev.cpdebt)) await detachComp(xid, k, prev.cpdebt, prev.cpid);
   const pe = prev.newdebt && (findDebt(prev.newdebt) || (PDEBTS.find(d => d.id === prev.newdebt) && { d: PDEBTS.find(d => d.id === prev.newdebt), home: { shared: prev.newdebt } }));
   if (prev.newdebt && (o.mode !== 'new' || !pe || sideKey(borrowerOf(pe.d)) !== o.who)) await detachNew(xid, k, prev.newdebt);
+  if (o.fut && x.tmplId && (o.mode === 'none' || o.mode === 'half')) mutate(() => cmTpl(x.tmplId, o.mode === 'half' ? mine : null, shiftK(k, 1)), false);
   if (o.mode === 'none') { setX(y => { delete y.share; }); return render(); }
   if (o.mode === 'half') { setX(y => { y.share = mine; y.isDivided = false; }); return render(); }
   if (o.mode === 'debt') {

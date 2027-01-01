@@ -36,7 +36,7 @@ run(async () => {
   await type(A, '#ti-q', 'wpea'); await click(A, '[data-a="ti-open"][data-c="WPEA"]'); await wait(500);
   ok('Montants à gauche, pourcentages à droite, dates en bas', A.document.querySelectorAll('.crv-y span').length >= 3 && [...A.document.querySelectorAll('.crv-y span')].every(x => /€$/.test(x.textContent)) && /0 %/.test(text(A, '.crv-z')) && A.document.querySelectorAll('.crv-x span').length >= 4, text(A, '.crv'));
   ok('Évolution en euros et en %', /▲ \+[\d,]+ € \(\+[\d,]+ %\) en six mois/.test(sp(text(A, '#v-epargne .hdelta'))), text(A, '#v-epargne .hdelta'));
-  await click(A, '[data-a="ti-per"][data-v="1M"]'); ok('Période d’un mois : dates au jour', /\d+ \S+/.test(text(A, '.crv-x span')) && /en un mois/.test(text(A, '#v-epargne .hdelta')));
+  await click(A, '[data-a="ti-per"][data-v="1M"]'); ok('Période d’un mois : dates au jour', /\d+(er)? \S+/.test(text(A, '.crv-x span')) && /en un mois/.test(text(A, '#v-epargne .hdelta')));
   { const p = $q(A, '.crv-p'); p.getBoundingClientRect = () => ({ left: 0, width: 100, right: 100, top: 0, height: 100 }); p.dispatchEvent(Object.assign(new A.MouseEvent('pointermove', { bubbles: true, clientX: 0 }), {})); await wait(20);
     ok('Toucher la courbe : valeur et date du point', / au \d/.test(text(A, '#v-epargne .hdelta')) && sp(text(A, '#v-epargne .hero .v')) !== '7,30 €', text(A, '#v-epargne .hdelta')); A.document.body.dispatchEvent(new A.MouseEvent('pointermove', { bubbles: true })); ok('… puis retour au cours du moment', sp(text(A, '#v-epargne .hero .v')) === '7,30 €'); }
   ok('Éligible au PEA : écrit parce que connu', V().includes('Éligible'));

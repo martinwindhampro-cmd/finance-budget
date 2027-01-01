@@ -343,7 +343,8 @@ function xferPropagate(xf, upd) {
       ['expenses','incomes'].forEach(t => {
         if (!upd) m[t] = m[t].filter(e => !xfMatch(e, xf));
         else m[t].forEach(e => { if (!xfMatch(e, xf)) return;
-          if (upd.amount != null) e.amount = upd.amount; if (upd.date !== undefined) e.date = upd.date; if (upd.label) e.name = upd.label;
+          if (upd.amount != null) e.amount = t === 'expenses' && e.isDivided ? r2(upd.amount * 2) : upd.amount;      // upd.amount = ce qui passe d'un compte à l'autre
+          if (upd.date !== undefined) e.date = upd.date; if (upd.label) e.name = upd.label;
           if (upd.paid != null) e.status = t === 'incomes' ? (upd.paid ? 'Reçu' : 'En attente') : (upd.paid ? 'Payé' : 'Prévu'); });
       });
     }).catch(e => toast('⚠ L\'autre compte n\'a pas pu être mis à jour (' + (e.code || e.message) + ')'));
@@ -355,18 +356,18 @@ function xferPropagate(xf, upd) {
   return done;
 }
 // Virement automatique modifié / supprimé ici → même chose sur le compte d'en face (modèle + mois affiché)
-function xferTplSync(type, t, mode, old = t) {
+function xferTplSync(type, t, mode, old = t, k = ck()) {
   const xf = t && t.xfer; if (!xf || xf.kind !== 'acc' || !xf.acc || !accIds.includes(xf.acc)) return Promise.resolve();
-  const other = type === 'expenses' ? 'incomes' : 'expenses', me = active, k = ck();
+  const other = type === 'expenses' ? 'incomes' : 'expenses', me = active;
   if (!xf.rid) { xf.rid = uid(); save(); }                                     // ancien virement : on crée le lien
   return db.runTransaction(async tx => {
     const aRef = accDoc(xf.acc), mRef = monthCol(xf.acc).doc(k), aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) return;
     const o = J(aS.data().meta) || {}; o.templates = o.templates || {}; const L = o.templates[other] = o.templates[other] || [];
-    const dt = L.find(z => z.xfer && z.xfer.kind === 'acc' && z.xfer.acc === me && (z.xfer.rid ? z.xfer.rid === xf.rid : z.name === old.name && num(z.amount) === num(old.amount)));
+    const dt = L.find(z => z.xfer && z.xfer.kind === 'acc' && z.xfer.acc === me && (z.xfer.rid ? z.xfer.rid === xf.rid : z.name === old.name && [num(old.amount), cash(old)].includes(num(z.amount))));
     if (!dt) return;
     dt.xfer.rid = xf.rid;
-    if (mode === 'upd') { dt.name = t.name; dt.amount = t.amount; dt.date = t.date; ['site', 'img'].forEach(f => { if (t[f]) dt[f] = t[f]; else delete dt[f]; }); }
+    if (mode === 'upd') { dt.name = t.name; dt.amount = type === 'expenses' ? cash(t) : dt.isDivided ? r2(num(t.amount) * 2) : t.amount; dt.date = t.date; ['site', 'img'].forEach(f => { if (t[f]) dt[f] = t[f]; else delete dt[f]; }); }
     else o.templates[other] = L.filter(z => z !== dt);
     tx.update(aRef, { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid });
     if (mS.exists) {
@@ -518,7 +519,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '30 déc. · v58';
+const APP_VERSION = '1 janv. · v59';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
