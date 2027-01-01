@@ -14,14 +14,14 @@ function mbLinked(acc, tid) { for (const a of allAccs()) { const t = (shfTpl(a).
 // Modifie un compte (modèles et mois ≥ ce mois-ci) : compte affiché ou non
 async function accTx(acc, fn) {
   const k0 = nowK();
-  if (acc === active) { mutate(() => { month(k0); fn(S, monthsFrom(k0).map(k => S.months[k])); }, false); return; }
+  if (acc === active) { mutate(() => { month(k0); const K = monthsFrom(k0); fn(S, K.map(k => S.months[k]), K); }, false); return; }
   const ids = (await monthCol(acc).get()).docs.map(d => d.id).filter(k => k >= k0);
   await db.runTransaction(async tx => {
     const ref = accDoc(acc), s = await tx.get(ref); if (!s.exists) throw new Error('Compte introuvable');
     const D = []; for (const k of ids) { const d = await tx.get(monthCol(acc).doc(k)); if (d.exists) D.push({ k, m: parseSafe(d.data().data) }); }
     const o = J(s.data().meta) || {}; o.templates = o.templates || {}; ['expenses', 'incomes', 'budgets'].forEach(t => o.templates[t] = o.templates[t] || []); o.categories = o.categories || [];
     const paid = m => sum(m.incomes.filter(i => i.status === 'Reçu')) - sum(m.expenses.filter(e => e.status === 'Payé'), cash), all = m => sum(m.incomes) - sum(m.expenses, cash), cur = D.find(x => x.k === k0), p0 = cur && paid(cur.m), a0 = cur && all(cur.m), was = D.map(x => canon(x.m));
-    fn(o, D.map(x => x.m));
+    fn(o, D.map(x => x.m), D.map(x => x.k));
     const up = { meta: canon(o), updatedAt: Date.now(), updatedBy: currentUser.uid }, y = s.data().summary;
     if (cur && y && y.k === k0) { const d = paid(cur.m) - p0, a = all(cur.m) - a0; if (d || a) up.summary = Object.assign({}, y, { current: r2(num(y.current) + d), est: r2(num(y.est) + a), rav: r2(num(y.rav) + a) }); }
     tx.update(ref, up); D.forEach((x, i) => { const c = canon(x.m); if (c !== was[i]) tx.set(monthCol(acc).doc(x.k), { data: c, updatedAt: Date.now(), updatedBy: currentUser.uid }); });

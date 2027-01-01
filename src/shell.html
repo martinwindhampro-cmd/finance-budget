@@ -489,6 +489,15 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .ctr{text-align:center}.zleg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:calc(13*var(--u));font-weight:600}.zleg span{display:flex;align-items:center;gap:6px}.zleg i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}.pempty p{margin:0;color:var(--ink2);font-size:calc(14*var(--u));max-width:420px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(14*var(--u))}.kv:last-child{border-bottom:0}.kv>span:first-child{color:var(--ink2)}.kv .gain{font-size:calc(14*var(--u))}.kv b{text-align:right}.risk{display:flex;gap:4px;margin:10px 0 6px}.risk i{flex:1;text-align:center;font-style:normal;font-weight:700;font-size:calc(13*var(--u));padding:6px 0;border-radius:8px;background:var(--soft);color:var(--ink2)}.risk i.on{background:var(--ink);color:var(--card)}
+/* placements côte à côte, projets (violet et ambre), fiche d'un compte d'épargne */
+.psec{display:flex;flex-direction:column;gap:10px;min-width:0}.scd.off{opacity:.72}.tcode.iv{background:var(--ok-s);color:var(--ok)}
+.hero.prj{--bk:#1B1846;--bk2:#2D2968;--bkt:#C7C9F5;--mint:#FBBF77;--coral:#FDA4AF}.prj .crv .cg{stroke:#37336F}.prj .crv .cb{stroke:#8F8BD0}.prj .crv .su,.prj .crv .su0{stop-color:#FBBF77}.prj .crv .sd,.prj .crv .sd0{stop-color:#FDA4AF}.prj .crv-c{background:#DAD9FA}
+.prjg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch}.prjg .hero.prj{display:flex;flex-direction:column}.prjg .hero.prj .v{font-size:calc(32*var(--u))}.prjg .crv{grid-template-rows:130px 22px}.prjg .crv.flat{grid-template-rows:80px 22px}.prjl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.prjc{display:flex;flex-direction:column;gap:12px;width:100%;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);font:inherit;text-align:left;padding:16px 18px;cursor:pointer;transition:transform .15s}.prjc:active{transform:scale(.985)}
+.prjc .pt{display:flex;align-items:center;gap:12px}.prjc .rt{flex:1;min-width:0}.prjc .rn{font-weight:800;font-size:calc(16*var(--u));white-space:normal;overflow-wrap:anywhere}.prjc .pt>b{font-size:calc(19*var(--u));font-weight:800}.prjc .bar{display:block;height:10px;--c:#F59E0B}.prjc .pf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:calc(13*var(--u));color:var(--ink2)}.prjc .pf b{color:var(--ink)}
+.pico{flex:none;width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,#F59E0B 18%,var(--card));display:flex;align-items:center;justify-content:center;font-size:22px}.tcode.pv_{background:color-mix(in srgb,#F59E0B 18%,var(--card));color:var(--ink)}
+.prj0{display:flex;align-items:center;gap:16px;width:100%;border:1.5px dashed #8F8BD0;border-radius:22px;background:none;color:var(--ink);font:inherit;text-align:left;padding:18px;cursor:pointer}.prj0 svg{flex:none}.prj0 span{display:flex;flex-direction:column;gap:4px}.prj0 small{color:var(--ink2);font-size:calc(13*var(--u));line-height:1.45}
+.swr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:calc(14*var(--u));cursor:pointer}
 /* intérêts des livrets */
 .tday{display:block;color:var(--mint);font-weight:700;font-size:calc(14*var(--u));margin-top:4px}
 .mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;height:112px;max-width:520px;width:100%}.mbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:center;font-size:calc(12*var(--u));color:var(--bkt)}.mbars i{background:var(--mint);border-radius:5px 5px 2px 2px;margin-bottom:5px;min-height:2px}
@@ -502,8 +511,8 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
   .v-sav .top-sw .accsw,.v-sav .tools .ib,.v-sav .syncp{background:#17352F;border-color:#17352F;color:#fff}.v-sav .top-sw .accsw *{color:#fff}.v-sav .syncp{color:#5EEAD4}
   .v-sub .top-sw,.v-sub .top{display:none}.v-sub main::before{display:none}
   .v-sav #v-epargne{gap:22px}.v-sav .hero.bk{margin:0 -14px;border-radius:0;padding:6px 20px 24px}.v-sub .hero.bk{margin-top:-16px;padding-top:16px}
-  .v-sav .savhero.bk{padding-bottom:72px}.v-sav .scar{margin:-72px -14px 0;padding:0 16px;position:relative}
-  .v-sav .sl{background:none;box-shadow:none;border:0;padding:0 6px}.v-sav .crv{margin:0 -8px}.slg{grid-template-columns:minmax(0,1fr);gap:22px}.v-sav .goal{background:var(--card);border:0;border-radius:22px}
+  .v-sav .scar{margin:0 -14px;padding:2px 16px 8px}
+  .v-sav .sl{background:none;box-shadow:none;border:0;padding:0 6px}.v-sav .crv{margin:0 -8px}.slg,.prjg{grid-template-columns:minmax(0,1fr)}.slg{gap:22px}.v-sav .prjg .hero.prj{margin:0;border-radius:22px;padding:18px 20px 20px}.v-sav .psec .slh{padding:0 6px}.v-sav .prj0,.v-sav .prjc{border-radius:20px}.v-sav .goal{background:var(--card);border:0;border-radius:22px}
 }
 .btn2{display:flex;gap:10px}.btn2>*{flex:1;min-height:48px;justify-content:center;text-align:center}
 .etfc{display:flex;align-items:center;gap:10px;min-height:44px;font-size:calc(14*var(--u))}.etfc input{width:20px;height:20px;flex:none}

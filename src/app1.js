@@ -420,7 +420,7 @@ function mergeAcc(b, l, r) {
 }
 function mergeUser(b, l, r) {
   const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'savLink', 'xfAcc', 'contacts', 'fav', 'pxw', 'pal']);
-  o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = mergeList(b.goals, l.goals, r.goals); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
+  o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = both(b.goals, l.goals, r.goals, mergeGoal); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
   o.savDays = mergeList(b.savDays, l.savDays, r.savDays).sort((x, y) => x.id < y.id ? -1 : 1); o.savIncl = mergeMap(b.savIncl, l.savIncl, r.savIncl); o.savLink = mergeMap(b.savLink, l.savLink, r.savLink); o.xfAcc = mergeMap(b.xfAcc, l.xfAcc, r.xfAcc);
   o.fav = mergeSet(b.fav, l.fav, r.fav); o.pal = mergeList(b.pal, l.pal, r.pal); o.pxw = both(b.pxw, l.pxw, r.pxw, (x, y, z) => ({ id: z.id, h: mergeMap(x.h, y.h, z.h) }));
   return sortKeys(o);
@@ -725,7 +725,7 @@ function stopAll() {
   Object.values(listSubs).forEach(u => u()); listSubs = {};
   Object.values(actSubs).forEach(u => u()); actSubs = {};
   ACC = {}; accIds = []; active = null; USER = null; INV = { in: [], out: [] }; ACT = {}; XF = { in: [], out: [] }; LINKS = []; PDEBTS = [];
-  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} }; Ubase = null; pxAutoAt = 0;
+  clearTimeout(userSaveTimer); userSaveTimer = null; U = { savAcc: [], savings: null, savIncl: {} }; Ubase = null; pxAutoAt = 0; AX = {}; tickAt = 0;
 }
 function showScreen(w) {
   $('auth-screen').hidden = w !== 'auth';
@@ -749,7 +749,7 @@ function openAccount(id) {
     S = normalize(o);
     Object.keys(months).forEach(k => { base[k] = sent[k] = canon(S.months[k]); raw[k] = months[k]; });   // versions normalisées : pas de réécriture inutile
     if (meta) { base.meta = sent.meta = metaOf(S); raw.meta = meta; }
-    loaded = true; outResume(id); setTimeout(pxAuto, 3000);
+    loaded = true; outResume(id); setTimeout(pxAuto, 3000); tickAt = 0;
     // Ancienne épargne stockée dans le compte → déplacée vers l'utilisateur (une seule fois)
     if ((S.savAcc || []).length || S.savings) {
       const have = new Set(U.savAcc.map(a => a.id)); (S.savAcc || []).forEach(a => { if (!have.has(a.id)) U.savAcc.push(a); });
@@ -802,7 +802,7 @@ function syncAccountList(ids) {
     listSubs[id] = accDoc(id).onSnapshot(d => {
       if (!d.exists) return;
       ACC[id] = dataOf(d); syncActivity(); if (XF.in.length) processTransfers(); publishDir();
-      if (loaded) { renderChrome(); if (UI.view === 'comptes' || UI.view === 'messages' || (UI.view === 'parametres' && id === active) || (UI.view === 'budgets' && id !== active)) render(); }
+      if (loaded) { renderChrome(); if (UI.view === 'comptes' || UI.view === 'messages' || (UI.view === 'parametres' && id === active) || (UI.view === 'budgets' && id !== active) || (UI.view === 'epargne' && id !== active && !$('ti-l') && savAccIds().includes(id))) render(); }
     }, () => { if (USER && (USER.accounts || []).includes(id)) accountGone(id); });
   });
   if (!active || !ids.includes(active)) {

@@ -37,12 +37,12 @@ run(async () => {
   w.eval("U.savAcc=[{id:'p1',name:'PEL',type:'PEL',bank:'Crédit Agricole',rate:2.5,access:'bloque',until:shiftK(nowK(),20),hist:{[nowK()]:10000}},{id:'p2',name:'LDDS',type:'LDDS',bank:'Boursorama',rate:1.7,hist:{[nowK()]:4000}}]; go('epargne')"); await wait(150);
   const E = text(w, '#v-epargne');
   ok('Épargne totale = livret 3 300 + placements 14 000 = 17 300', /17\s?300,00/.test(text(w, '#v-epargne .savhero')), text(w, '#v-epargne .savhero').slice(0, 160));
-  ok('Le livret apparaît avec sa banque ; les placements par banque', /Livret A/.test(E) && /Crédit Agricole/.test(E) && /Boursorama/.test(E) && w.document.querySelectorAll('#v-epargne .scar .scd:not(.add)').length === 2);
+  ok('Le livret apparaît avec sa banque ; les placements par banque', /Livret A/.test(E) && /Crédit Agricole/.test(E) && /Boursorama/.test(E) && w.document.querySelectorAll('#v-epargne .scar .scd:not(.add)').length === 3);      // v67 : le livret (compte de l'appli) a sa carte à côté des placements
   w.eval('savCondDialog()');
   ok('Bandeau : bloqué 10 000 (PEL), disponible 4 000 + 3 300', /10\s?000/.test(text(w, '#dlg .savstrip .kp:nth-child(2)')) && /7\s?300/.test(text(w, '#dlg .savstrip .kp:nth-child(1)'))); w.document.getElementById('dlg').close();
-  await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await wait(100);
-  ok('« Ignoré » sort le livret du total : 14 000', /14\s?000,00/.test(text(w, '#v-epargne .savhero')) && /Ignoré/.test(text(w, '#v-epargne')));
-  await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await wait(100);
+  await click(w, `#v-epargne [data-a=liv-open][data-id="acc:${liv}"]`); await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await click(w, '#v-epargne [data-a=sav-back]'); await wait(100);
+  ok('« Pas compté » sort le livret du total : 14 000', /14\s?000,00/.test(text(w, '#v-epargne .savhero')) && /Pas compté/.test(text(w, '#v-epargne')));
+  await click(w, `#v-epargne [data-a=liv-open][data-id="acc:${liv}"]`); await click(w, `#v-epargne [data-a=sav-incl][data-id="${liv}"]`); await wait(100);
 
   console.log('— Fin de mois par compte');
   const hist = async id => { await open(id); return J(w, 'hRows().map(r=>({k:r.k,start:r.start,end:r.end,src:r.src}))'); };

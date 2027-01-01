@@ -52,7 +52,7 @@ function fxSelectHTML() {
 function fxPaint() { const e = $('pn-fx'); if (e) e.innerHTML = fxLine(); }
 
 /* ============================== OBJECTIFS D'ÉPARGNE ==============================
-   Personnels (profil) : nom, montant visé, déjà mis de côté, date souhaitée (facultative).                      */
+   Personnels (profil). Écrans, versements mensuels et courbe des projets : app34.js. Ici : la liste du mode simple.              */
 const GOAL_EMO = ['🎯', '🎮', '✈️', '🚗', '🏠', '🎁', '💍', '📱', '💻', '🏖️', '🚲', '💰'];
 const goals = () => U.goals = U.goals || [];
 function goalInfo(g) {
@@ -73,40 +73,6 @@ function goalsHTML() {
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
   </section>`;
 }
-function goalDialog(id) {
-  const g = id ? goals().find(x => x.id === id) : null; let emo = g?.emo || '🎯';
-  formDialog({ title: g ? g.name : 'Nouvel objectif', intro: g ? '' : 'Pour quoi veux-tu mettre de l\'argent de côté ?',
-    fields: [{ id: 'name', label: 'Objectif', value: g?.name || '', ph: 'ex. PS5' }, { id: 'target', label: 'Montant à atteindre', type: 'num', value: g?.target, ph: 'ex. 600' },
-      { id: 'saved', label: 'Déjà mis de côté', type: 'num', value: g?.saved ?? 0, ph: '0' }, { id: 'date', label: 'Pour quand ? (facultatif)', value: g?.date || '', ph: 'mois' }],
-    onDelete: g ? () => { U.goals = goals().filter(x => x.id !== id); saveUser(); render(); toast('Objectif supprimé'); } : null,
-    onSave: v => {
-      if (!v.name) { toast('Donne un nom à ton objectif'); return false; }
-      if (!(v.target > 0)) { toast('Indique le montant à atteindre'); return false; }
-      const o = { name: v.name, target: Math.round(v.target * 100) / 100, saved: Math.max(0, Math.round(num(v.saved) * 100) / 100), date: v.date || '', emo };
-      if (g) Object.assign(g, o); else goals().push(Object.assign({ id: uid(), at: Date.now() }, o));
-      saveUser(); render(); toast(g ? 'Objectif modifié' : '🎯 Objectif créé : ' + v.name);
-    } });
-  const dt = $('f_date'); if (dt) dt.type = 'month';
-  if (g) { $('dlg').querySelector('.dact').insertAdjacentHTML('afterbegin', '<button type="button" class="btn" id="g-todebt" title="Le transformer en avance à rembourser">C\'est un remboursement</button>'); $('g-todebt').onclick = () => goalToDebt(g); }
-  const f = $('dlg').querySelector('form');
-  f.insertAdjacentHTML('afterbegin', '');
-  $('f_name').closest('label').insertAdjacentHTML('beforebegin', `<div class="chips" id="g-emo" role="group" aria-label="Icône">${GOAL_EMO.map(e => `<button type="button" class="chip${e === emo ? ' on' : ''}" data-e="${e}" style="font-size:calc(18*var(--u));padding:4px 10px">${e}</button>`).join('')}</div>`);
-  $('g-emo').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; emo = b.dataset.e; $$('#g-emo .chip').forEach(x => x.classList.toggle('on', x === b)); };
-}
-function goalAddDialog(id) {
-  const g = goals().find(x => x.id === id); if (!g) return; const i = goalInfo(g);
-  formDialog({ title: (g.emo || '🎯') + ' ' + g.name, intro: `Déjà ${eur(i.s)} sur ${eur(i.t)}. Combien mets-tu de côté ?`, ok: 'Ajouter',
-    fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.per ? Math.ceil(i.per) : null, ph: '0,00' }],
-    onSave: v => {
-      if (!v.amt) { toast('Indique un montant'); return false; }
-      g.saved = Math.max(0, Math.round((num(g.saved) + v.amt) * 100) / 100);
-      if ($('g-out')?.checked && v.amt > 0) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: v.amt, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
-      saveUser(); render();
-      toast(goalInfo(g).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(v.amt) + ' pour ' + g.name);
-    } });
-  if (!isSavAcc()) $('f_amt').closest('label').insertAdjacentHTML('afterend', `<label class="chk"><input type="checkbox" id="g-out">L'enlever aussi de « ${esc(accName())} » (ajoute une dépense)</label>`);
-}
-
 /* ============================== CRÉDITS ==============================
    Rattachés au compte bancaire qui paie la mensualité (partagés avec ses membres).
    Mensualité calculée (prêt amortissable à taux fixe) + assurance ; ajoutée aux charges fixes jusqu'à la dernière échéance. */

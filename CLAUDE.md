@@ -1,7 +1,13 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v66`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v67`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v67 — onglet Épargne : long terme, projets, intérêts versés chaque jour** (`app34.js` nouveau, juste après `app33.js` ; `app1/2/4/7/9/14/28/29/30/31/33.js`, `mapcore.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t79`, `t12/t46/t69/t70/t72` adaptés) :
+> • **Accueil** : courbe « Épargne long terme », « Mes placements » (cartes des placements ET des comptes d'épargne de l'appli, `accCard`), « Mes projets » (violet). Les titres suivis sont dans la fiche du PEA (`favHTML`), la recherche aussi dans « Plus » ; « Intérêts à venir » est dans « Disponible, bloqué, intérêts ».
+> • **Fiche d'un compte sans l'ouvrir** : `UI.liv = 'acc:ID'` → `vCompte`. `accState(id)` lit ses mois (relus si `accVer` change), `inAcc(id, fn)` calcule comme s'il était affiché : fn immédiate, sans écriture. Avant toute écriture automatique : `accFresh(id)`. `txMonth` met donc toujours `updatedAt`.
+> • **Intérêts chaque jour ouvré** : `S.sav = {…, pay: 'day', from: jour du réglage, tx?, rh?}` ; rien n'est recalculé avant `from`. Une seule ligne par mois, id `int-AAAA-MM`, `ia` = montant calculé (si `amount` ≠ `ia`, l'écart saisi à la main est gardé). Calcul `savDayRun`, écriture `intApply`, lancés par `savTick`. Jours ouvrés (`bizDay`) : lundi à vendredi hors jours fériés français ; hypothèse, Revolut ne les définit pas. Vaut aussi pour `taRun`.
+> • **Projets** (`U.goals`) : `h` = versements `[{id, d, v, i?, r?}]`, `saved` = leur somme (gardé pour la v66, un écart = correction), `src` = où est l'argent (`''`, `acc:ID`, id de placement), `mon = {a, d, from, rid?, acc?}`, `skip` = versements retirés. Versement du mois : id `m` + mois (jamais deux fois). Avec `rid`, il compte quand le virement est coché payé ; sur un placement saisi, son solde monte aussi. Écrire : `gSet` / `gPut`, fusion `mergeGoal`.
+> • **Pas de double compte** : long terme = `savTotal()` − `gAlloc()` (plafonné au solde de `src`). `U.savDays` reste le **total** ; la courbe passe par `ltPts`.
 > **v66 — charge d'un compte commun payée par ses membres** (`app33.js` nouveau, juste après `app32.js` ; `app1/2/3/4/7/15/16.js` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t78`) :
 > • **But** : loyer de 750 € prélevé sur C, financé par 375 € de A et 375 € de B. Le loyer compte chez A et B (virement classé dans la catégorie), jamais dans les statistiques de C ; le solde de C, lui, voit tout passer.
 > • **Données** : sur le modèle de C, `t.mb = {tot, by, parts:[{u, e, amt, ask?, no?}]}` (`amt` accepté, `ask` demandé, `no` refusé) et `t.share` = ce que les parts ne couvrent pas (0 d'habitude, même sens que `share` ailleurs). Ligne du mois : `mb: 1`. Virement de chaque membre : `shf = 'mb|C|charge'`. **C fait foi** ; la part d'un autre ne change qu'avec son accord (pas de `shfix` ici).
@@ -190,7 +196,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v57 : `app24` à `app29` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v67 : `app24` à `app34` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 

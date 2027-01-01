@@ -183,7 +183,7 @@ const MONTH_VIEWS = ['accueil','mouvements','budgets'];
 const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
-  UI.view = v; UI.pea = UI.etf = null; UI.ti = opt.ti || null; UI.titres = false;
+  UI.view = v; UI.pea = UI.etf = UI.liv = UI.prj = null; UI.ti = opt.ti || null; UI.titres = false;
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
   try { localStorage.setItem('bt', v); } catch (e) {}

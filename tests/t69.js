@@ -23,9 +23,9 @@ run(async () => {
   ev("userMut(() => { accs().push({ id: 'p', name: 'PEA', type: 'PEA', bank: 'B', rate: 0, hist: { [nowK()]: 500 } }); }, false); go('epargne')"); await wait(400);
 
   console.log('— 2. Accueil et recherche');
-  ok('Accueil : les marchés, avec le nombre de titres', V().includes('Les marchés') && ev('tiAll().length') >= I.length, ev('tiAll().length'));
-  ok('Courbe présente même avec un seul solde', !!$q(A, '.savhero .crv.flat') && V().includes('Ta courbe démarre aujourd’hui'));
-  await click(A, '[data-a="ti-list"]'); ok('30 titres affichés, puis « Afficher plus »', A.document.querySelectorAll('#ti-l .trow').length === 30); await click(A, '[data-a="ti-morel"]'); ok('… 60', A.document.querySelectorAll('#ti-l .trow').length === 60);
+  await click(A, '#v-epargne [data-a="pea-open"]'); ok('v67 : les titres suivis et la recherche sont dans la fiche du PEA', V().includes('Titres suivis') && ev('tiAll().length') >= I.length, ev('tiAll().length'));
+  ok('Courbe présente même avec un seul solde', !!$q(A, '.hero .crv.flat') && V().includes('Ta courbe démarre aujourd’hui'));
+  await click(A, '[aria-label="Titres suivis"] [data-a="ti-list"]'); ok('30 titres affichés, puis « Afficher plus »', A.document.querySelectorAll('#ti-l .trow').length === 30); await click(A, '[data-a="ti-morel"]'); ok('… 60', A.document.querySelectorAll('#ti-l .trow').length === 60);
   await type(A, '#ti-q', 'air liquide'); ok('Recherche par nom', /^AI/.test(text(A, '#ti-l .trow')));
   await type(A, '#ti-q', 'aapl'); ok('Action américaine : cours converti en euros (250 $ × 0,8)', sp(text(A, '#ti-l .trow')).includes('200,00 €'), text(A, '#ti-l .trow'));
   await click(A, '[data-a="ti-flt"][data-v="pea"]'); ok('Filtre PEA : jamais une action américaine', !$q(A, '#ti-l .trow'));

@@ -18,7 +18,7 @@ run(async () => {
   ok('Le compte épargne Revolut est proposé en premier, avec l’épargne du Crédit Agricole', /^Revolut perso/.test($q(w, '#f_a').value) && $q(w, '#f_b').value === 'Crédit Agricole', $q(w, '#f_a').value + ' / ' + $q(w, '#f_b').value);
   await sub();
   ok('Total inchangé : 1 800 €, pas 2 600 €', tot() === 1800 && shown() === '1800,00€', tot() + ' ' + shown());
-  ok('Une seule carte, rangée au Crédit Agricole et marquée « Compte Revolut »', w.document.querySelectorAll(`#v-epargne [data-id="${rev}"]`).length === 1 && /Revolut perso ?Crédit Agricole.*800,00.*Compte Revolut/.test(text(w, '#v-epargne .scar')), text(w, '#v-epargne .scar'));
+  ok('Une seule carte, rangée au Crédit Agricole et ouvre sa fiche', w.document.querySelectorAll(`#v-epargne [data-id="acc:${rev}"]`).length === 1 && /Revolut perso ?Crédit Agricole.*800,00/.test(text(w, '#v-epargne .scar')), text(w, '#v-epargne .scar'));
   w.eval('savCondDialog()'); ok('Regroupé avec le Crédit Agricole : 1 800 €', /Crédit Agricole ?1\s?800,00/.test(text(w, '#dlg')), text(w, '#dlg')); w.eval("$('dlg').close()");
   ok('Rien n’est recopié dans les placements', J(w, 'U.savAcc').length === 1);
   w.eval(`openAccount('${rev}')`); await wait(400); w.eval('mutate(()=>{month(nowK()).bankBalance=900},false)'); await wait(700); w.eval(`openAccount('${main}')`); await wait(400); w.eval("go('epargne')"); await wait(50);
@@ -28,7 +28,7 @@ run(async () => {
   await click(w, '#v-epargne [data-a=sav-new]'); await click(w, '#dlg [data-new=link]'); { const s = $q(w, '#f_a'); s.value = [...s.options].find(o => /courant/.test(o.text)).value; } await sub();
   ok('Compte courant rattaché : + 150 €, une fois', tot() === 2050, tot());
   w.eval(`linkDialog('${cur}')`); await click(w, '#dlg [data-del]'); await wait(200); ok('Détaché : retour à 1 900 €', tot() === 1900, tot());
-  w.eval(`linkDialog('${rev}')`); await click(w, '#dlg [data-del]'); await wait(200); ok('Revolut détaché : toujours compté une fois, dans « Comptes d’épargne »', tot() === 1900 && /Comptes d’épargne.*Revolut perso/.test(text(w, '#v-epargne')), tot());
+  w.eval(`linkDialog('${rev}')`); await click(w, '#dlg [data-del]'); await wait(200); ok('Revolut détaché : toujours compté une fois, avec sa carte', tot() === 1900 && /Revolut perso/.test(text(w, '#v-epargne .scar')), tot());
 
   console.log('— Le même argent déjà saisi à la main');
   w.eval(`userMut(()=>{U.savAcc.push({id:'rv',name:'Livret Revolut',type:'Autre',bank:'Revolut',hist:{[nowK()]:900}})})`); ok('Saisi deux fois : 2 800 €', tot() === 2800);

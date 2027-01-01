@@ -40,7 +40,7 @@ run(async () => {
   ok('Taux par tranche écrit en clair', sp(text(A, '#sp-ta')).includes('2,75 % jusqu’à 500 €, puis 0,75 % au-delà'), text(A, '#sp-ta'));
   $q(A, '#f_bal').value = '1000'; $q(A, '#dlg form').dispatchEvent(new A.Event('submit', { bubbles: true, cancelable: true })); await wait(100);
   let a = J(A, 'accs()[0]'); ok('Enregistré : livret, formule, plafond', a.tx.id === 'revolut' && a.tx.pl[0].p === 'Standard' && a.cap === 5000000 && a.tax === 'pfu', JSON.stringify(a));
-  ok('Carte : gain du jour', V().includes('+0,03 € aujourd’hui') && V().includes('1,75 %'), V().slice(0, 400)); ok('Accueil : intérêts à venir', V().includes('Intérêts à venir') && V().includes('Versés chaque jour'));
+  ok('Carte : gain du jour', V().includes('+0,03 € aujourd’hui') && V().includes('1,75 %'), V().slice(0, 400)); ev('savCondDialog()'); ok('v67 : intérêts à venir dans « Disponible, bloqué, intérêts »', /Intérêts à venir/.test(text(A, '#dlg')) && /Versés chaque jour ouvré/.test(text(A, '#dlg'))); ev("$('dlg').close()");
   clock(A, '2026-12-30'); const b10 = ev('taRun(accs()[0]).bal'); ok('Dix jours plus tard : dix versements (≈ 0,33 €)', near(b10, 1000.33, .012), b10);
   ev('savRecord()'); ok('Solde du mois tenu à jour', ev('accs()[0].hist[nowK()]') === b10 && ev('accs()[0].st.length') === 1); ok('Rejouer ne change rien', ev('savRecord()') === false && ev('aBal(accs()[0])') === b10);
   ev('render()'); await click(A, '#v-epargne [data-a="liv-open"]'); ok('Fiche : tranches, versement, impôt', /Mon taux/.test(V()) && V().includes('31,4 %') && /500,3[23] € à ce taux/.test(V()), V());

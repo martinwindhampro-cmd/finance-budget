@@ -328,7 +328,7 @@ function txMonth(accId, k, fn, metaFn) {
     const d = Math.round((flow(m) - before) * 100) / 100, dA = Math.round((all(m) - beforeAll) * 100) / 100, s = aS.data().summary;
     if ((d || dA) && s && s.k && k <= s.k) { const dp = k < s.k ? d : dA;   // mois passé : seul le réel compte ; mois en cours : le prévu aussi
       upd.summary = Object.assign({}, s, { current: Math.round((num(s.current) + d) * 100) / 100, est: Math.round((num(s.est) + dp) * 100) / 100, rav: Math.round((num(s.rav) + dp) * 100) / 100 }); }
-    if (Object.keys(upd).length) tx.update(aRef, Object.assign(upd, { updatedAt: Date.now(), updatedBy: currentUser.uid }));
+    tx.update(aRef, Object.assign(upd, { updatedAt: Date.now(), updatedBy: currentUser.uid }));      // toujours daté : les copies lues sans ouvrir le compte (accState) savent qu'un mois a changé
   });
 }
 // Répercute une modification (ou une suppression si upd = null) sur l'autre côté du virement
@@ -519,7 +519,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v66';
+const APP_VERSION = '1 janv. · v67';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */

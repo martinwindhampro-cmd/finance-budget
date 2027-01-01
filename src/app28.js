@@ -96,12 +96,15 @@ const gainHTML = (g, p) => `<span class="gain ${g < 0 ? 'neg' : g > 0 ? 'pos' : 
 /* ---------- Verser, retirer, solde ---------- */
 // Verser / retirer : change le solde du placement (les espèces pour un PEA). Aucun mouvement n'est créé dans un compte.
 function savMoveDialog(sign, id) {
-  const A = accs(); if (!A.length) return accountDialog(null);
+  if (String(id || '').startsWith('acc:')) return accMoveDialog(sign, id.slice(4));
+  const A = accs(), C = id ? [] : savCountIds(); if (!A.length) { if (C.length) return accMoveDialog(sign, C[0]); return accountDialog(null); }
   const lab = a => a.name + (savBank(a) && !a.name.includes(savBank(a)) ? ' · ' + savBank(a) : ''), names = []; A.forEach(a => { let n = lab(a), i = 2; while (names.includes(n)) n = lab(a) + ' (' + i++ + ')'; names.push(n); });
+  const CN = C.map(c => { let n = accName(c) + (ACC[c].bank ? ' · ' + ACC[c].bank : ''), i = 2; const n0 = n; while (names.includes(n)) n = n0 + ' (' + i++ + ')'; names.push(n); return n; });
   const one = id ? A.findIndex(a => a.id === id) : -1;
-  formDialog({ title: sign > 0 ? 'Verser' : 'Retirer', intro: 'Met à jour le solde du placement. Aucun mouvement n’est ajouté à ton compte courant.', ok: sign > 0 ? 'Verser' : 'Retirer',
+  formDialog({ title: sign > 0 ? 'Verser' : 'Retirer', intro: 'Met à jour le solde du placement. Aucun mouvement n’est ajouté à ton compte courant' + (C.length ? ', sauf pour un compte suivi dans l’appli : un virement est noté des deux côtés.' : '.'), ok: sign > 0 ? 'Verser' : 'Retirer',
     fields: [{ id: 'a', label: 'Placement', type: 'select', options: one >= 0 ? [names[one]] : names, value: names[Math.max(0, one)] }, { id: 'v', label: 'Montant', type: 'num', ph: 'ex. 50' }],
     onSave: v => {
+      const ca = C[CN.indexOf(v.a)]; if (ca) { setTimeout(() => accMoveDialog(sign, ca, v.v), 30); return true; }
       const a = A[names.indexOf(v.a)], x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; }
       const have = a.pf ? pfOf(a).cash : aBal(a); if (sign < 0 && x > have) { toast('Il n’y a que ' + eur(have) + (isPf(a) ? ' d’espèces' : '') + ' sur ce placement'); return false; }
       userMut(() => { const y = accs().find(z => z.id === a.id); if (y) setBal(y, r2(have + sign * x)); }, (sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x));
