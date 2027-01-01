@@ -151,7 +151,7 @@ const ck = () => mkey(cur);
 // Copie d'un modèle dans un mois
 const inRange = (t, k) => (!t.from || k >= t.from) && (!t.until || k <= t.until) && dueIn(t, k);     // modèle limité dans le temps (ex. crédit)
 const instance = (type, t) => ({ ...JSON.parse(JSON.stringify(t, (key, v) => key === 'from' || key === 'until' || key === 'every' || key === 'anchor' || key === 'shf' || key === 'shOk' ? undefined : key === 'mb' ? 1 : v)), id: uid(),
-  ...(type === 'expenses' ? { status: 'Prévu', isFixed: true } : type === 'incomes' ? { status: 'En attente', isFixed: true } : {}) });
+  ...(type === 'expenses' ? { status: t.nc ? 'Payé' : 'Prévu', isFixed: true } : type === 'incomes' ? { status: 'En attente', isFixed: true } : {}) });
 
 // Mois affiché. Créé à la volée à partir des modèles ; tant qu'il n'est pas modifié, c'est un « brouillon » non sauvegardé.
 function month(k = ck()) {
@@ -172,7 +172,7 @@ const monthsFrom = k => Object.keys(S.months).filter(x => x >= k);
 function syncTpl(type, t, fields, fromKey = ck()) {
   monthsFrom(fromKey).forEach(k => {
     const l = S.months[k][type].find(x => x.tmplId === t.tmplId); if (!l) return;
-    if (type !== 'budgets' && (l.status === 'Payé' || l.status === 'Reçu')) return;
+    if (type !== 'budgets' && !l.nc && (l.status === 'Payé' || l.status === 'Reçu')) return;
     fields.forEach(f => { if (t[f] === undefined || t[f] === '') delete l[f]; else l[f] = t[f]; });
   });
 }
@@ -186,7 +186,7 @@ function tplDel(type, tmplId, fromKey = ck()) {
     const mm = S.months[k];
     mm[type] = mm[type].filter(y => {
       if (y.tmplId !== tmplId) return true;
-      if (type !== 'budgets' && (y.status === 'Payé' || y.status === 'Reçu')) { y.isFixed = false; delete y.tmplId; return true; }
+      if (type !== 'budgets' && !y.nc && (y.status === 'Payé' || y.status === 'Reçu')) { y.isFixed = false; delete y.tmplId; return true; }
       return false;
     });
   });

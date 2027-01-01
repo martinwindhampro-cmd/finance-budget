@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-aF8W+qJUl9iA6M+hTLRyEK8ABP4GCdEf4UejSixiiKI=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-d2EOohswuLG/5ZdFgPnp+FrGbDVu/VXYz9/lAgQkMBQ=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -503,6 +503,7 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .alset>summary{gap:8px;color:var(--acc);font-weight:700;font-size:calc(14*var(--u))}.alset>div{display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .fxt{min-width:100%;table-layout:fixed}.fxt.fxe{min-width:920px}.fxt .cf select,.fxt .cf input{display:block;width:100%;min-width:0;box-sizing:border-box}.fxt th{text-align:left;padding-left:12px}.fxt .cm,.fxt td.cm input{text-align:right}.fxt th.cm{padding-right:14px}.fxt td{vertical-align:top}
 .fxt .cj{width:68px}.fxt .ci{width:44px;padding-left:0;padding-right:0}.fxt td.ci{padding-top:8px}.fxt .cm{width:104px}.fxt .cc{width:146px}.fxt .cf{width:156px}.fxt .cp{width:98px}.fxt td.cp{white-space:nowrap}.fxt .cs{width:136px}.fxt .cx{width:48px}.fxt.fxi .cc{width:200px}.fxt td .xtag{margin-top:4px}
+.tpl .half.fxsh{display:block;margin:6px 0 0 10px;padding:0 10px;font-size:calc(13*var(--u));white-space:nowrap;color:var(--acc-d)}.fx2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.fxp{grid-template-columns:104px minmax(0,1fr)}.fxp>.note{align-self:center;padding-top:18px}#fxform .chk{align-items:flex-start;height:auto}#fxform .chk small{font-weight:500;color:var(--mute)}.fxrec{background:var(--acc-s);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(13*var(--u))}.fxrec div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}.fxrec div b{overflow-wrap:anywhere}
 .fxa{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.fxs{display:flex;justify-content:space-between;align-items:center;padding:12px 6px 0;font-size:calc(14*var(--u));color:var(--ink2)}.fxs b{font-size:calc(17*var(--u));font-weight:800;color:var(--ink)}
 @media (max-width:900px){.fxt.fxe{min-width:900px}.fxt.fxi{min-width:520px}.fxt .cj{width:52px}.fxt td{padding:5px 3px}.fxt input.d{width:46px;padding:0}.fxt .ci{width:40px}.fxt .cl{width:136px}.fxt .cm{width:88px}.fxt input[type=number]{min-width:0;padding:0 8px}.fxt.fxi .cl{width:174px}}
 .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:calc(14*var(--u));cursor:pointer}
@@ -915,7 +916,7 @@ const ck = () => mkey(cur);
 // Copie d'un modèle dans un mois
 const inRange = (t, k) => (!t.from || k >= t.from) && (!t.until || k <= t.until) && dueIn(t, k);     // modèle limité dans le temps (ex. crédit)
 const instance = (type, t) => ({ ...JSON.parse(JSON.stringify(t, (key, v) => key === 'from' || key === 'until' || key === 'every' || key === 'anchor' || key === 'shf' || key === 'shOk' ? undefined : key === 'mb' ? 1 : v)), id: uid(),
-  ...(type === 'expenses' ? { status: 'Prévu', isFixed: true } : type === 'incomes' ? { status: 'En attente', isFixed: true } : {}) });
+  ...(type === 'expenses' ? { status: t.nc ? 'Payé' : 'Prévu', isFixed: true } : type === 'incomes' ? { status: 'En attente', isFixed: true } : {}) });
 
 // Mois affiché. Créé à la volée à partir des modèles ; tant qu'il n'est pas modifié, c'est un « brouillon » non sauvegardé.
 function month(k = ck()) {
@@ -936,7 +937,7 @@ const monthsFrom = k => Object.keys(S.months).filter(x => x >= k);
 function syncTpl(type, t, fields, fromKey = ck()) {
   monthsFrom(fromKey).forEach(k => {
     const l = S.months[k][type].find(x => x.tmplId === t.tmplId); if (!l) return;
-    if (type !== 'budgets' && (l.status === 'Payé' || l.status === 'Reçu')) return;
+    if (type !== 'budgets' && !l.nc && (l.status === 'Payé' || l.status === 'Reçu')) return;
     fields.forEach(f => { if (t[f] === undefined || t[f] === '') delete l[f]; else l[f] = t[f]; });
   });
 }
@@ -950,7 +951,7 @@ function tplDel(type, tmplId, fromKey = ck()) {
     const mm = S.months[k];
     mm[type] = mm[type].filter(y => {
       if (y.tmplId !== tmplId) return true;
-      if (type !== 'budgets' && (y.status === 'Payé' || y.status === 'Reçu')) { y.isFixed = false; delete y.tmplId; return true; }
+      if (type !== 'budgets' && !y.nc && (y.status === 'Payé' || y.status === 'Reçu')) { y.isFixed = false; delete y.tmplId; return true; }
       return false;
     });
   });
@@ -2107,7 +2108,7 @@ function rowHTML(x, type, k, opt = {}) {
   const inc = type === 'incomes', st = dueState(x, type, k);
   const name = x.name || (inc ? 'Recette' : x.cat);
   const sav = isSavAcc(), by = x.by && isShared() ? 'par ' + esc(x.by === currentUser?.email ? 'moi' : x.by.split('@')[0]) : '';
-  const meta = [x.mb && x.share != null ? '<b class="half">👥 ' + mbRowTxt(x) + '</b>' : '', x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' ? (x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') : incOf(x) ? esc(incOf(x)) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.mb ? '' : x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
+  const meta = [x.mb && x.share != null ? '<b class="half">👥 ' + mbRowTxt(x) + '</b>' : '', x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' ? (x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') : incOf(x) ? esc(incOf(x)) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc && x.isFixed ? '<b class="half">👥 ma part, sans virement auto</b>' : x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.mb ? '' : x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
   const amount = inc ? '+' + eur(num(x.amount)) : minus(x.share != null ? num(x.amount) : eff(x));   // dépense commune : le montant réellement payé
   let pill = '';
   if (opt.pill !== false && (st !== 'ok' || x.isFixed)) {
@@ -2701,7 +2702,7 @@ function panelClick(b) {
     case 'icon': P.icon = b.dataset.v; break;
     case 'pickimg': return $('imgfile').click();
     case 'status': d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
-    case 'repeat': P.repeat = b.checked; break;
+    case 'repeat': if (b.checked && P.isNew && P.type === 'expenses' && !isSavAcc() && !SIMPLE() && (P.cur || 'EUR') === 'EUR' && !P.trip) { const q = { name: d.name, amount: d.amount, date: d.date, cat: d.cat, site: P.icon === 'site' ? cleanSite(d.site) : '', img: P.icon === 'img' ? d.img : '', paid: d.status === 'Payé' }; closePanel(); return cfForm(q); } P.repeat = b.checked; break;      // charge fixe : un seul formulaire (app38)
     case 'future': P.future = b.checked; return;
     case 'save': return P.type === 'xfer' ? saveXfer() : savePanel();
     case 'spaid': d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
@@ -2759,7 +2760,7 @@ function savePanel() {
       x = m[t].find(e => e.id === id); Object.assign(x, clean); if (!fx) delete x.fx; if (incC && !d.icat) delete x.icat; setIcon(x);
       if (x.isFixed && future) {
         const tp = S.templates[t].find(z => z.tmplId === x.tmplId);
-        if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); if (tp.mb) mbRescale(tp); else if (tp.shf) setTimeout(() => mbFromXfer(tp.shf, cash(tp)), 0); }
+        if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); if (tp.mb) mbRescale(tp); else if (tp.shf) setTimeout(() => mbFromXfer(tp.shf, mbAmt(tp)), 0); }
         else if (x.mb) { const tp = S.templates[t].find(z => z.tmplId === x.tmplId); if (tp?.mb) x.share = mbRest(tp, x.amount); }
       }
     }
@@ -3247,8 +3248,8 @@ function xferLabel(x, type) {
   return 'Virement';
 }
 // Mois d'un AUTRE compte, modifié dans une transaction (créé à partir de ses charges fixes s'il n'existe pas encore)
-function monthFromMeta(metaStr) {
-  const T = (J(metaStr) || {}).templates || {};
+function monthFromMeta(metaStr, k) {
+  const T0 = (J(metaStr) || {}).templates || {}, due = L => (L || []).filter(t => inRange(t, k)), T = { expenses: due(T0.expenses), incomes: due(T0.incomes), budgets: T0.budgets };
   return { bankBalance: null, savingGoal: null, expenses: (T.expenses || []).map(t => instance('expenses', t)), incomes: (T.incomes || []).map(t => instance('incomes', t)), budgets: (T.budgets || []).map(t => instance('budgets', t)) };
 }
 function txMonth(accId, k, fn, metaFn) {
@@ -3256,7 +3257,7 @@ function txMonth(accId, k, fn, metaFn) {
     const aRef = accDoc(accId), mRef = monthCol(accId).doc(k);
     const aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) throw new Error('Compte introuvable');
-    const m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
+    const m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta, k);
     const flow = x => sum((x.incomes || []).filter(i => i.status === 'Reçu')) - sum((x.expenses || []).filter(e => e.status === 'Payé'), cash), all = x => sum(x.incomes || []) - sum(x.expenses || [], cash);
     const before = flow(m), beforeAll = all(m);
     fn(m);
@@ -3382,6 +3383,7 @@ async function saveXfer() {
     try {
       await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
         repeat ? o => o.templates.incomes.push(Object.assign({ tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, auto: true, rid } }, deco)) : null);
+      if (repeat) await tplLate(dest, 'incomes', { tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, rid }, ...deco }, k);
       if (isShared(dest)) accDoc(dest).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: 'Virement reçu de « ' + srcName + ' » · ' + eur(amt), at: Date.now(), month: k }).catch(() => {});
     } catch (e) { toast('⚠ Enregistré ici, mais pas sur « ' + dn + ' » (' + (e.code || e.message) + '). Vérifie ta connexion.'); }
     if (tri) await triSync(src, k, lid);
@@ -3444,7 +3446,7 @@ async function receiveTransfer(t) {
       const tRef = db.collection('transfers').doc(t.id), aRef = accDoc(acc), mRef = monthCol(acc).doc(t.k || nowK());
       const tS = await tx.get(tRef); if (!tS.exists || tS.data().status !== 'sent') return;
       const aS = await tx.get(aRef), mS = await tx.get(mRef); if (!aS.exists) return;
-      const v = dataOf(tS), m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
+      const v = dataOf(tS), m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta, t.k || nowK());
       const x = { id: uid(), name: v.label || 'Virement de ' + String(v.fromEmail || '').split('@')[0], amount: num(v.amount), date: day(v.date), status: 'Reçu', isFixed: false, xfer: { id: t.id, kind: 'person', from: v.fromEmail } };
       if (v.site) x.site = v.site; if (v.img) x.img = v.img;
       m.incomes.unshift(x);
@@ -3458,7 +3460,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v69';
+const APP_VERSION = '1 janv. · v70';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -5579,6 +5581,7 @@ function cmInfo() {
 const cmRelevant = () => P.cmOpen || (P.cm && P.cm !== 'none') || P.cmDefOn || linkedPeople().length > 0 || isShared() || Object.keys(S.cmDef || {}).length > 0;
 function compPanelHTML() {
   if (P.d.mb) return '<div id="cmbox"><p class="note">👥 ' + mbRowTxt(P.d).replace(/^p/, 'P') + '. La dépense compte chez eux, pas dans les statistiques de ce compte.</p></div>';
+  if ((P.cm || 'none') !== 'debt' && P.cm !== 'new' && !P.isNew && P.d.tmplId && featOn('partage') && mbCan(P.d)) return `<div id="cmbox" class="fl">${P.cm === 'half' || P.d.isDivided ? '<small>⚠ Seule une moitié compte ici, mais rien n’est noté chez les membres.</small>' : ''}<button class="btn sm" data-p="shfix">👥 Partager entre les membres</button></div>`;      // charge fixe d'un compte commun
   if (!featOn('partage') && (!P.cm || P.cm === 'none')) return '<div id="cmbox"></div>';
   if (!cmRelevant()) return '<div id="cmbox"><button class="lnk" data-p="cmopen">↔ Dépense partagée avec quelqu’un ?</button></div>';
   const d = P.d, M = P.cm || 'none', C = compCands(), W = cmWhoOpts();
@@ -5813,16 +5816,18 @@ function shfixDialog(tmplId) {
     intro: `<b>${esc(shfixWhat(t))}</b><br>La personne reçoit une demande. Si elle accepte, la même charge fixe est ajoutée dans ses comptes (elle choisit le compte d'où elle part). <br>« Moitié » : seule ta part est déduite chez toi, à partir de ce qui n’est pas encore payé.`,
     fields: [{ id: 'how', label: 'Comment ?', type: 'select', options: [SH_HALF(t.amount), SH_FULL(t.amount)], value: SH_HALF(t.amount) }, { id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
     onSave: v => {
-      const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false; const half = v.how === SH_HALF(t.amount) ? 1 : 0;
+      const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false; shfixSend(t, active, p, v.how === SH_HALF(t.amount) ? 1 : 0);
+    } });
+}
+function shfixSend(t, acc, p, half) {
       const tpl = { name: t.name, amount: num(t.amount), half, date: t.date || '', cat: t.cat || '' }; if (t.every > 1) { tpl.every = t.every; tpl.anchor = t.anchor; }
       if (t.site) tpl.site = t.site; if (t.img && t.img.length < 60000) tpl.img = t.img;
       if (t.xfer?.kind === 'acc' && t.xfer.acc) tpl.xfer = { acc: t.xfer.acc, accName: ACC[t.xfer.acc]?.name || t.xfer.accName || '' };
       const id = uid(), now = Date.now();
-      db.collection('shfix').doc(id).set({ members: [currentUser.uid, p.uid], emails: { [currentUser.uid]: myEmail(), [p.uid]: p.email }, from: currentUser.uid, fromEmail: myEmail(), fromAcc: active, tmplId,
+      return db.collection('shfix').doc(id).set({ members: [currentUser.uid, p.uid], emails: { [currentUser.uid]: myEmail(), [p.uid]: p.email }, from: currentUser.uid, fromEmail: myEmail(), fromAcc: acc, tmplId: t.tmplId,
         to: p.uid, toEmail: p.email, status: 'pending', at: now, tpl })
-        .then(() => { if (half) halfSet(tmplId); toast('👥 Demande envoyée à ' + shortName(p.email)); pushTo(p.email, meName() + ' te propose une charge fixe partagée : ' + t.name, 'sf|' + id); render(); })
+        .then(() => { if (half && acc === active) halfSet(t.tmplId); toast('👥 Demande envoyée à ' + shortName(p.email)); pushTo(p.email, meName() + ' te propose une charge fixe partagée : ' + t.name, 'sf|' + id); render(); })
         .catch(er => toast(er.code === 'permission-denied' ? '⚠ Refusé par Firebase : les règles Firestore (firestore.rules) doivent être publiées' : '⚠ ' + (er.code || er.message)));
-    } });
 }
 // Demande reçue : accepter (choisir le compte) ou refuser
 function shfixAnswerDialog(id) {
@@ -5852,21 +5857,21 @@ async function shfixAnswer(id, ok, acc, half = !!SHFIX.find(x => x.id === id)?.t
 // Crée une charge fixe (et l'élément du mois en cours, à payer) dans un de mes comptes ; virement automatique si la destination est à moi
 async function fixCreate(src, t, shf) {
   const isDivided = !!t.half, recv = isDivided ? halfOf(t.amount) : num(t.amount);      // recv : ce qui arrive vraiment sur le compte d'en face
-  const k = nowK(), stid = uid(), dtid = uid(), rid = uid(), xid = uid();
+  const k = nowK(), stid = t.tid || uid(), dtid = uid(), rid = uid(), xid = uid();
   const dest = t.xfer && myAcc(t.xfer.acc) && t.xfer.acc !== src ? t.xfer.acc : null;
   const deco = Object.assign({}, t.site ? { site: t.site } : {}, t.img ? { img: t.img } : {});
   const cat = t.cat && t.cat !== 'Virement' ? t.cat : dest ? 'Virement' : (t.cat || 'Autre');
-  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided }, shf ? { shf } : {}, t.every > 1 && !dest ? { every: t.every, anchor: t.anchor } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
-  const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'Prévu', cat, isFixed: true, tmplId: stid, isDivided }, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
+  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided }, shf ? { shf } : {}, t.nc ? { nc: 1 } : {}, t.every > 1 ? { every: t.every, anchor: t.anchor || k } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
+  const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: t.nc || t.paid ? 'Payé' : 'Prévu', cat, isFixed: true, tmplId: stid, isDivided }, t.nc ? { nc: 1 } : {}, src === active && isShared() ? { by: currentUser.email } : {}, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
   const addCat = o => { if (cat && cat !== 'Virement' && o.categories && !o.categories.includes(cat)) o.categories.push(cat); };
-  const nowDue = dueIn(tpl, k);
+  const nowDue = dueIn(tpl, k) && !t.skip;      // skip : déjà payée ce mois-ci autrement
   if (src === active) mutate(() => { addCat(S); if (nowDue) month(k).expenses.unshift(inst); tplAdd('expenses', tpl, shiftK(k, 1)); }, false);
-  else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); });
+  else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); }).then(() => tplLate(src, 'expenses', tpl, k));
   if (!dest) return rid;
-  const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: recv, date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, deco);
+  const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: recv, date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, t.every > 1 ? { every: t.every, anchor: t.anchor || k } : {}, deco);
   const iinst = Object.assign({ id: uid(), name: t.name, amount: recv, date: t.date || '', status: 'En attente', isFixed: true, tmplId: dtid, xfer: { id: xid, kind: 'acc', acc: src, accName: sn, rid } }, deco, isShared(dest) ? { by: currentUser.email } : {});
-  if (dest === active) mutate(() => { month(k).incomes.unshift(iinst); tplAdd('incomes', itpl, shiftK(k, 1)); }, false);
-  else await txMonth(dest, k, m => m.incomes.unshift(iinst), o => o.templates.incomes.push(itpl));
+  if (dest === active) mutate(() => { if (nowDue) month(k).incomes.unshift(iinst); tplAdd('incomes', itpl, shiftK(k, 1)); }, false);
+  else await txMonth(dest, k, m => { if (nowDue) m.incomes.unshift(iinst); }, o => o.templates.incomes.push(itpl)).then(() => tplLate(dest, 'incomes', itpl, k));
   return rid;
 }
 function shfixDrop(id) { db.collection('shfix').doc(id).delete().then(() => render()).catch(() => {}); }
@@ -6174,7 +6179,7 @@ const provision = t => Math.round(num(t.amount) / (t.every > 1 ? t.every : 1) * 
 const freqLabel = e => (FREQS.find(f => f[0] === (e || 1)) || [0, 'Tous les ' + e + ' mois'])[1];
 const freqOptions = v => FREQS.map(([n, l]) => `<option value="${n}" ${(v || 1) === n ? 'selected' : ''}>${l}</option>`).join('');
 function freqHTML(t) {
-  if (t.xfer) return '<span class="note">Chaque mois</span>';
+  if (t.xfer || t.mb || String(t.shf).startsWith('mb|')) return `<span class="note"${t.mb ? ' title="Arrête le partage pour changer la fréquence"' : ''}>${freqLabel(t.every)}</span>`;
   return `<select data-f="every" aria-label="Fréquence">${freqOptions(t.every)}</select>${t.every > 1 ? `<input type="month" data-f="anchor" value="${esc(nextDue(t) || t.anchor)}" aria-label="Prochaine échéance" style="margin-top:4px">` : ''}`;
 }
 // Change la fréquence : à partir du mois en cours ; ce qui est déjà payé n'est jamais retiré
@@ -8253,6 +8258,7 @@ function palSeen(c) { userMut(() => { const y = palOf(c); if (!y) return; delete
    t.share = ce que les parts ne couvrent pas (0 d'habitude) : le montant entier sort du solde de C, mais rien ne compte dans ses statistiques.
    Chaque membre a un virement automatique vers C, dans la catégorie de la charge : modèle marqué shf = 'mb|C|charge'.
    C fait foi. Chacun n'écrit que dans ses comptes et dans C ; la part d'un autre ne change qu'avec son accord. */
+const mbAmt = t => t.nc ? num(t.amount) : cash(t), mbPer = t => t.every > 1 ? freqLabel(t.every).toLowerCase() : 'par mois';      // nc : part sans virement automatique (compte chez moi, rien ne sort du compte)
 const mbKey = (acc, tid) => 'mb|' + acc + '|' + tid, mbTpl = (acc, tid) => (shfTpl(acc).expenses || []).find(t => t.tmplId === tid && t.mb);
 const mbMe = t => (t?.mb?.parts || []).find(p => mine(p.u)), mbNames = t => t.mb.parts.filter(p => num(p.amt) > 0).map(p => mine(p.u) ? 'toi' : shortName(p.e)).join(' et ');
 const mbSum = t => r2(sum(t.mb.parts, p => num(p.amt))), mbRest = (t, a = t.amount) => Math.max(0, r2(num(a) - mbSum(t)));
@@ -8263,8 +8269,8 @@ function mbLinked(acc, tid) { for (const a of allAccs()) { const t = (shfTpl(a).
 // Modifie un compte (modèles et mois ≥ ce mois-ci) : compte affiché ou non
 async function accTx(acc, fn) {
   const k0 = nowK();
-  if (acc === active) { mutate(() => { month(k0); const K = monthsFrom(k0); fn(S, K.map(k => S.months[k]), K); }, false); return; }
-  const ids = (await monthCol(acc).get()).docs.map(d => d.id).filter(k => k >= k0);
+  if (acc === active) { mutate(() => { month(k0); const K = monthsFrom(k0).sort(); fn(S, K.map(k => S.months[k]), K); }, false); return; }
+  const ids = (await monthCol(acc).get()).docs.map(d => d.id).filter(k => k >= k0).sort();
   await db.runTransaction(async tx => {
     const ref = accDoc(acc), s = await tx.get(ref); if (!s.exists) throw new Error('Compte introuvable');
     const D = []; for (const k of ids) { const d = await tx.get(monthCol(acc).doc(k)); if (d.exists) D.push({ k, m: parseSafe(d.data().data) }); }
@@ -8287,9 +8293,9 @@ function mbApply(t, M) {
 }
 const mbEdit = (acc, tid, fn) => accTx(acc, (o, M) => { const t = o.templates.expenses.find(x => x.tmplId === tid); if (!t) return; fn(t); mbApply(t, M); });
 // Crée mon virement, ou relie celui qui existe déjà ; `dup` = recette notée à la main sur C, remplacée par ce virement
-async function mbPay(C, t, amt, src, tid, dup) {
+async function mbPay(C, t, amt, src, tid, dup, auto = true, skip) {
   const key = mbKey(C, t.tmplId), cat = t.cat && t.cat !== 'Virement' ? t.cat : 'Autre'; let rid;
-  if (!tid) rid = await fixCreate(src, { name: t.name, amount: amt, half: 0, date: t.date || '', cat, site: t.site, img: t.img, xfer: { acc: C } }, key);
+  if (!tid) rid = await fixCreate(src, { name: t.name, amount: amt, half: 0, date: t.date || '', cat, site: t.site, img: t.img, every: t.every, anchor: t.anchor, skip, ...(auto ? { xfer: { acc: C } } : { nc: 1 }) }, key);
   else {
     let old; const nr = uid();
     await accTx(src, (o, M) => { const x = o.templates.expenses.find(z => z.tmplId === tid); if (!x) return; old = { name: x.name, a: cash(x) }; rid = x.xfer.rid = x.xfer.rid || nr; x.shf = key; x.amount = amt; x.isDivided = false; delete x.share; const c0 = x.cat; if (!c0 || c0 === 'Virement') x.cat = cat; if (!o.categories.includes(x.cat)) o.categories.push(x.cat);
@@ -8304,10 +8310,12 @@ async function mbPay(C, t, amt, src, tid, dup) {
 }
 // Change le montant de mon virement relié, et la recette d'en face
 async function mbSetPay(C, tid, amt) {
-  const L = mbLinked(C, tid); if (!L || Math.abs(cash(L.t) - amt) < .005) return; const rid = L.t.xfer?.rid;
-  await accTx(L.acc, (o, M) => { const x = o.templates.expenses.find(z => z.tmplId === L.t.tmplId); if (!x) return; x.amount = amt; x.isDivided = false; M.forEach(m => m.expenses.forEach(e => { if (e.tmplId === x.tmplId && e.status !== 'Payé') { e.amount = amt; e.isDivided = false; } })); });
+  const L = mbLinked(C, tid); if (!L || Math.abs(mbAmt(L.t) - amt) < .005) return; const rid = L.t.xfer?.rid;
+  await accTx(L.acc, (o, M) => { const x = o.templates.expenses.find(z => z.tmplId === L.t.tmplId); if (!x) return; x.amount = amt; x.isDivided = false; M.forEach(m => m.expenses.forEach(e => { if (e.tmplId === x.tmplId && (e.nc || e.status !== 'Payé')) { e.amount = amt; e.isDivided = false; } })); });
   if (rid) await accTx(C, (o, M) => { const i = o.templates.incomes.find(z => z.xfer?.rid === rid); if (!i) return; i.amount = amt; M.forEach(m => m.incomes.forEach(e => { if (e.tmplId === i.tmplId && e.status !== 'Reçu') e.amount = amt; })); });
 }
+// Modèle ajouté dans un compte non affiché : les mois suivants déjà ouverts doivent le recevoir aussi (oublié jusqu'à la v69)
+const tplLate = (acc, type, tpl, k) => accTx(acc, (o, M, K) => M.forEach((m, i) => { if (K[i] > k && inRange(tpl, K[i]) && !m[type].some(e => e.tmplId === tpl.tmplId)) m[type].push(instance(type, tpl)); }));
 const mbErr = er => toast('⚠ ' + (er.code || er.message));
 // Choix du compte qui paie : un nouveau virement, ou un virement automatique vers C déjà noté (proposé d'abord s'il ressemble)
 function mbSources(C, t, amt) {
@@ -8322,28 +8330,9 @@ const mbDupOf = (D, v) => D.find((i, n) => v && v === `Oui, « ${i.name} »${D.l
 
 /* ---------- Réglage, depuis le compte commun ---------- */
 function mbDialog(tid) {
-  const C = active, t = S.templates.expenses.find(x => x.tmplId === tid); if (!t) return;
-  if (t.every > 1) return toast('Possible seulement pour une charge qui revient chaque mois');
+  const t = S.templates.expenses.find(x => x.tmplId === tid); if (!t) return;
   if (!(num(t.amount) > 0)) return toast('Indique d’abord le montant de la charge');
-  const P0 = mbMembers(C), even = mbEven(t.amount, P0.length), had = p => t.mb?.parts.find(x => x.u === p.u), L = mbLinked(C, tid), my0 = had(P0[0]) ? num(had(P0[0]).amt) : even[0], src = L ? [] : mbSources(C, t, my0), D = L ? [] : mbDups(C, my0);
-  if (!L && !src.length) return toast('Ajoute d’abord un compte à toi, d’où partira ta part');
-  const st = p => { const h = had(p); return !h || mine(p.u) ? '' : h.ask ? '⏳ Demande en attente : ' + eur(h.ask) : h.no ? 'A refusé' : num(h.amt) > 0 ? '✓ Accepté' : ''; };
-  formDialog({ title: t.name + ' · payée par les membres', ok: t.mb ? 'Enregistrer' : 'Valider', delLabel: 'Arrêter',
-    intro: `<b>${eur(num(t.amount))}</b> prélevés chaque mois sur « ${esc(ACC[C].name)} ». Chacun y vire sa part, et la dépense compte dans <b>ses</b> statistiques, pas dans celles de ce compte. Ce que les parts ne couvrent pas compte ici.`,
-    fields: [...P0.map((p, i) => { const h = had(p); return { id: 'p' + i, label: mine(p.u) ? 'Ma part' : 'Part de ' + esc(shortName(p.e)), type: 'num', value: h ? h.ask || h.amt : even[i], hint: esc(st(p)) || (mine(p.u) ? '' : 'Reçoit une demande à accepter') }; }),
-      ...(L ? [] : [{ id: 'src', label: 'Ma part vient de', type: 'select', options: src.map(x => x.l), value: src[0].l }]), ...mbDupField(D)],
-    onDelete: t.mb ? () => ask('Arrêter ? « ' + t.name + ' » comptera de nouveau dans les statistiques de ce compte. Chacun choisira ensuite s’il garde son virement.', { ok: 'Arrêter', danger: 1 }).then(y => y && mbEdit(C, tid, x => { delete x.mb; delete x.share; }).then(() => toast('Arrêté')).catch(mbErr)) : undefined,
-    onSave: v => {
-      const A = P0.map((p, i) => r2(v['p' + i] || 0)); if (A.some(a => a < 0)) { toast('Une part ne peut pas être négative'); return false; }
-      if (sum(A, a => a) > num(t.amount) + .005) { toast('Les parts dépassent ' + eur(num(t.amount))); return false; } if (!sum(A, a => a)) { toast('Indique au moins une part'); return false; }
-      const say = [], s = src.find(x => x.l === v.src);
-      const parts = P0.map((p, i) => { const h = had(p); if (mine(p.u)) return { u: p.u, e: p.e, amt: A[i] };
-        if (!A[i]) return { u: p.u, e: p.e, amt: 0 }; if (h && !h.no && Math.abs(num(h.amt) - A[i]) < .005) return { u: p.u, e: p.e, amt: h.amt };
-        if (!h || h.ask !== A[i]) say.push(p); return { u: p.u, e: p.e, amt: h ? num(h.amt) : 0, ask: A[i] }; });
-      (async () => { await mbEdit(C, tid, x => { x.mb = { tot: num(x.amount), by: currentUser.uid, parts }; });
-        if (L) await mbSetPay(C, tid, A[0]); else if (A[0] > 0) await mbPay(C, t, A[0], s.acc, s.tid, mbDupOf(D, v.dup));
-        say.forEach(p => pushTo(p.e, meName() + ' te propose de partager une charge : ' + t.name, mbKey(C, tid))); toast(say.length ? '👥 Demande envoyée à ' + say.map(p => shortName(p.e)).join(', ') : 'Parts enregistrées'); render(); })().catch(mbErr);
-    } });
+  return cfForm({ tid });                                     // formulaire unique (app38)
 }
 /* ---------- Demande reçue ---------- */
 const mbAll = () => allAccs().filter(a => isShared(a)).flatMap(a => (shfTpl(a).expenses || []).filter(t => t.mb).map(t => ({ acc: a, t })));
@@ -8354,39 +8343,42 @@ function mbOrphans() {
 }
 const mbCount = () => mbAsks().length + mbOrphans().length;
 function mbAskHTML() {
-  return mbAsks().map(({ acc, t }) => { const p = mbMe(t); return `<div class="row mbask" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${num(p.amt) > 0 ? `Ta part passerait de ${eur(p.amt)} à ${eur(p.ask)} par mois` : `Ta part : ${eur(p.ask)} sur ${eur(num(t.amount))} par mois`}</span></span>
+  return mbAsks().map(({ acc, t }) => { const p = mbMe(t); return `<div class="row mbask" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${num(p.amt) > 0 ? `Ta part passerait de ${eur(p.amt)} à ${eur(p.ask)} ${mbPer(t)}` : `Ta part : ${eur(p.ask)} sur ${eur(num(t.amount))} ${mbPer(t)}`}</span></span>
       <span class="chips"><button class="btn sm p" data-a="mb-yes" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Voir et accepter</button><button class="btn sm" data-a="mb-no" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Refuser</button></span></div>`; }).join('')
-    + mbOrphans().map(({ acc, t, C }) => `<div class="row mborph" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> n’est plus partagée sur ${esc(ACC[C].name)}</span><span class="rs" style="white-space:normal">Ton virement de ${eur(cash(t))} par mois continue</span></span>
+    + mbOrphans().map(({ acc, t, C }) => `<div class="row mborph" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> n’est plus partagée sur ${esc(ACC[C].name)}</span><span class="rs" style="white-space:normal">${t.nc ? 'Ta part' : 'Ton virement'} de ${eur(mbAmt(t))} ${mbPer(t)} continue</span></span>
       <span class="chips"><button class="btn sm p" data-a="mb-stop" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">L’arrêter</button><button class="btn sm" data-a="mb-keep" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Le garder</button></span></div>`).join('');
 }
 function mbAskDialog(C, tid) {
   const t = mbTpl(C, tid), p = mbMe(t); if (!p || !(num(p.ask) > 0)) return toast('Déjà traité ✓');
-  const L = mbLinked(C, tid), src = L ? [] : mbSources(C, t, p.ask), D = L ? [] : mbDups(C, p.ask); if (!L && !src.length) return toast('Ajoute d’abord un compte courant à toi');
+  const L = mbLinked(C, tid), src = L ? [] : mbSources(C, t, p.ask), W = L ? null : mbTwin(C, t), D = L ? [] : mbDups(C, p.ask); if (!L && !src.length) return toast('Ajoute d’abord un compte courant à toi');
   formDialog({ title: '👥 ' + t.name, ok: 'Accepter', delLabel: 'Refuser',
-    intro: `<b>${eur(num(t.amount))}</b> prélevés chaque mois sur « ${esc(ACC[C].name)} ». ${L ? `Ta part passe de ${eur(cash(L.t))} à <b>${eur(p.ask)}</b>.` : `Ta part : <b>${eur(p.ask)}</b>, en virement automatique vers ce compte. Elle compte dans tes dépenses (${esc(t.cat || 'Autre')}).`}`,
-    fields: [...(L ? [] : [{ id: 'src', label: 'Ma part vient de', type: 'select', options: src.map(x => x.l), value: src[0].l }]), ...mbDupField(D)],
-    onDelete: () => mbNo(C, tid), onSave: v => { const s = src.find(x => x.l === v.src); mbYes(C, tid, s, mbDupOf(D, v.dup)).catch(mbErr); } });
+    intro: `<b>${eur(num(t.amount))}</b> ${mbPer(t)}, prélevés sur « ${esc(ACC[C].name)} ». ${L ? `Ta part passe de ${eur(mbAmt(L.t))} à <b>${eur(p.ask)}</b>.` : `Ta part : <b>${eur(p.ask)}</b>. Elle compte dans tes dépenses (${esc(t.cat || 'Autre')}).`}`,
+    fields: [...(L ? [] : [{ id: 'src', label: 'Payée depuis', type: 'select', options: src.map(x => x.l), value: src[0].l }, { id: 'how', label: 'Virement vers ' + esc(ACC[C].name), type: 'select', options: [MB_AUTO, MB_HAND], value: t.mb.na ? MB_HAND : MB_AUTO, hint: 'Si tu le notes toi-même, laisse-le sans catégorie : ta part ne comptera qu’une fois.' }]), ...mbTwinField(W), ...mbDupField(D)],
+    onDelete: () => mbNo(C, tid), onSave: v => { const s = src.find(x => x.l === v.src); mbYes(C, tid, s, mbDupOf(D, v.dup), v.how !== MB_HAND, v.rep === FX_YES ? W : null).catch(mbErr); } });
 }
+const MB_AUTO = 'Automatique', MB_HAND = 'Je le note moi-même';
 let mbBusy = false;
-async function mbYes(C, tid, s, dup) {
+async function mbYes(C, tid, s, dup, auto = true, twin) {
   const t = mbTpl(C, tid), p = mbMe(t), amt = num(p?.ask); if (!(amt > 0) || mbBusy) return; mbBusy = true;
   try {
-    if (mbLinked(C, tid)) await mbSetPay(C, tid, amt); else await mbPay(C, t, amt, s.acc, s.tid, dup);
+    if (mbLinked(C, tid)) await mbSetPay(C, tid, amt); else { const skip = twin ? await mbCut(twin.acc, twin.t.tmplId) : false; await mbPay(C, t, amt, s.acc, auto ? s.tid : null, auto ? dup : null, auto, skip); }
     await mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = amt; if (num(q.ask) === amt) delete q.ask; delete q.no; } });
-    t.mb.parts.filter(x => !mine(x.u)).forEach(x => pushTo(x.e, meName() + ' a accepté sa part : ' + t.name, 'f')); toast('✓ ' + t.name + ' : ' + eur(amt) + ' par mois');
+    t.mb.parts.filter(x => !mine(x.u)).forEach(x => pushTo(x.e, meName() + ' a accepté sa part : ' + t.name, 'f')); toast('✓ ' + t.name + ' : ' + eur(amt) + ' ' + mbPer(t));
   } finally { mbBusy = false; render(); }
 }
 function mbNo(C, tid) {
   const t = mbTpl(C, tid); if (!t) return;
   return mbEdit(C, tid, x => { const q = mbMe(x); if (q) { delete q.ask; q.no = Date.now(); } }).then(() => { t.mb.parts.filter(x => !mine(x.u)).forEach(x => pushTo(x.e, meName() + ' a refusé sa part : ' + t.name, 'f')); toast('Refusé'); render(); }).catch(mbErr);
 }
-async function mbStop(acc, tid, keep) {
-  let rid, C;
-  await accTx(acc, (o, M) => { const t = o.templates.expenses.find(x => x.tmplId === tid); if (!t) return; rid = t.xfer?.rid; C = t.xfer?.acc; delete t.shf; if (keep) return;
-    o.templates.expenses = o.templates.expenses.filter(x => x !== t); M.forEach(m => m.expenses = m.expenses.filter(e => e.tmplId !== tid || e.status === 'Payé')); });
+// Retire ma charge (et la recette d'en face). Ce qui est payé reste ; renvoie vrai si elle était déjà payée ce mois-ci
+async function mbCut(acc, tid, keep) {
+  let rid, C, paid = false;
+  await accTx(acc, (o, M, K) => { const t = o.templates.expenses.find(x => x.tmplId === tid); if (!t) return; rid = t.xfer?.rid; C = t.xfer?.acc; delete t.shf; if (keep) return; paid = K[0] === nowK() && M[0].expenses.some(e => e.tmplId === tid && e.status === 'Payé' && !e.nc);
+    o.templates.expenses = o.templates.expenses.filter(x => x !== t); M.forEach(m => m.expenses = m.expenses.filter(e => e.tmplId !== tid || (e.status === 'Payé' && !e.nc))); });
   if (!keep && rid && myAcc(C)) await accTx(C, (o, M) => { const i = o.templates.incomes.find(z => z.xfer?.rid === rid); if (!i) return; o.templates.incomes = o.templates.incomes.filter(z => z !== i); M.forEach(m => m.incomes = m.incomes.filter(e => e.tmplId !== i.tmplId || e.status === 'Reçu')); });
-  toast(keep ? 'Virement gardé' : 'Virement arrêté'); render();
+  return paid;
 }
+const mbStop = (acc, tid, keep) => mbCut(acc, tid, keep).then(() => { toast(keep ? 'Gardé' : 'Arrêté'); render(); });
 /* ---------- Un montant change ---------- */
 // Montant de la charge modifié sur C (à appeler dans le même mutate) : chaque part suit en proportion, la mienne tout de suite
 function mbRescale(t) {
@@ -8406,12 +8398,12 @@ function mbFromXfer(shf, amt) {
 }
 // « Annuler » a pu remettre un ancien montant d'un seul côté
 function mbUndone() {
-  const C = active; S.templates.expenses.forEach(t => { if (t.mb && num(mbMe(t)?.amt) > 0) mbSetPay(C, t.tmplId, num(mbMe(t).amt)).catch(mbErr); else if (t.shf && num(mbMe(mbTpl(...t.shf.split('|').slice(1)))?.amt) > 0) { mbFromXfer(t.shf, cash(t)); xferTplSync('expenses', t, 'upd', t, nowK()); } });
+  const C = active; S.templates.expenses.forEach(t => { if (t.mb && num(mbMe(t)?.amt) > 0) mbSetPay(C, t.tmplId, num(mbMe(t).amt)).catch(mbErr); else if (t.shf && num(mbMe(mbTpl(...t.shf.split('|').slice(1)))?.amt) > 0) { mbFromXfer(t.shf, mbAmt(t)); if (t.xfer) xferTplSync('expenses', t, 'upd', t, nowK()); } });
 }
 /* ---------- Affichage ---------- */
 const mbRowTxt = x => { const t = S.templates.expenses.find(y => y.tmplId === x.tmplId && y.mb), n = t && mbNames(t), rest = num(x.share); return (n ? 'payé par ' + esc(n) : 'payé par les membres') + (rest > 0 ? ' · ' + eur(rest) + ' sur ce compte' : ''); };
 const mbTag = t => t.mb ? t.mb.parts.filter(p => num(p.amt) || p.ask || p.no).map(p => `<span class="xtag">👥 ${mine(p.u) ? 'Moi' : esc(shortName(p.e))} ${eur(num(p.ask || p.amt))} ${p.ask ? '⏳' : p.no ? '✕' : '✓'}</span>`).join('') : '';
-const mbCan = t => isShared() && !isSavAcc() && !!t && !t.xfer && !shfixOf(active, t.tmplId).length;
+const mbCan = t => isShared() && !isSavAcc() && !!t && !t.xfer;
 
 /* ============================== ÉPARGNE : COMPTES, PROJETS ET LONG TERME (v67) ==============================
    1. Un compte d'épargne de l'appli a sa fiche dans l'onglet Épargne (UI.liv = 'acc:ID'), sans changer de compte affiché.
@@ -8786,7 +8778,7 @@ function vFixes() {
   const del = '<button class="x" data-a="tdel" title="Supprimer" aria-label="Supprimer">' + svg('trash', 17) + '</button>';
   const sav = isSavAcc(), amt = t => `<input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant">`;
   const xtag = (t, ty) => t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (ty === 'incomes' ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : '';
-  const tot = { incomes: r2(sum(T.incomes, t => num(t.amount))), expenses: r2(sum(T.expenses, t => cash(t) / (t.every > 1 ? t.every : 1))) };
+  const tot = { incomes: r2(sum(T.incomes, t => num(t.amount) / (t.every > 1 ? t.every : 1))), expenses: r2(sum(T.expenses, t => mbAmt(t) / (t.every > 1 ? t.every : 1))) };
   const tbl = (ty, h2, add, more, H, cells, none) => `<section class="card fxc"><div class="ch"><h2>${h2}</h2><span class="fxa">${more}<button class="btn sm" data-a="tadd" data-t="${ty}">${svg('plus', 16)} ${add}</button></span></div>
     <div class="tw"><table class="tpl fxt ${ty === 'incomes' ? 'fxi' : 'fxe'}"><thead><tr>${H.map(h => `<th class="${h[1]}">${h[0]}</th>`).join('')}</tr></thead><tbody>${T[ty].map(t => { const C = cells(t); return `<tr data-tpl="${ty}" data-id="${esc(t.tmplId)}">${C.map((c, i) => `<td class="${H[i][1]}">${c}</td>`).join('')}</tr>`; }).join('') || `<tr><td colspan="${H.length}" class="empty">${none}</td></tr>`}</tbody></table></div>${!T[ty].length ? '' : `<div class="fxs"><span>Total par mois</span><b class="num">${eur(tot[ty])}</b></div>`}</section>`;
   $('v-fixes').innerHTML = `<p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
@@ -8794,8 +8786,8 @@ function vFixes() {
     t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${xtag(t, 'incomes')}`, amt(t),
       ...(sav ? [] : [`<select data-f="icat" aria-label="Catégorie"><option value="">${incXfer(t) ? 'Simple transfert' : INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`]), del], 'Aucune recette fixe (salaire, aides…).')}
   ${tbl('expenses', 'Charges fixes', 'Charge fixe', subsBtnHTML(), [['Jour', 'cj'], ['', 'ci'], ['Libellé', 'cl'], ['Montant', 'cm'], ['Catégorie', 'cc'], ['Fréquence', 'cf'], ['Partage', 'cp'], ['Site web (logo)', 'cs'], ['', 'cx']],
-    t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, ico(t, 'expenses', 'sm'), `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${xtag(t, 'expenses')}${shfixTag(t.tmplId)}`, amt(t), `<select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select>`, freqHTML(t),
-      `<button class="half ${t.isDivided || t.share != null ? 'on' : ''}" data-a="thalf" title="Ne compter que ma ${t.share != null ? 'part' : 'moitié'}" aria-pressed="${!!t.isDivided || t.share != null}">½</button>${sav ? '' : `<button class="half" data-a="tshare" title="Partager avec une personne connectée" aria-label="Partager ${esc(t.name)} avec une personne">👥</button>`}`,
+    t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, ico(t, 'expenses', 'sm'), `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${xtag(t, 'expenses')}${shfixTag(t.tmplId)}${t.nc ? '<span class="xtag">👥 Ma part, sans virement auto</span>' : ''}${mbHalf(t) ? '<span class="xtag" style="color:var(--warn)">⚠ ½ ici, rien chez les membres</span>' : ''}${mbCan(t) && (featOn('partage') || t.mb) ? `<button class="half fxsh${t.mb ? ' on' : ''}" data-a="tshare" aria-label="${t.mb ? 'Parts des membres' : 'Partager'} : ${esc(t.name)}">👥 ${t.mb ? 'Parts' : 'Partager'}</button>` : ''}`, amt(t), `<select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select>`, freqHTML(t),
+      mbCan(t) && (featOn('partage') || t.mb) ? '' : `<button class="half ${t.isDivided || t.share != null ? 'on' : ''}" data-a="thalf" title="Ne compter que ma ${t.share != null ? 'part' : 'moitié'}" aria-pressed="${!!t.isDivided || t.share != null}">½</button>${sav ? '' : `<button class="half" data-a="tshare" title="Partager avec une personne connectée" aria-label="Partager ${esc(t.name)} avec une personne">👥</button>`}`,
       `<input data-f="site" value="${esc(t.site || '')}" placeholder="ex. monfournisseur.fr" aria-label="Site web pour le logo">`, del], 'Aucune charge fixe.')}`;
 }
 
@@ -8857,6 +8849,124 @@ function putDialog(key) {
     fields: [{ id: 'v', label: 'Total versé', value: String(e.put).replace('.', ',') }], delLabel: 'Automatique', onDelete: c0 ? () => cfgSet(key, { adj: null }, 'Versements calculés automatiquement') : null,
     onSave: v => { const t = String(v.v).trim().replace(/^[−–]/, '-'), x = t.startsWith('-') ? -parseAmt(t.slice(1)) : parseAmt(t); if (t === '' || !isFinite(x)) { toast('Saisis un montant'); return false; } cfgSet(key, { adj: r2(c0 + x - e.put) || null }, 'Versements corrigés'); } });
 }
+
+/* ---------- Un seul formulaire pour les charges fixes (v70) ----------
+   Ouvert par « + Charge fixe », par « Répéter chaque mois » dans la fiche d'une nouvelle dépense, et par 👥 sur une charge existante (seule la partie « Qui la paie ? »).
+   Compte partagé : parts des membres (app33). Compte simple : proposer la charge à une personne connectée (shfixSend, app16). */
+let F = null;
+const cfMembers = () => mbMembers(F.acc), cfKind = () => isShared(F.acc) ? (featOn('partage') || F.tid ? 'mb' : '') : !F.tid && featOn('partage') && linkedPeople().some(p => p.uid) ? 'who' : '';
+const cfTpl = () => F.tid ? S.templates.expenses.find(x => x.tmplId === F.tid) : null;
+const cfLike = () => ({ tmplId: F.tid, name: F.name, amount: parseAmt(F.amount), cat: F.cat, date: day(F.date), site: F.site, img: F.img, every: F.every, anchor: F.anchor });
+function cfForm(pre = {}) {
+  const t = pre.tid && S.templates.expenses.find(x => x.tmplId === pre.tid), L = t && mbLinked(active, t.tmplId), isB = isShared();
+  F = { tid: t?.tmplId, acc: active, name: t?.name || pre.name || '', amount: fmtIn(t ? t.amount : pre.amount ?? ''), date: String(t?.date ?? pre.date ?? ''), cat: t?.cat || pre.cat || S.categories[0] || 'Autre', every: t?.every || +pre.every || 1, anchor: t?.anchor || nowK(), site: t?.site || pre.site, img: t?.img || pre.img,
+    paid: !!pre.paid, catT: !!pre.name, share: !!t || (isB && S.templates.expenses.some(x => x.mb)), auto: L ? !L.t.nc : !t?.mb?.na, parts: null, src: '', dup: MB_NEW, rep: FX_YES, who: '', how: 1 };
+  if (t?.mb) F.parts = mbMembers(active).map(p => { const h = t.mb.parts.find(x => x.u === p.u); return h ? num(h.ask || h.amt) : 0; });
+  cfPaint(); const d = $('dlg'); d.onclick = null; if (!d.open) d.showModal(); if (!F.tid) $('f_nom')?.focus();
+}
+const FX_YES = 'Oui, la remplacer';
+// La même charge déjà notée à la main sur un de mes comptes : elle compterait deux fois
+function mbTwin(C, t) {
+  const n = norm(t.name); if (!n) return null;
+  for (const a of allAccs()) { if (a === C || ACC[a].kind === 'epargne') continue; const x = (shfTpl(a).expenses || []).find(z => !z.xfer && !z.mb && !String(z.shf).startsWith('mb|') && norm(z.name) === n); if (x) return { acc: a, t: x }; }
+  return null;
+}
+const mbTwinField = W => W ? [{ id: 'rep', label: `« ${esc(W.t.name)} » (${eur(num(W.t.amount))}) est déjà noté sur ${esc(ACC[W.acc].name)}. Est-ce la même charge ?`, type: 'select', options: [FX_YES, MB_NEW], value: FX_YES }] : [];
+const cfSel = (id, opts, v) => `<select class="in" id="f_${id}">${opts.map(o => { const [x, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(x)}"${String(x) === String(v) ? ' selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
+function cfPaint() {
+  const d = $('dlg'), K = cfKind(), t = cfTpl(), C = F.acc, tot = parseAmt(F.amount), mb = K === 'mb' && F.share, who = K === 'who' && F.share, P0 = mb ? cfMembers() : [];
+  if (mb && (!F.parts || F.parts.length !== P0.length)) F.parts = mbEven(tot, P0.length);
+  const L = mb && t ? mbLinked(C, t.tmplId) : null, like = cfLike();
+  F.L = L; F.list = !mb ? [] : [...(L ? [{ acc: L.acc, keep: 1, l: ACC[L.acc].name }] : []), ...mbSources(C, like, F.parts[0]).filter(s => (F.auto || !s.tid) && !(L && !s.tid && s.acc === L.acc)).map(s => s.tid ? s : { ...s, l: ACC[s.acc].name })].map((x, i, A) => A.findIndex(y => y.l === x.l) < i ? { ...x, l: x.l + ' (' + (i + 1) + ')' } : x);
+  if (!F.list.some(s => s.l === F.src)) F.src = F.list[0]?.l || '';
+  F.D = mb && !L && F.auto ? mbDups(C, F.parts[0]) : []; F.W = mb && !L ? mbTwin(C, like) : null;
+  const ppl = linkedPeople().filter(p => p.uid), accs = allAccs().filter(a => ACC[a].kind !== 'epargne'), had = p => t?.mb?.parts.find(x => x.u === p.u);
+  const st = p => { const h = had(p); return !h ? 'Choisit son compte en acceptant' : h.ask ? '⏳ Demande en attente' : h.no ? 'A refusé' : num(h.amt) > 0 ? '✓ Accepté' : ''; };
+  const extra = (f, v) => f.map(x => `<label class="fl">${x.label}${cfSel(x.id, x.options, v)}</label>`).join('');
+  d.innerHTML = `<form class="dw" id="fxform"><div class="dh"><h2>${F.tid ? esc(F.name) + ' · qui la paie ?' : 'Nouvelle charge fixe'}</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
+    ${F.tid ? `<p class="note"><b>${eur(tot)}</b> ${mbPer(t)} sur « ${esc(ACC[C].name)} ».</p>` : `<label class="fl">Nom<input class="in" id="f_nom" value="${esc(F.name)}" placeholder="ex. Loyer" autocomplete="off"></label>
+    <div class="fx2"><label class="fl">Montant total (€)<input class="in" id="f_tot" inputmode="decimal" value="${esc(F.amount)}" placeholder="0,00"></label><label class="fl">Jour<input class="in" id="f_jour" inputmode="numeric" value="${esc(F.date)}" placeholder="JJ"></label></div>
+    <label class="fl">Prélevée sur${cfSel('acc', accs.map(a => [a, ACC[a].name]), C)}</label>
+    <div class="fx2"><label class="fl">Revient${cfSel('every', FREQS, F.every)}</label><label class="fl">Catégorie${cfSel('cat', S.categories.includes(F.cat) ? S.categories : [F.cat, ...S.categories], F.cat)}</label></div>
+    ${F.every > 1 ? `<label class="fl">Prochaine échéance<input class="in" type="month" id="f_anchor" value="${esc(F.anchor)}"></label>` : ''}
+    <label class="chk"><input type="checkbox" id="f_paid"${F.paid ? ' checked' : ''}>Déjà payée ce mois-ci</label>`}
+    ${!K ? (isShared(C) ? '' : '<p class="note">Compte commun ? Invite d’abord l’autre personne dans Paramètres › Ce compte, puis tu pourras partager ses charges.</p>') : `<div class="fl">Qui la paie ?<div class="seg" role="group" aria-label="Qui la paie ?"><button type="button" class="${F.share ? '' : 'on'}" data-s="0" aria-pressed="${!F.share}">${esc(ACC[C].name)} seul</button><button type="button" class="${F.share ? 'on' : ''}" data-s="1" aria-pressed="${!!F.share}">${K === 'mb' ? 'Partagée' : 'Avec une personne'}</button></div></div>`}
+    ${mb ? `${P0.map((p, i) => `<div class="fx2 fxp"><label class="fl">${mine(p.u) ? 'Ma part (€)' : 'Part de ' + esc(shortName(p.e)) + ' (€)'}<input class="in" id="f_p${i}" inputmode="decimal" value="${esc(fmtIn(F.parts[i]))}"></label>${mine(p.u) ? `<label class="fl">Payée depuis${F.list.length ? cfSel('src', F.list.map(s => s.l), F.src) : '<span class="note">Ajoute d’abord un compte à toi</span>'}</label>` : `<span class="note">${esc(st(p))}</span>`}</div>`).join('')}
+      <label class="chk"><input type="checkbox" id="f_auto"${F.auto ? ' checked' : ''}><span><b>Virement automatique vers ${esc(ACC[C].name)}</b><br><small>${F.auto ? 'Noté ' + (F.every > 1 ? 'à chaque échéance' : 'chaque mois') + ' sur les deux comptes' : 'Ta part compte dans tes dépenses. Note le virement toi-même, sans catégorie, pour ne pas la compter deux fois.'}</small></span></label>
+      ${extra(mbTwinField(F.W), F.rep)}${extra(mbDupField(F.D), F.dup)}` : ''}
+    ${who ? `<label class="fl">Avec qui ?${cfSel('who', ppl.map(p => [p.email, shortName(p.email) + ' · ' + p.email]), F.who || ppl[0].email)}</label><label class="fl">Comment ?${cfSel('how', [[1, 'Moitié chacun'], [0, 'Même montant chacun']], F.how)}</label>` : ''}
+    <div class="fxrec" id="fxrec"></div>
+    <div class="dact">${t?.mb ? '<button type="button" class="btn danger" data-del>Arrêter le partage</button>' : ''}<button class="btn p">Enregistrer</button></div></form>`;
+  cfRecap();
+  d.querySelector('[data-x]').onclick = () => d.close();
+  if (t?.mb) d.querySelector('[data-del]').onclick = () => { d.close(); mbEnd(C, t); };
+  d.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { cfRead(); F.share = b.dataset.s === '1'; cfPaint(); });
+  const fm = $('fxform');
+  fm.oninput = e => {
+    const id = e.target.id; if (/^f_p\d$/.test(id)) { const n = cfMembers().length; if (id === 'f_p0' && n === 2) $('f_p1').value = fmtIn(Math.max(0, r2(parseAmt(F.amount) - parseAmt(e.target.value)))); }
+    if (id === 'f_nom') F.nameT = 1; cfRead(); if (id === 'f_tot' && mb) { F.parts = mbEven(parseAmt(F.amount), P0.length); P0.forEach((p, i) => $('f_p' + i).value = fmtIn(F.parts[i])); } cfRecap();
+  };
+  fm.onchange = e => {
+    const id = e.target.id; cfRead(); if (id === 'f_cat') F.catT = true;
+    if (id === 'f_nom' && !F.catT) { const c = autoCat(F.name); if (c) F.cat = c; }
+    if (id === 'f_acc') { F.parts = null; F.share = isShared(F.acc) && (shfTpl(F.acc).expenses || []).some(x => x.mb); F.src = ''; }
+    if (['f_acc', 'f_every', 'f_auto', 'f_nom', 'f_p0', 'f_tot'].includes(id)) setTimeout(() => { if (F && $('fxform') === fm && $('dlg').open) { const a = document.activeElement?.id; cfPaint(); if (a) $(a)?.focus(); } }, 0);
+  };
+  fm.onsubmit = e => { e.preventDefault(); cfSave(); };
+}
+function cfRead() {
+  const v = id => $('f_' + id)?.value, set = (k, id) => { const x = v(id); if (x !== undefined) F[k] = x; };
+  set('name', 'nom'); set('amount', 'tot'); set('date', 'jour'); set('cat', 'cat'); set('acc', 'acc'); set('src', 'src'); set('dup', 'dup'); set('rep', 'rep'); set('who', 'who');
+  if (v('every')) F.every = +v('every'); if (/^\d{4}-\d{2}$/.test(v('anchor') || '')) F.anchor = v('anchor'); if (v('how')) F.how = +v('how');
+  if ($('f_paid')) F.paid = $('f_paid').checked; if ($('f_auto')) F.auto = $('f_auto').checked; if ($('f_p0')) F.parts = F.parts.map((p, i) => r2(parseAmt(v('p' + i))));
+}
+function cfRecap() {
+  const K = cfKind(), tot = r2(parseAmt(F.amount)), mb = K === 'mb' && F.share, c = ACC[F.acc].name, cat = esc(F.cat), R = [];
+  if (!(tot > 0)) return $('fxrec').innerHTML = '<b>Ce qui sera noté</b><span>Indique un montant.</span>';
+  if (mb) { const s = r2(sum(F.parts, a => a)), rest = r2(tot - s), me = F.list.find(x => x.l === F.src);
+    R.push([c, `${F.auto ? eur(s) + ' reçus, ' : ''}${eur(tot)} prélevés. ${rest > .004 ? eur(rest) + ' restent dans ses statistiques' : rest < -.004 ? '⚠ les parts dépassent le total' : 'Rien dans ses statistiques'}`]);
+    if (F.parts[0] > 0 && me) R.push([ACC[me.acc].name, `${F.auto ? 'Virement de ' : 'Part de '}${eur(F.parts[0])}, compté en ${cat}`]);
+    cfMembers().forEach((p, i) => { if (i && F.parts[i] > 0) R.push([shortName(p.e), eur(F.parts[i]) + (cfTpl()?.mb?.parts.some(h => h.u === p.u && !h.no && Math.abs(num(h.amt) - F.parts[i]) < .005) ? ', déjà accepté' : ', dès que la demande est acceptée')]); });
+  } else if (K === 'who' && F.share) R.push([c, `${eur(F.how ? halfOf(tot) : tot)} comptés en ${cat}`], [shortName($('f_who')?.value || ''), 'Reçoit une demande pour la même somme']);
+  else R.push([c, `${eur(tot)} prélevés, comptés en ${cat}`]);
+  $('fxrec').innerHTML = '<b>Ce qui sera noté</b>' + R.map(([a, b]) => `<div><b>${esc(a)}</b><span>${b}</span></div>`).join('');
+}
+function cfSave() {
+  cfRead(); const f = F, tot = r2(parseAmt(f.amount)), K = cfKind(), mb = K === 'mb' && f.share, d = $('dlg');
+  f.name = f.name.trim(); if (!f.name) { $('f_nom')?.focus(); return toast('Donne un nom à la charge'); } if (!(tot > 0)) { $('f_tot')?.focus(); return toast('Indique le montant de la charge'); }
+  const s = f.list.find(x => x.l === f.src);
+  if (mb) {
+    if (f.parts.some(a => a < 0)) return toast('Une part ne peut pas être négative'); if (sum(f.parts, a => a) > tot + .005) return toast('Les parts dépassent ' + eur(tot)); if (!sum(f.parts, a => a)) return toast('Indique au moins une part');
+    if (f.parts[0] > 0 && !s) return toast('Ajoute d’abord un compte à toi, d’où partira ta part');
+  }
+  const p = K === 'who' && f.share && linkedPeople().find(x => x.uid && x.email === f.who), had = cfTpl(), new_ = !f.tid;
+  if (new_ && !mb && !p && K && f.share) return toast('Choisis une personne');
+  if (!new_ && !mb) { d.close(); return had?.mb ? mbEnd(f.acc, had) : undefined; }
+  const t = { ...cfLike(), amount: tot, mb: had?.mb }; if (!(f.every > 1)) { delete t.every; delete t.anchor; }
+  const dup = mbDupOf(f.D, f.dup), W = f.W && f.rep === FX_YES ? f.W : null, A = f.parts;
+  d.close(); F = null;
+  return (async () => {
+    if (new_) { t.tmplId = uid(); await fixCreate(f.acc, { ...t, tid: t.tmplId, mb: undefined, half: p && f.how ? 1 : 0, paid: f.paid }); if (f.acc === active) logActivity('Charge fixe ajoutée : ' + t.name + ' · ' + eur(tot)); }
+    if (mb) { const say = await mbSave(f.acc, t, A, { s, auto: f.auto, dup, twin: W }); toast(say.length ? '👥 Demande envoyée à ' + say.join(', ') : new_ ? 'Charge fixe ajoutée' : 'Parts enregistrées'); }
+    else if (p) await shfixSend(t, f.acc, p, f.how); else toast('Charge fixe ajoutée : ' + t.name);
+    render();
+  })().catch(mbErr);
+}
+// Enregistre les parts : d'abord mon virement, puis le compte commun, puis les demandes. Un échec ne laisse donc jamais « ✓ » sans virement.
+async function mbSave(C, t, A, { s, auto, dup, twin }) {
+  const tid = t.tmplId, P0 = mbMembers(C), had = p => t.mb?.parts.find(x => x.u === p.u), L = mbLinked(C, tid), say = [];
+  const parts = P0.map((p, i) => { const h = had(p); if (mine(p.u)) return { u: p.u, e: p.e, amt: A[i] };
+    if (!A[i]) return { u: p.u, e: p.e, amt: 0 }; if (h && !h.no && Math.abs(num(h.amt) - A[i]) < .005) return { u: p.u, e: p.e, amt: h.amt };
+    if (!h || h.ask !== A[i]) say.push(p); return { u: p.u, e: p.e, amt: h ? num(h.amt) : 0, ask: A[i] }; });
+  if (L && A[0] > 0 && s.keep && !L.t.nc === auto) await mbSetPay(C, tid, A[0]);
+  else { let skip = L ? await mbCut(L.acc, L.t.tmplId) : false; if (twin) skip = await mbCut(twin.acc, twin.t.tmplId) || skip; if (A[0] > 0) await mbPay(C, t, A[0], s.acc, s.tid, dup, auto, skip); }
+  await mbEdit(C, tid, x => { x.mb = { tot: num(x.amount), by: currentUser.uid, parts, ...(auto ? {} : { na: 1 }) }; });
+  shfixOf(C, tid).filter(x => mine(x.from)).forEach(x => shfixDrop(x.id));      // ancienne demande (avant la v66) : remplacée
+  say.forEach(p => pushTo(p.e, meName() + ' te propose de partager une charge : ' + t.name, mbKey(C, tid))); return say.map(p => shortName(p.e));
+}
+const mbEnd = (C, t) => ask('Arrêter ? « ' + t.name + ' » comptera de nouveau dans les statistiques de ce compte. Chacun choisira ensuite s’il garde son virement.', { ok: 'Arrêter', danger: 1 }).then(y => y && mbEdit(C, t.tmplId, x => { delete x.mb; delete x.share; }).then(() => toast('Arrêté')).catch(mbErr));
+// Charge d'un compte commun comptée à moitié ici, sans rien chez les membres (« ½ » ou « Partagée » d'avant la v70)
+const mbHalf = t => mbCan(t) && !t.mb && (t.isDivided || t.share != null) && !shfixOf(active, t.tmplId).length;
 
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
@@ -9133,7 +9243,7 @@ document.addEventListener('click', ev => {
     case 'bank': return bankDialog();
     case 'saving': return savingDialog();
     case 'ob-inc': return openPanel('incomes', null, { repeat: true });
-    case 'ob-fix': return openPanel('expenses', null, { repeat: true });
+    case 'ob-fix': return !SIMPLE() && !isSavAcc() ? cfForm() : openPanel('expenses', null, { repeat: true });
     case 'bud': return budgetDialog(id);
     case 'bud-new': return budgetDialog(null, b.dataset.v);
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
@@ -9179,10 +9289,10 @@ document.addEventListener('click', ev => {
       backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
     case 'addcat': { const v = $('newcat').value.trim(); if (!v || S.categories.includes(v)) return toast('Catégorie vide ou déjà existante'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
     case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
-    case 'tadd': { const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
+    case 'tadd': { if (t === 'expenses' && !isSavAcc()) return cfForm(); const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
         : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
       return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
-    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
+    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
     case 'tdel': { const tr = b.closest('[data-tpl]'); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
@@ -9235,7 +9345,7 @@ document.addEventListener('change', ev => {
     const ic = f === 'name' && ty === 'incomes' && !x.icat && !incXfer(x) && !isSavAcc() ? incAuto(v) : '';
     const old = { name: x.name, amount: x.amount, isDivided: x.isDivided };
     setTimeout(() => { mutate(() => { if (v === '' && (f === 'site' || f === 'icat')) delete x[f]; else x[f] = v; syncTpl(ty, x, [f]); if (f === 'amount' && x.mb) mbRescale(x); else if (f === 'amount' && x.share != null) cmTpl(x.tmplId, num(old.amount) > 0 ? r2(num(x.share) * v / num(old.amount)) : r2(v / 2), ck()); if (c && x.cat !== c && !x.xfer) { x.cat = c; syncTpl(ty, x, ['cat']); } if (ic) { x.icat = ic; syncTpl(ty, x, ['icat']); } }, false);
-      if (x.xfer && ['name', 'amount', 'date', 'site'].includes(f)) xferTplSync(ty, x, 'upd', old).then(() => f === 'amount' && ty === 'expenses' && mbFromXfer(x.shf, cash(x))); }, 0);  // après le déplacement du focus
+      if (x.xfer && ['name', 'amount', 'date', 'site'].includes(f)) xferTplSync(ty, x, 'upd', old).then(() => f === 'amount' && ty === 'expenses' && mbFromXfer(x.shf, cash(x))); else if (x.nc && f === 'amount') mbFromXfer(x.shf, num(x.amount)); }, 0);  // après le déplacement du focus
   }
 });
 function importFile(f) {

@@ -308,8 +308,8 @@ function xferLabel(x, type) {
   return 'Virement';
 }
 // Mois d'un AUTRE compte, modifié dans une transaction (créé à partir de ses charges fixes s'il n'existe pas encore)
-function monthFromMeta(metaStr) {
-  const T = (J(metaStr) || {}).templates || {};
+function monthFromMeta(metaStr, k) {
+  const T0 = (J(metaStr) || {}).templates || {}, due = L => (L || []).filter(t => inRange(t, k)), T = { expenses: due(T0.expenses), incomes: due(T0.incomes), budgets: T0.budgets };
   return { bankBalance: null, savingGoal: null, expenses: (T.expenses || []).map(t => instance('expenses', t)), incomes: (T.incomes || []).map(t => instance('incomes', t)), budgets: (T.budgets || []).map(t => instance('budgets', t)) };
 }
 function txMonth(accId, k, fn, metaFn) {
@@ -317,7 +317,7 @@ function txMonth(accId, k, fn, metaFn) {
     const aRef = accDoc(accId), mRef = monthCol(accId).doc(k);
     const aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) throw new Error('Compte introuvable');
-    const m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
+    const m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta, k);
     const flow = x => sum((x.incomes || []).filter(i => i.status === 'Reçu')) - sum((x.expenses || []).filter(e => e.status === 'Payé'), cash), all = x => sum(x.incomes || []) - sum(x.expenses || [], cash);
     const before = flow(m), beforeAll = all(m);
     fn(m);
@@ -443,6 +443,7 @@ async function saveXfer() {
     try {
       await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
         repeat ? o => o.templates.incomes.push(Object.assign({ tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, auto: true, rid } }, deco)) : null);
+      if (repeat) await tplLate(dest, 'incomes', { tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, rid }, ...deco }, k);
       if (isShared(dest)) accDoc(dest).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: 'Virement reçu de « ' + srcName + ' » · ' + eur(amt), at: Date.now(), month: k }).catch(() => {});
     } catch (e) { toast('⚠ Enregistré ici, mais pas sur « ' + dn + ' » (' + (e.code || e.message) + '). Vérifie ta connexion.'); }
     if (tri) await triSync(src, k, lid);
@@ -505,7 +506,7 @@ async function receiveTransfer(t) {
       const tRef = db.collection('transfers').doc(t.id), aRef = accDoc(acc), mRef = monthCol(acc).doc(t.k || nowK());
       const tS = await tx.get(tRef); if (!tS.exists || tS.data().status !== 'sent') return;
       const aS = await tx.get(aRef), mS = await tx.get(mRef); if (!aS.exists) return;
-      const v = dataOf(tS), m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta);
+      const v = dataOf(tS), m = mS.exists ? parseSafe(mS.data().data) : monthFromMeta(aS.data().meta, t.k || nowK());
       const x = { id: uid(), name: v.label || 'Virement de ' + String(v.fromEmail || '').split('@')[0], amount: num(v.amount), date: day(v.date), status: 'Reçu', isFixed: false, xfer: { id: t.id, kind: 'person', from: v.fromEmail } };
       if (v.site) x.site = v.site; if (v.img) x.img = v.img;
       m.incomes.unshift(x);
@@ -519,7 +520,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v69';
+const APP_VERSION = '1 janv. · v70';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */

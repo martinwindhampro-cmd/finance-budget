@@ -1,7 +1,13 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v69`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v70`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v70 — un seul formulaire pour les charges fixes, partage d'un compte commun** (`app38.js` nouveau, juste après `app37.js` ; `app1/2/3/4/7/15/16/17/33/36.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t82`, `t6/t41/t78` adaptés) :
+> • **`cfForm({name, amount, … } | {tid})`** (fenêtre `#dlg`, état `F`) : ouvert par « + Charge fixe », par « Répéter chaque mois » d'une nouvelle dépense (pas en mode simple, ni en devise, ni en voyage) et par 👥 / `mbDialog`. Compte prélevé au choix, parts, compte qui paie, virement auto ou non, résumé avant d'enregistrer. Toute création passe par `fixCreate`.
+> • **Cause du bug « vu sur C, pas chez A ni B »** : « ½ » et « Partagée » sur un compte commun ne notaient rien ailleurs. Ces choix n'y sont plus proposés pour une charge fixe ; les anciennes sont signalées (`mbHalf`), jamais changées seules. Deuxième défaut : un modèle ajouté à un compte non affiché manquait dans les mois suivants déjà ouverts → **après tout `txMonth` qui ajoute un modèle, appeler `tplLate`**.
+> • **Sans virement auto** : `mb.na` sur C (choix proposé aux autres) ; chez le membre, modèle `nc: 1` (compte dans ses dépenses, rien ne sort du solde, toujours « Payé »). Montant d'une part : `mbAmt(t)`, pas `cash`.
+> • **Charges non mensuelles** : `every` / `anchor` suivent aussi sur les virements et recettes des membres. Pour changer la fréquence, arrêter le partage.
+> • **Même charge déjà notée à la main** (`mbTwin`) : proposé de la remplacer ; ce qui est payé reste, et n'est pas compté deux fois ce mois-ci.
 > **v69 — versements séparés des vrais gains** (`app37.js` nouveau, juste après `app36.js` ; `app1/4/28/29/30/34/35.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t81`) :
 > • **`gPts(clé)`** = points de `basePts` avec `g`, le gain cumulé depuis le solde de départ. Versé = valeur − départ − `g`. `totPts` additionne les `g`. Dès que les points portent `g`, `curveHTML` affiche le gain (€ et %) puis « Versé » ; s'il y a eu des versements, les pointillés suivent l'argent versé et l'échelle en % est masquée. Titres et projets : sans `g`, inchangés.
 > • **PEA, CTO** : argent versé = espèces + prix d'achat − `a.rg` (gains encaissés : ventes, dividendes saisis dans « Espèces »), noté par jour dans `a.days[].k`. Jours d'avant la v69 sans `k` : versements replacés sur les plus fortes hausses (`pfGain`), total exact, dates estimées.
@@ -208,7 +214,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app37` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app38` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 

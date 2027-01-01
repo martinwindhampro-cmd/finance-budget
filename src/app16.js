@@ -43,16 +43,18 @@ function shfixDialog(tmplId) {
     intro: `<b>${esc(shfixWhat(t))}</b><br>La personne reçoit une demande. Si elle accepte, la même charge fixe est ajoutée dans ses comptes (elle choisit le compte d'où elle part). <br>« Moitié » : seule ta part est déduite chez toi, à partir de ce qui n’est pas encore payé.`,
     fields: [{ id: 'how', label: 'Comment ?', type: 'select', options: [SH_HALF(t.amount), SH_FULL(t.amount)], value: SH_HALF(t.amount) }, { id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
     onSave: v => {
-      const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false; const half = v.how === SH_HALF(t.amount) ? 1 : 0;
+      const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false; shfixSend(t, active, p, v.how === SH_HALF(t.amount) ? 1 : 0);
+    } });
+}
+function shfixSend(t, acc, p, half) {
       const tpl = { name: t.name, amount: num(t.amount), half, date: t.date || '', cat: t.cat || '' }; if (t.every > 1) { tpl.every = t.every; tpl.anchor = t.anchor; }
       if (t.site) tpl.site = t.site; if (t.img && t.img.length < 60000) tpl.img = t.img;
       if (t.xfer?.kind === 'acc' && t.xfer.acc) tpl.xfer = { acc: t.xfer.acc, accName: ACC[t.xfer.acc]?.name || t.xfer.accName || '' };
       const id = uid(), now = Date.now();
-      db.collection('shfix').doc(id).set({ members: [currentUser.uid, p.uid], emails: { [currentUser.uid]: myEmail(), [p.uid]: p.email }, from: currentUser.uid, fromEmail: myEmail(), fromAcc: active, tmplId,
+      return db.collection('shfix').doc(id).set({ members: [currentUser.uid, p.uid], emails: { [currentUser.uid]: myEmail(), [p.uid]: p.email }, from: currentUser.uid, fromEmail: myEmail(), fromAcc: acc, tmplId: t.tmplId,
         to: p.uid, toEmail: p.email, status: 'pending', at: now, tpl })
-        .then(() => { if (half) halfSet(tmplId); toast('👥 Demande envoyée à ' + shortName(p.email)); pushTo(p.email, meName() + ' te propose une charge fixe partagée : ' + t.name, 'sf|' + id); render(); })
+        .then(() => { if (half && acc === active) halfSet(t.tmplId); toast('👥 Demande envoyée à ' + shortName(p.email)); pushTo(p.email, meName() + ' te propose une charge fixe partagée : ' + t.name, 'sf|' + id); render(); })
         .catch(er => toast(er.code === 'permission-denied' ? '⚠ Refusé par Firebase : les règles Firestore (firestore.rules) doivent être publiées' : '⚠ ' + (er.code || er.message)));
-    } });
 }
 // Demande reçue : accepter (choisir le compte) ou refuser
 function shfixAnswerDialog(id) {
@@ -82,21 +84,21 @@ async function shfixAnswer(id, ok, acc, half = !!SHFIX.find(x => x.id === id)?.t
 // Crée une charge fixe (et l'élément du mois en cours, à payer) dans un de mes comptes ; virement automatique si la destination est à moi
 async function fixCreate(src, t, shf) {
   const isDivided = !!t.half, recv = isDivided ? halfOf(t.amount) : num(t.amount);      // recv : ce qui arrive vraiment sur le compte d'en face
-  const k = nowK(), stid = uid(), dtid = uid(), rid = uid(), xid = uid();
+  const k = nowK(), stid = t.tid || uid(), dtid = uid(), rid = uid(), xid = uid();
   const dest = t.xfer && myAcc(t.xfer.acc) && t.xfer.acc !== src ? t.xfer.acc : null;
   const deco = Object.assign({}, t.site ? { site: t.site } : {}, t.img ? { img: t.img } : {});
   const cat = t.cat && t.cat !== 'Virement' ? t.cat : dest ? 'Virement' : (t.cat || 'Autre');
-  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided }, shf ? { shf } : {}, t.every > 1 && !dest ? { every: t.every, anchor: t.anchor } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
-  const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'Prévu', cat, isFixed: true, tmplId: stid, isDivided }, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
+  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided }, shf ? { shf } : {}, t.nc ? { nc: 1 } : {}, t.every > 1 ? { every: t.every, anchor: t.anchor || k } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
+  const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: t.nc || t.paid ? 'Payé' : 'Prévu', cat, isFixed: true, tmplId: stid, isDivided }, t.nc ? { nc: 1 } : {}, src === active && isShared() ? { by: currentUser.email } : {}, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
   const addCat = o => { if (cat && cat !== 'Virement' && o.categories && !o.categories.includes(cat)) o.categories.push(cat); };
-  const nowDue = dueIn(tpl, k);
+  const nowDue = dueIn(tpl, k) && !t.skip;      // skip : déjà payée ce mois-ci autrement
   if (src === active) mutate(() => { addCat(S); if (nowDue) month(k).expenses.unshift(inst); tplAdd('expenses', tpl, shiftK(k, 1)); }, false);
-  else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); });
+  else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); }).then(() => tplLate(src, 'expenses', tpl, k));
   if (!dest) return rid;
-  const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: recv, date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, deco);
+  const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: recv, date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, t.every > 1 ? { every: t.every, anchor: t.anchor || k } : {}, deco);
   const iinst = Object.assign({ id: uid(), name: t.name, amount: recv, date: t.date || '', status: 'En attente', isFixed: true, tmplId: dtid, xfer: { id: xid, kind: 'acc', acc: src, accName: sn, rid } }, deco, isShared(dest) ? { by: currentUser.email } : {});
-  if (dest === active) mutate(() => { month(k).incomes.unshift(iinst); tplAdd('incomes', itpl, shiftK(k, 1)); }, false);
-  else await txMonth(dest, k, m => m.incomes.unshift(iinst), o => o.templates.incomes.push(itpl));
+  if (dest === active) mutate(() => { if (nowDue) month(k).incomes.unshift(iinst); tplAdd('incomes', itpl, shiftK(k, 1)); }, false);
+  else await txMonth(dest, k, m => { if (nowDue) m.incomes.unshift(iinst); }, o => o.templates.incomes.push(itpl)).then(() => tplLate(dest, 'incomes', itpl, k));
   return rid;
 }
 function shfixDrop(id) { db.collection('shfix').doc(id).delete().then(() => render()).catch(() => {}); }

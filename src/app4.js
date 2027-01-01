@@ -87,7 +87,7 @@ document.addEventListener('click', ev => {
     case 'bank': return bankDialog();
     case 'saving': return savingDialog();
     case 'ob-inc': return openPanel('incomes', null, { repeat: true });
-    case 'ob-fix': return openPanel('expenses', null, { repeat: true });
+    case 'ob-fix': return !SIMPLE() && !isSavAcc() ? cfForm() : openPanel('expenses', null, { repeat: true });
     case 'bud': return budgetDialog(id);
     case 'bud-new': return budgetDialog(null, b.dataset.v);
     case 'calday': UI.calDay = UI.calDay === +b.dataset.v ? null : +b.dataset.v; return render();
@@ -133,10 +133,10 @@ document.addEventListener('click', ev => {
       backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
     case 'addcat': { const v = $('newcat').value.trim(); if (!v || S.categories.includes(v)) return toast('Catégorie vide ou déjà existante'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
     case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
-    case 'tadd': { const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
+    case 'tadd': { if (t === 'expenses' && !isSavAcc()) return cfForm(); const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
         : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
       return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
-    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
+    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
     case 'tdel': { const tr = b.closest('[data-tpl]'); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
@@ -189,7 +189,7 @@ document.addEventListener('change', ev => {
     const ic = f === 'name' && ty === 'incomes' && !x.icat && !incXfer(x) && !isSavAcc() ? incAuto(v) : '';
     const old = { name: x.name, amount: x.amount, isDivided: x.isDivided };
     setTimeout(() => { mutate(() => { if (v === '' && (f === 'site' || f === 'icat')) delete x[f]; else x[f] = v; syncTpl(ty, x, [f]); if (f === 'amount' && x.mb) mbRescale(x); else if (f === 'amount' && x.share != null) cmTpl(x.tmplId, num(old.amount) > 0 ? r2(num(x.share) * v / num(old.amount)) : r2(v / 2), ck()); if (c && x.cat !== c && !x.xfer) { x.cat = c; syncTpl(ty, x, ['cat']); } if (ic) { x.icat = ic; syncTpl(ty, x, ['icat']); } }, false);
-      if (x.xfer && ['name', 'amount', 'date', 'site'].includes(f)) xferTplSync(ty, x, 'upd', old).then(() => f === 'amount' && ty === 'expenses' && mbFromXfer(x.shf, cash(x))); }, 0);  // après le déplacement du focus
+      if (x.xfer && ['name', 'amount', 'date', 'site'].includes(f)) xferTplSync(ty, x, 'upd', old).then(() => f === 'amount' && ty === 'expenses' && mbFromXfer(x.shf, cash(x))); else if (x.nc && f === 'amount') mbFromXfer(x.shf, num(x.amount)); }, 0);  // après le déplacement du focus
   }
 });
 function importFile(f) {

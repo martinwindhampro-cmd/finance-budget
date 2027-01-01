@@ -32,7 +32,7 @@ run(async () => {
   w.eval("go('accueil');cur=keyDate(nowK());openPanel('expenses')"); await wait(80);
   await type(w, '#pn-a', '600'); await type(w, '#pn-n', 'Taxe foncière');
   await click(w, '#panel [data-p=repeat]');
-  await change(w, '#pn-every', '12'); await click(w, '#panel [data-p=save]'); await wait(500);
+  await change(w, '#f_every', '12'); w.document.querySelector('#dlg form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(500);
   const tf = J(w, "S.templates.expenses.find(t=>t.name==='Taxe foncière')||null");
   ok('Nouvelle dépense répétée « chaque année »', !!tf && tf.every === 12 && tf.anchor === K(0), JSON.stringify(tf));
   ok('Elle ne revient pas le mois prochain', !has(1, tf && tf.tmplId));
