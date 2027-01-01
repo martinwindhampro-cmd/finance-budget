@@ -568,7 +568,7 @@ async function payDelete(id, pid) {
 // Un « objectif » qui était en fait un remboursement → devient une avance
 function goalToDebt(g) {
   $('dlg').close();
-  const payments = num(g.saved) > 0 ? [{ id: uid(), amount: num(g.saved), date: todayISO(), label: 'Déjà remboursé (repris de l\'objectif)', from: '', fromName: 'Autre', to: '', toName: '', k: nowK(), inc: '', xid: '', by: currentUser.uid }] : [];
+  const payments = num(g.saved) > 0 ? [{ id: uid(), amount: num(g.saved), date: todayISO(), label: 'Déjà remboursé (repris du projet)', from: '', fromName: 'Autre', to: '', toName: '', k: nowK(), inc: '', xid: '', by: currentUser.uid }] : [];
   debtDialog(null, { name: g.name.replace(/^rembours[ée]+s?\s*/i, '').replace(/^\w/, c => c.toUpperCase()), amount: g.target, emo: g.emo && g.emo !== '🎯' ? g.emo : '💸', payments, fromGoal: g.id, lender: { kind: 'acc', acc: active } });
 }
 

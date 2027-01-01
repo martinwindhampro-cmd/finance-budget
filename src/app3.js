@@ -42,7 +42,7 @@ function simHTML(tot) {
       ${svRange('years', 'Durée', 1, 50, 1, ' ans')}
       <button class="lnk" data-a="svmore" style="align-self:flex-start">${UI.svMore ? 'Moins d\'options' : 'Plus d\'options (capital, salaire, inflation…)'}</button>
       ${UI.svMore ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-        ${svNum('capital', 'Capital de départ', '€')}${svNum('goal', 'Objectif', '€')}
+        ${svNum('capital', 'Capital de départ', '€')}${svNum('goal', 'Montant visé', '€')}
         ${p.mode === 'pct' ? svNum('salary', 'Salaire net mensuel', '€') + svNum('salGrowth', 'Hausse du salaire / an', '%') : svNum('raise', 'Hausse du versement / an', '%')}
         ${svNum('bonus', 'Versement exceptionnel / an', '€')}${svNum('infl', 'Inflation / an', '%')}
       </div>
@@ -53,9 +53,10 @@ function simHTML(tot) {
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px" id="sv-res"></div>
   </section>`;
 }
+const svUnit = (f, v, u) => f === 'years' && num(v) < 2 ? ' an' : u;
 function svRange(f, l, min, max, step, u) {
   const v = sv()[f];
-  return `<label class="fl"><span style="display:flex;justify-content:space-between;font-size:calc(13*var(--u));color:var(--ink2)">${l} <b class="num" style="color:var(--ink)" data-svl="${f}">${String(v).replace('.', ',')}${u}</b></span><input type="range" data-sv="${f}" data-u="${u}" min="${min}" max="${max}" step="${step}" value="${v}" style="accent-color:var(--acc);height:24px"></label>`;
+  return `<label class="fl"><span style="display:flex;justify-content:space-between;font-size:calc(13*var(--u));color:var(--ink2)">${l} <b class="num" style="color:var(--ink)" data-svl="${f}">${String(v).replace('.', ',')}${svUnit(f, v, u)}</b></span><input type="range" data-sv="${f}" data-u="${u}" min="${min}" max="${max}" step="${step}" value="${v}" style="accent-color:var(--acc);height:24px"></label>`;
 }
 const svNum = (f, l, u) => `<label class="fl">${l}<span style="display:flex;align-items:center;gap:6px"><input class="in" type="number" step="any" inputmode="decimal" data-sv="${f}" value="${sv()[f]}" style="text-align:right"><small>${u}</small></span></label>`;
 function svResults() {
@@ -68,7 +69,7 @@ function svResults() {
       <div class="kp"><span>Intérêts ${tip('intérêts', 'Intérêts gagnés', eq([['Capital final', eur0(c.cap)], ['− Total versé', eur0(c.cv + dep)]], ['= Intérêts', eur0(gain)]), 'lf')}</span><b>${eur0(gain)}</b><small>${c.cap > 0 ? Math.round(gain / c.cap * 100) : 0} % du capital final</small></div>
     </div>
     <div class="cvh" style="height:240px"><canvas id="c-sv"></canvas></div>
-    <div class="legend" style="font-size:calc(12*var(--u))"><span>1er versement : <b class="num">${eur(c.d1)}</b></span>${num(p.goal) > 0 ? `<span>Objectif ${eur0(p.goal)} : <b>${c.gm ? 'dans ' + gmTxt(c.gm) : 'non atteint'}</b></span>` : ''}<span style="margin-left:auto">Prudent <b class="num">${eur0(lo.cap)}</b> · Dynamique <b class="num">${eur0(hi.cap)}</b></span></div>`;
+    <div class="legend" style="font-size:calc(12*var(--u))"><span>1er versement : <b class="num">${eur(c.d1)}</b></span>${num(p.goal) > 0 ? `<span>Montant visé, ${eur0(p.goal)} : <b>${c.gm ? 'dans ' + gmTxt(c.gm) : 'non atteint'}</b></span>` : ''}<span style="margin-left:auto">Prudent <b class="num">${eur0(lo.cap)}</b> · Dynamique <b class="num">${eur0(hi.cap)}</b></span></div>`;
   const ds = (l, r, col, w, dash) => ({ label: l, data: r.rows.map(x => Math.round(x.cap)), borderColor: col, backgroundColor: col, tension: .25, pointRadius: 0, borderWidth: w, borderDash: dash || [] });
   chart('c-sv', { type: 'line', data: { labels: c.rows.map(r => r.y ? 'An ' + r.y : 'Auj.'), datasets: [ds('Capital', c, '#0F766E', 3), ds('Prudent', lo, '#F59E0B', 1.5, [3, 3]), ds('Dynamique', hi, '#10B981', 1.5, [3, 3]),
     { label: 'Total versé', data: c.rows.map(x => Math.round(x.cv + dep)), borderColor: '#94A3B8', backgroundColor: '#94A3B8', borderDash: [6, 4], pointRadius: 0, borderWidth: 2 }] }, options: chartOpts() });
@@ -146,7 +147,7 @@ function goMonth(k) { cur = keyDate(k); go('mouvements'); }
 function exportCSV() {
   const R = hRows(), f = v => String(Math.round(v * 100) / 100).replace('.', ',');
   const L = [['Mois','Recettes','Dépenses','Flux net',"Taux d'épargne %",'Épargne prévue','Solde début','Solde fin','Solde fin : origine','Écart avec les opérations','Recettes à recevoir','Charges fixes à payer'], ...R.map(r => [r.k, f(r.inc), f(r.out), f(r.net), r.tx == null ? '' : f(r.tx), f(r.sav), f(r.start), f(r.end), r.src === 'real' ? 'réel' : r.src === 'est' ? 'estimé' : 'calculé', r.gap ? f(r.gap) : '', f(r.wInc), f(r.wOut)])];
-  download('historique_budget_' + new Date().toISOString().slice(0, 10) + '.csv', '﻿' + L.map(x => x.join(';')).join('\n'), 'text/csv;charset=utf-8');
+  download('historique_budget_' + todayISO() + '.csv', '﻿' + L.map(x => x.join(';')).join('\n'), 'text/csv;charset=utf-8');
   toast('CSV exporté (' + R.length + ' mois)');
 }
 function download(name, content, type) {

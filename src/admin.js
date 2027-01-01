@@ -309,6 +309,7 @@ async function loadHist() {
     return `<tr><td>${dt(h.at)}</td><td>${esc(h.action)}${prev ? `<br><span class="note">+${add} −${rem} ~${chg}</span>` : ''}</td><td>${+h.n || 0}</td><td>${i === 0 ? '<span class="note">actuelle</span>' : `<button class="btn sm" data-a="restore" data-id="${esc(h.id)}">Restaurer</button>`}</td></tr>`;
   }).join('')}</table>` : '<p class="note">Aucune modification enregistrée pour l’instant.</p>';
 }
+const dayFile = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, "0")).join("-"); };
 function download(name, text, type) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -677,8 +678,8 @@ document.addEventListener('click', async ev => {
     case 'del': if (x && await ask('Supprimer « ' + x.w + ' » ? Tu pourras la retrouver dans l’historique.', 'Supprimer', true)) { if (await commit('Suppression de « ' + x.w + ' »', items => items.filter(i => i.id !== id))) toast('Supprimée'); } return;
     case 'import': { const P = importPlan(parseLines(IMP)).filter(r => r.e && r.st !== 'same'); if (!P.length) return;
       if (await commit('Import de ' + plural(P.length, 'ligne', 'lignes'), items => upsert(items, P.map(r => r.e)))) { IMP = ''; toast(plural(P.length, 'ligne importée', 'lignes importées')); render(); } return; }
-    case 'exp-json': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ v: T.v, items: T.items }, null, 1), 'application/json');
-    case 'exp-csv': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.csv', 'mot;categorie;site;entier;actif;note;nom\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note, i.nom].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
+    case 'exp-json': return download('correspondances-' + dayFile() + '.json', JSON.stringify({ v: T.v, items: T.items }, null, 1), 'application/json');
+    case 'exp-csv': return download('correspondances-' + dayFile() + '.csv', 'mot;categorie;site;entier;actif;note;nom\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note, i.nom].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
     case 'restore': { const h = (HIST || []).find(y => y.id === id); if (!h) return;
       if (await ask('Remettre la table comme elle était le ' + dt(h.at) + ' (' + plural(+h.n || 0, 'entrée', 'entrées') + ') ?', 'Restaurer')) { const items = (h.items || []).map(mapClean).filter(Boolean); if (await commit('Restauration de la version du ' + dt(h.at), () => items)) toast('Version restaurée'); } return; }
   }

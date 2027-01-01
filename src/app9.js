@@ -63,12 +63,12 @@ function goalInfo(g) {
 }
 function goalsHTML() {
   const G = goals();
-  return `<section class="card sl" aria-label="Mes objectifs">
-    <div class="slh"><h2>Mes objectifs</h2><button class="lnk" data-a="goal-new">Ajouter</button></div>
+  return `<section class="card sl" aria-label="Mes projets">
+    <div class="slh"><h2>Mes projets</h2><button class="lnk" data-a="goal-new">Ajouter</button></div>
     ${G.length ? `<div class="goals">${G.map(g => { const i = goalInfo(g);
       return `<div class="goal${i.done ? ' done' : ''}"><button class="goalb" data-a="goal-edit" data-id="${g.id}">
         <span class="gring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle class="on" cx="28" cy="28" r="24" pathLength="100" stroke-dasharray="${Math.max(.01, i.p).toFixed(1)} 100"${i.p > 0 ? '' : ' stroke-opacity="0"'} transform="rotate(-90 28 28)"/></svg><i>${esc(g.emo || '🎯')}</i></span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
-        <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Objectif atteint !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
+        <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Projet financé !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
         ${i.done ? '' : `<button class="btn sm" data-a="goal-add" data-id="${g.id}">+ Ajouter</button>`}</div></div>`; }).join('')}</div>`
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
   </section>`;
@@ -128,7 +128,7 @@ function loanDialog(id) {
       { id: 'day', label: 'Jour du prélèvement', value: l?.day || '', ph: 'ex. 5' },
       { id: 'ins', label: 'Assurance par mois (facultatif)', type: 'num', value: l?.ins, ph: '0' },
       { id: 'pay', label: 'Mensualité hors assurance (si tu la connais)', type: 'num', value: l?.pay, ph: 'calculée automatiquement', hint: 'Laisse vide : l\'app la calcule. Remplis-la si ton contrat indique un montant un peu différent.' }],
-    onDelete: l ? () => { ask('Supprimer ce crédit ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
+    onDelete: l ? () => { ask('Supprimer le crédit « ' + l.name + ' » ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
     onSave: v => {
       if (!v.name) return bad('name', 'Donne un nom au crédit');
       if (!(v.capital > 0)) return bad('capital', 'Indique le montant emprunté');
@@ -159,7 +159,7 @@ function loanView(id) {
       <div class="kp" style="box-shadow:none;background:var(--soft)"><span>Dernière échéance</span><b>${mlab(c.end)}</b><small>${Math.max(0, c.n - c.paid)} mois restants</small></div>
       <div class="kp" style="box-shadow:none;background:var(--soft)"><span>Coût total du crédit</span><b class="num">${eur(c.cost)}</b><small>intérêts ${eur(c.interest)}${c.ins ? ' + assurance ' + eur(c.insTotal) : ''}</small></div>
     </div>
-    <p class="note" style="font-size:calc(13*var(--u))">Emprunté : <b>${eur(c.C)}</b> à ${String(num(l.rate)).replace('.', ',')} % sur ${c.n} mois${c.n >= 12 ? ' (' + (c.n / 12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ans)' : ''}. Intérêts déjà payés : ${eur(c.interestPaid)}.${l.fixed ? ' Mensualité incluse dans tes charges fixes.' : ''}</p>
+    <p class="note" style="font-size:calc(13*var(--u))">Emprunté : <b>${eur(c.C)}</b> à ${String(num(l.rate)).replace('.', ',')} % sur ${c.n} mois${c.n >= 12 ? ' (' + (c.n / 12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + (c.n < 24 ? ' an)' : ' ans)') : ''}. Intérêts déjà payés : ${eur(c.interestPaid)}.${l.fixed ? ' Mensualité incluse dans tes charges fixes.' : ''}</p>
     <div class="tw"><table class="tpl" style="font-size:calc(13*var(--u))"><thead><tr><th>Année</th><th style="text-align:right">Capital</th><th style="text-align:right">Intérêts</th><th style="text-align:right">Reste dû</th></tr></thead><tbody>
       ${years.map(([y, n, cap, it, rest]) => `<tr${y === String(new Date().getFullYear()) ? ' style="background:var(--acc-s)"' : ''}><td>${y}${n < 12 ? ` <small style="color:var(--mute)">(${n} mois)</small>` : ''}</td><td class="num" style="text-align:right">${eur0(cap)}</td><td class="num" style="text-align:right">${eur0(it)}</td><td class="num" style="text-align:right">${eur0(rest)}</td></tr>`).join('')}
     </tbody></table></div>

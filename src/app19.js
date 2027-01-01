@@ -112,17 +112,20 @@ function catCustom(c, base) {
   const s = S && S.catStyle && Object.prototype.hasOwnProperty.call(S.catStyle, c) ? S.catStyle[c] : null; if (!s) return base;
   return { col: /^#[0-9a-f]{6}$/i.test(s.col || '') ? s.col : base.col, ic: s.ic && Object.prototype.hasOwnProperty.call(IP, s.ic) ? s.ic : base.ic };
 }
+// Noms français des icônes (une icône sans nom ici n'est pas proposée)
+const ICO_FR = { home: 'Maison', bolt: 'Éclair', shield: 'Bouclier', phone: 'Téléphone', card: 'Carte bancaire', cart: 'Chariot', bus: 'Bus', health: 'Croix santé', ticket: 'Billet', tag: 'Étiquette', swap: 'Flèches',
+  gift: 'Cadeau', users: 'Personnes', wallet: 'Portefeuille', leaf: 'Feuille' };
 function categoryDialog(i) {
   const c = S.categories[i]; if (c === undefined) return;
-  const cur = catInfo(c), icons = [...new Set(DC.map(d => catInfo(d).ic).concat(['tag', 'car', 'gift', 'heart', 'plane', 'users', 'wallet', 'leaf']))].filter(n => IP[n]);
+  const cur = catInfo(c), icons = [...new Set(DC.map(d => catInfo(d).ic).concat(['tag', 'gift', 'users', 'wallet', 'leaf']))].filter(n => IP[n] && ICO_FR[n]);
   const colName = (CAT_COLORS.find(x => x[1].toLowerCase() === cur.col.toLowerCase()) || ['Actuelle'])[0];
   formDialog({ title: 'Catégorie · ' + c, fields: [{ id: 'name', label: 'Nom', value: c, hint: 'Tout l\'historique suit le nouveau nom.' },
     { id: 'col', label: 'Couleur', type: 'select', options: (colName === 'Actuelle' ? ['Actuelle'] : []).concat(CAT_COLORS.map(x => x[0])), value: colName },
-    { id: 'ic', label: 'Icône', type: 'select', options: icons, value: cur.ic }],
+    { id: 'ic', label: 'Icône', type: 'select', options: (ICO_FR[cur.ic] ? [] : ['Actuelle']).concat(icons.map(n => ICO_FR[n])), value: ICO_FR[cur.ic] || 'Actuelle' }],
     onSave: r => {
       const name = String(r.name).trim(); if (!renameCategory(c, name)) return false;
-      const col = (CAT_COLORS.find(x => x[0] === r.col) || [])[1] || cur.col;
-      if (col !== cur.col || r.ic !== cur.ic) setCategoryStyle(name, col, r.ic);
+      const col = (CAT_COLORS.find(x => x[0] === r.col) || [])[1] || cur.col, ic = icons.find(n => ICO_FR[n] === r.ic) || cur.ic;
+      if (col !== cur.col || ic !== cur.ic) setCategoryStyle(name, col, ic);
     } });
 }
 

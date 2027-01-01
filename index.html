@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-7avP+5RpzY+S64i6BsIJptyvAdk0gvixJjrvpX193lw=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-WFmIGD94iwc9r05uZnO4QvMK+dOwEH+OYW+a0AULn2Q=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -36,9 +36,9 @@ applyTheme();try{if(localStorage.getItem('mode')==='simple')document.documentEle
 :root{
   --u:calc(1rem/16);   /* 1 « px » de texte : suit la taille de texte choisie sur le téléphone */
   --bg:#F3F4F8; --card:#FFFFFF; --soft:#F3F4F8; --hov:#F6F7FB;
-  --ink:#151A2D; --ink2:#4A5068; --mute:#6B7189; --line:#E6E8F0;
-  --acc:#4338CA; --acc-d:#3730A3; --acc-s:#E7E7FB; --acc-l:#A5B4FC;
-  --ok:#047857; --ok-s:#ECFDF5; --warn:#8A4B00; --warn-s:#FFF4E5; --bad:#C2341F; --bad-s:#FDECEA;
+  --ink:#151A2D; --ink2:#4A5068; --mute:#62687F; --line:#E6E8F0;
+  --acc:#4338CA; --acc-t:#4338CA; --acc-d:#3730A3; --acc-s:#E7E7FB; --acc-l:#A5B4FC;
+  --bad-b:#C2341F; --ok:#047857; --ok-s:#ECFDF5; --warn:#8A4B00; --warn-s:#FFF4E5; --bad:#C2341F; --bad-s:#FDECEA;
   --hero:#1E1B4B; --hero-2:#3730A3; --hero-3:#6D28D9; --hero-t:#C7C9F5; --hero-line:#3A3775;
   --sav:#0F3D3A; --sav-2:#115E59; --sav-t:#A7E3D8; --sav-acc:#5EEAD4;
   --r:20px; --shadow:0 1px 2px rgba(21,26,45,.05),0 4px 16px rgba(21,26,45,.04);
@@ -49,7 +49,7 @@ applyTheme();try{if(localStorage.getItem('mode')==='simple')document.documentEle
   :root:not([data-theme="light"]){
     --bg:#0D1020; --card:#171B2E; --soft:#1F2439; --hov:#1C2135;
     --ink:#E8EAF4; --ink2:#B8BDD3; --mute:#8D93AD; --line:#2A2F48;
-    --acc:#6366F1; --acc-d:#A5B4FC; --acc-s:#262A55; --acc-l:#818CF8;
+    --acc:#5B5EEA; --acc-t:#A5B4FC; --acc-d:#A5B4FC; --acc-s:#262A55; --acc-l:#818CF8;
     --ok:#34D399; --ok-s:#0F2E26; --warn:#FBBF24; --warn-s:#33270F; --bad:#F87171; --bad-s:#3A1A1A;
     --hero:#1B1846; --hero-line:#34316E;
     --shadow:0 1px 2px rgba(0,0,0,.3);
@@ -59,7 +59,7 @@ applyTheme();try{if(localStorage.getItem('mode')==='simple')document.documentEle
 :root[data-theme="dark"]{
     --bg:#0D1020; --card:#171B2E; --soft:#1F2439; --hov:#1C2135;
     --ink:#E8EAF4; --ink2:#B8BDD3; --mute:#8D93AD; --line:#2A2F48;
-    --acc:#6366F1; --acc-d:#A5B4FC; --acc-s:#262A55; --acc-l:#818CF8;
+    --acc:#5B5EEA; --acc-t:#A5B4FC; --acc-d:#A5B4FC; --acc-s:#262A55; --acc-l:#818CF8;
     --ok:#34D399; --ok-s:#0F2E26; --warn:#FBBF24; --warn-s:#33270F; --bad:#F87171; --bad-s:#3A1A1A;
     --hero:#1B1846; --hero-line:#34316E;
     --shadow:0 1px 2px rgba(0,0,0,.3);
@@ -75,7 +75,7 @@ html,body{overflow-x:clip}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:calc(14*var(--u));line-height:1.45;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-a{color:var(--acc)}
+a{color:var(--acc-t)}
 .num,input[type=number]{font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
@@ -111,7 +111,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
 .card{background:var(--card);border-radius:var(--r);padding:22px 24px;box-shadow:var(--shadow)}
 .card h2,.h2{font-size:calc(16*var(--u));font-weight:700;margin:0}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.lnk{background:none;border:0;color:var(--acc);font-weight:600;font-size:calc(13*var(--u));padding:6px 0}
+.lnk{background:none;border:0;color:var(--acc-t);font-weight:600;font-size:calc(13*var(--u));padding:6px 0}
 .lnk:hover{text-decoration:underline}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:var(--card);color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;position:relative}
 .ib:hover{background:var(--soft)}
@@ -122,10 +122,10 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
 .btn.p:hover{filter:brightness(1.08)}
 .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
 .btn.danger:hover{background:var(--bad-s)}
-.btn.p.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.p.bad{background:var(--bad-b);border-color:var(--bad-b);color:#fff}
 .btn.sm{height:36px;padding:0 12px;font-size:calc(13*var(--u));border-radius:10px}
 .btn.wide{width:100%}
-.dot-badge{position:absolute;top:8px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--bad);color:#fff;font-size:calc(10*var(--u));font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--card)}
+.dot-badge{position:absolute;top:8px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--bad-b);color:#fff;font-size:calc(10*var(--u));font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--card)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:7px 14px;font-weight:600;font-size:calc(13*var(--u));min-height:36px;display:inline-flex;align-items:center;gap:6px}
 .chip:hover{border-color:var(--mute)}
@@ -175,7 +175,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
 .rt{flex:1;min-width:0;display:flex;flex-direction:column}
 .rn{font-weight:600;font-size:calc(14*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rs{font-size:calc(12*var(--u));color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs b.half{color:var(--acc);font-weight:600}
+.rs b.half{color:var(--acc-t);font-weight:600}
 .ra{font-weight:700;font-size:calc(14*var(--u));white-space:nowrap}
 .ra.pos{color:var(--ok)}
 .row .pill{margin-right:8px}
@@ -265,7 +265,7 @@ tr.go:hover td{background:var(--hov)}
 .tdate{font-size:calc(13*var(--u));font-weight:600;color:var(--ink2);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:7px 12px;white-space:nowrap}
 .syncp{font:inherit;font-size:calc(13*var(--u));font-weight:700;white-space:nowrap;flex:none;border-radius:999px;padding:6px 10px;min-height:32px;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ok)}
 .syncp[data-st=wait]{color:var(--mute)}
-.syncp[data-st=err]{color:#fff;background:var(--bad);border-color:var(--bad)}
+.syncp[data-st=err]{color:#fff;background:var(--bad-b);border-color:var(--bad-b)}
 .syncp[hidden]{display:none}
 @media (max-width:760px){.syncp{font-size:calc(12*var(--u));padding:6px 9px}.tools{gap:6px}}
 .tdate .tds{display:none}
@@ -506,7 +506,7 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .prj0{display:flex;align-items:center;gap:16px;width:100%;border:1.5px dashed #8F8BD0;border-radius:22px;background:none;color:var(--ink);font:inherit;text-align:left;padding:18px;cursor:pointer}.prj0 svg{flex:none}.prj0 span{display:flex;flex-direction:column;gap:4px}.prj0 small{color:var(--ink2);font-size:calc(13*var(--u));line-height:1.45}
 .skh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:calc(14*var(--u));color:var(--ink2)}.skh b{color:var(--ink)}.skc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;font-size:calc(14*var(--u))}.skc small{flex-basis:100%;font-size:calc(12*var(--u));color:var(--mute)}.cper.kinds{max-width:420px}
 .alset>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px}.alset>summary::-webkit-details-marker{display:none}
-.alset>summary{gap:8px;color:var(--acc);font-weight:700;font-size:calc(14*var(--u))}.alset>div{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.alset>summary{gap:8px;color:var(--acc-t);font-weight:700;font-size:calc(14*var(--u))}.alset>div{display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .fxt{min-width:100%;table-layout:fixed}.fxt.fxe{min-width:920px}.fxt .cf select,.fxt .cf input{display:block;width:100%;min-width:0;box-sizing:border-box}.fxt th{text-align:left;padding-left:12px}.fxt .cm,.fxt td.cm input{text-align:right}.fxt th.cm{padding-right:14px}.fxt td{vertical-align:top}
 .fxt .cj{width:68px}.fxt .ci{width:44px;padding-left:0;padding-right:0}.fxt td.ci{padding-top:8px}.fxt .cm{width:104px}.fxt .cc{width:146px}.fxt .cf{width:156px}.fxt .cp{width:98px}.fxt td.cp{white-space:nowrap}.fxt .cs{width:136px}.fxt .cx{width:48px}.fxt.fxi .cc{width:200px}.fxt td .xtag{margin-top:4px}
 .tpl .half.fxsh{display:block;margin:6px 0 0 10px;padding:0 10px;font-size:calc(13*var(--u));white-space:nowrap;color:var(--acc-d)}.fx2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.fxp{grid-template-columns:104px minmax(0,1fr)}.fxp>.note{align-self:center;padding-top:18px}#fxform .chk{align-items:flex-start;height:auto}#fxform .chk small{font-weight:500;color:var(--mute)}.fxrec{background:var(--acc-s);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(13*var(--u))}.fxrec div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}.fxrec div b{overflow-wrap:anywhere}
@@ -669,7 +669,7 @@ small,.cal .wk,.ptag,.xtag,.dwho small,.dopt small,.accsw small,.accmenu small{f
 }
 /* nouveautés v40 */
 .calcrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:-8px}
-.calcrow b{color:var(--acc);font-size:calc(15*var(--u))}
+.calcrow b{color:var(--acc-t);font-size:calc(15*var(--u))}
 .chip.opk{min-width:44px;justify-content:center;font-size:calc(18*var(--u));font-weight:700}
 .chips.freq{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .chips.freq .chip{flex:0 0 auto}
@@ -699,7 +699,7 @@ details.card summary.sumrow{display:flex;justify-content:space-between;align-ite
 .chips.freq{flex:none}
 .chip.day.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .chips #pn-d{width:118px;min-height:44px}
-.pmore{border-top:1px solid var(--line)}.pmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;color:var(--acc)}.pmore>summary::-webkit-details-marker{display:none}
+.pmore{border-top:1px solid var(--line)}.pmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;color:var(--acc-t)}.pmore>summary::-webkit-details-marker{display:none}
 .pmore>summary span{display:flex;flex-direction:column;gap:2px;font-size:calc(14*var(--u))}.pmore>summary small{color:var(--mute);font-weight:500}.pmore[open]>summary svg{transform:rotate(180deg)}
 .pmin{display:flex;flex-direction:column;gap:18px;padding-top:6px}
 @media (max-width:900px){.pbody{gap:14px;padding:18px 24px}}
@@ -778,7 +778,7 @@ body.discret :is(input[inputmode=decimal],input[data-f=amount],input[data-al=thr
   <div class="dh"><h2 id="pwd-title"></h2><button class="ib sm" id="pwd-x" aria-label="Fermer">✕</button></div>
   <p id="pwd-msg" class="note"></p>
   <input type="password" id="pwd-cur" class="in" placeholder="Mot de passe actuel" autocomplete="current-password" aria-label="Mot de passe actuel">
-  <input type="password" id="pwd-new" class="in" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password" aria-label="Nouveau mot de passe">
+  <input type="password" id="pwd-new" class="in" placeholder="Nouveau mot de passe (8 caractères min.)" autocomplete="new-password" aria-label="Nouveau mot de passe">
   <div id="pwd-err" style="color:var(--bad);font-size:calc(13*var(--u))"></div>
   <button class="btn p wide" id="pwd-ok"></button>
 </div></dialog>
@@ -2193,13 +2193,13 @@ function renderChrome() {
   verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
-  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}${!SIMPLE() && !BAR_VIEWS.includes(v) ? ' nx' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
+  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}${!SIMPLE() && !BAR_VIEWS.includes(v) ? ' nx' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
   $('navplus').innerHTML = navMoreHTML(); document.body.classList.toggle('nofab', !FAB_VIEWS.includes(UI.view));
   const mv = MONTH_VIEWS.includes(UI.view), k = ck(), mn = MN[cur.getMonth()];
   $$('[data-a=prev],[data-a=next]').forEach(b => b.hidden = !mv);
   $$('[data-a=prev]')[0].innerHTML = svg('left', 18, 2.2); $$('[data-a=next]')[0].innerHTML = svg('right', 18, 2.2);
   $('btn-today').hidden = !mv || k === nowK();
-  $('title').textContent = SIMPLE() && UI.view === 'parametres' ? 'Réglages' : UI.view === 'accueil' ? mlab(k) : mv ? `${VIEWS.find(v => v[0] === UI.view)[1]} · ${mn}` : VIEWS.concat(EXTRA_VIEWS).find(v => v[0] === UI.view)[1];
+  $('title').textContent = UI.view === 'accueil' ? mlab(k) : mv ? `${VIEWS.find(v => v[0] === UI.view)[1]} · ${mn}` : VIEWS.concat(EXTRA_VIEWS).find(v => v[0] === UI.view)[1];
   const n = alerts(nowK()).length + unreadCount();
   $('bell').innerHTML = svg('bell') + (n ? `<span class="dot-badge">${n > 9 ? '9+' : n}</span>` : '');
   $('bell').setAttribute('aria-label', n ? `Alertes (${n})` : 'Alertes');
@@ -2484,7 +2484,7 @@ function simHTML(tot) {
       ${svRange('years', 'Durée', 1, 50, 1, ' ans')}
       <button class="lnk" data-a="svmore" style="align-self:flex-start">${UI.svMore ? 'Moins d\'options' : 'Plus d\'options (capital, salaire, inflation…)'}</button>
       ${UI.svMore ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-        ${svNum('capital', 'Capital de départ', '€')}${svNum('goal', 'Objectif', '€')}
+        ${svNum('capital', 'Capital de départ', '€')}${svNum('goal', 'Montant visé', '€')}
         ${p.mode === 'pct' ? svNum('salary', 'Salaire net mensuel', '€') + svNum('salGrowth', 'Hausse du salaire / an', '%') : svNum('raise', 'Hausse du versement / an', '%')}
         ${svNum('bonus', 'Versement exceptionnel / an', '€')}${svNum('infl', 'Inflation / an', '%')}
       </div>
@@ -2495,9 +2495,10 @@ function simHTML(tot) {
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px" id="sv-res"></div>
   </section>`;
 }
+const svUnit = (f, v, u) => f === 'years' && num(v) < 2 ? ' an' : u;
 function svRange(f, l, min, max, step, u) {
   const v = sv()[f];
-  return `<label class="fl"><span style="display:flex;justify-content:space-between;font-size:calc(13*var(--u));color:var(--ink2)">${l} <b class="num" style="color:var(--ink)" data-svl="${f}">${String(v).replace('.', ',')}${u}</b></span><input type="range" data-sv="${f}" data-u="${u}" min="${min}" max="${max}" step="${step}" value="${v}" style="accent-color:var(--acc);height:24px"></label>`;
+  return `<label class="fl"><span style="display:flex;justify-content:space-between;font-size:calc(13*var(--u));color:var(--ink2)">${l} <b class="num" style="color:var(--ink)" data-svl="${f}">${String(v).replace('.', ',')}${svUnit(f, v, u)}</b></span><input type="range" data-sv="${f}" data-u="${u}" min="${min}" max="${max}" step="${step}" value="${v}" style="accent-color:var(--acc);height:24px"></label>`;
 }
 const svNum = (f, l, u) => `<label class="fl">${l}<span style="display:flex;align-items:center;gap:6px"><input class="in" type="number" step="any" inputmode="decimal" data-sv="${f}" value="${sv()[f]}" style="text-align:right"><small>${u}</small></span></label>`;
 function svResults() {
@@ -2510,7 +2511,7 @@ function svResults() {
       <div class="kp"><span>Intérêts ${tip('intérêts', 'Intérêts gagnés', eq([['Capital final', eur0(c.cap)], ['− Total versé', eur0(c.cv + dep)]], ['= Intérêts', eur0(gain)]), 'lf')}</span><b>${eur0(gain)}</b><small>${c.cap > 0 ? Math.round(gain / c.cap * 100) : 0} % du capital final</small></div>
     </div>
     <div class="cvh" style="height:240px"><canvas id="c-sv"></canvas></div>
-    <div class="legend" style="font-size:calc(12*var(--u))"><span>1er versement : <b class="num">${eur(c.d1)}</b></span>${num(p.goal) > 0 ? `<span>Objectif ${eur0(p.goal)} : <b>${c.gm ? 'dans ' + gmTxt(c.gm) : 'non atteint'}</b></span>` : ''}<span style="margin-left:auto">Prudent <b class="num">${eur0(lo.cap)}</b> · Dynamique <b class="num">${eur0(hi.cap)}</b></span></div>`;
+    <div class="legend" style="font-size:calc(12*var(--u))"><span>1er versement : <b class="num">${eur(c.d1)}</b></span>${num(p.goal) > 0 ? `<span>Montant visé, ${eur0(p.goal)} : <b>${c.gm ? 'dans ' + gmTxt(c.gm) : 'non atteint'}</b></span>` : ''}<span style="margin-left:auto">Prudent <b class="num">${eur0(lo.cap)}</b> · Dynamique <b class="num">${eur0(hi.cap)}</b></span></div>`;
   const ds = (l, r, col, w, dash) => ({ label: l, data: r.rows.map(x => Math.round(x.cap)), borderColor: col, backgroundColor: col, tension: .25, pointRadius: 0, borderWidth: w, borderDash: dash || [] });
   chart('c-sv', { type: 'line', data: { labels: c.rows.map(r => r.y ? 'An ' + r.y : 'Auj.'), datasets: [ds('Capital', c, '#0F766E', 3), ds('Prudent', lo, '#F59E0B', 1.5, [3, 3]), ds('Dynamique', hi, '#10B981', 1.5, [3, 3]),
     { label: 'Total versé', data: c.rows.map(x => Math.round(x.cv + dep)), borderColor: '#94A3B8', backgroundColor: '#94A3B8', borderDash: [6, 4], pointRadius: 0, borderWidth: 2 }] }, options: chartOpts() });
@@ -2588,7 +2589,7 @@ function goMonth(k) { cur = keyDate(k); go('mouvements'); }
 function exportCSV() {
   const R = hRows(), f = v => String(Math.round(v * 100) / 100).replace('.', ',');
   const L = [['Mois','Recettes','Dépenses','Flux net',"Taux d'épargne %",'Épargne prévue','Solde début','Solde fin','Solde fin : origine','Écart avec les opérations','Recettes à recevoir','Charges fixes à payer'], ...R.map(r => [r.k, f(r.inc), f(r.out), f(r.net), r.tx == null ? '' : f(r.tx), f(r.sav), f(r.start), f(r.end), r.src === 'real' ? 'réel' : r.src === 'est' ? 'estimé' : 'calculé', r.gap ? f(r.gap) : '', f(r.wInc), f(r.wOut)])];
-  download('historique_budget_' + new Date().toISOString().slice(0, 10) + '.csv', '﻿' + L.map(x => x.join(';')).join('\n'), 'text/csv;charset=utf-8');
+  download('historique_budget_' + todayISO() + '.csv', '﻿' + L.map(x => x.join(';')).join('\n'), 'text/csv;charset=utf-8');
   toast('CSV exporté (' + R.length + ' mois)');
 }
 function download(name, content, type) {
@@ -3542,7 +3543,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v77';
+const APP_VERSION = '1 janv. · v78';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -3798,12 +3799,12 @@ function goalInfo(g) {
 }
 function goalsHTML() {
   const G = goals();
-  return `<section class="card sl" aria-label="Mes objectifs">
-    <div class="slh"><h2>Mes objectifs</h2><button class="lnk" data-a="goal-new">Ajouter</button></div>
+  return `<section class="card sl" aria-label="Mes projets">
+    <div class="slh"><h2>Mes projets</h2><button class="lnk" data-a="goal-new">Ajouter</button></div>
     ${G.length ? `<div class="goals">${G.map(g => { const i = goalInfo(g);
       return `<div class="goal${i.done ? ' done' : ''}"><button class="goalb" data-a="goal-edit" data-id="${g.id}">
         <span class="gring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle class="on" cx="28" cy="28" r="24" pathLength="100" stroke-dasharray="${Math.max(.01, i.p).toFixed(1)} 100"${i.p > 0 ? '' : ' stroke-opacity="0"'} transform="rotate(-90 28 28)"/></svg><i>${esc(g.emo || '🎯')}</i></span><span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num"><b style="color:var(--ink)">${eur0(i.s)}</b> sur ${eur0(i.t)}</span></span><b class="num gp">${Math.round(i.p)} %</b></button>
-        <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Objectif atteint !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
+        <div class="gfoot"><span class="note" style="font-size:calc(12*var(--u))">${i.done ? '🎉 Projet financé !' : 'Reste ' + eur0(i.left) + (i.per != null ? ` · <b>${eur0(Math.ceil(i.per))} / mois</b> d'ici ${MS[+g.date.slice(5) - 1]} ${g.date.slice(0, 4)}` : '')}</span>
         ${i.done ? '' : `<button class="btn sm" data-a="goal-add" data-id="${g.id}">+ Ajouter</button>`}</div></div>`; }).join('')}</div>`
       : '<p class="empty">Fixe-toi un but : « 600 € pour une PS5 », « 1 500 € pour les vacances »… et suis ta progression.</p>'}
   </section>`;
@@ -3863,7 +3864,7 @@ function loanDialog(id) {
       { id: 'day', label: 'Jour du prélèvement', value: l?.day || '', ph: 'ex. 5' },
       { id: 'ins', label: 'Assurance par mois (facultatif)', type: 'num', value: l?.ins, ph: '0' },
       { id: 'pay', label: 'Mensualité hors assurance (si tu la connais)', type: 'num', value: l?.pay, ph: 'calculée automatiquement', hint: 'Laisse vide : l\'app la calcule. Remplis-la si ton contrat indique un montant un peu différent.' }],
-    onDelete: l ? () => { ask('Supprimer ce crédit ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
+    onDelete: l ? () => { ask('Supprimer le crédit « ' + l.name + ' » ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
     onSave: v => {
       if (!v.name) return bad('name', 'Donne un nom au crédit');
       if (!(v.capital > 0)) return bad('capital', 'Indique le montant emprunté');
@@ -3894,7 +3895,7 @@ function loanView(id) {
       <div class="kp" style="box-shadow:none;background:var(--soft)"><span>Dernière échéance</span><b>${mlab(c.end)}</b><small>${Math.max(0, c.n - c.paid)} mois restants</small></div>
       <div class="kp" style="box-shadow:none;background:var(--soft)"><span>Coût total du crédit</span><b class="num">${eur(c.cost)}</b><small>intérêts ${eur(c.interest)}${c.ins ? ' + assurance ' + eur(c.insTotal) : ''}</small></div>
     </div>
-    <p class="note" style="font-size:calc(13*var(--u))">Emprunté : <b>${eur(c.C)}</b> à ${String(num(l.rate)).replace('.', ',')} % sur ${c.n} mois${c.n >= 12 ? ' (' + (c.n / 12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ans)' : ''}. Intérêts déjà payés : ${eur(c.interestPaid)}.${l.fixed ? ' Mensualité incluse dans tes charges fixes.' : ''}</p>
+    <p class="note" style="font-size:calc(13*var(--u))">Emprunté : <b>${eur(c.C)}</b> à ${String(num(l.rate)).replace('.', ',')} % sur ${c.n} mois${c.n >= 12 ? ' (' + (c.n / 12).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + (c.n < 24 ? ' an)' : ' ans)') : ''}. Intérêts déjà payés : ${eur(c.interestPaid)}.${l.fixed ? ' Mensualité incluse dans tes charges fixes.' : ''}</p>
     <div class="tw"><table class="tpl" style="font-size:calc(13*var(--u))"><thead><tr><th>Année</th><th style="text-align:right">Capital</th><th style="text-align:right">Intérêts</th><th style="text-align:right">Reste dû</th></tr></thead><tbody>
       ${years.map(([y, n, cap, it, rest]) => `<tr${y === String(new Date().getFullYear()) ? ' style="background:var(--acc-s)"' : ''}><td>${y}${n < 12 ? ` <small style="color:var(--mute)">(${n} mois)</small>` : ''}</td><td class="num" style="text-align:right">${eur0(cap)}</td><td class="num" style="text-align:right">${eur0(it)}</td><td class="num" style="text-align:right">${eur0(rest)}</td></tr>`).join('')}
     </tbody></table></div>
@@ -4473,7 +4474,7 @@ async function payDelete(id, pid) {
 // Un « objectif » qui était en fait un remboursement → devient une avance
 function goalToDebt(g) {
   $('dlg').close();
-  const payments = num(g.saved) > 0 ? [{ id: uid(), amount: num(g.saved), date: todayISO(), label: 'Déjà remboursé (repris de l\'objectif)', from: '', fromName: 'Autre', to: '', toName: '', k: nowK(), inc: '', xid: '', by: currentUser.uid }] : [];
+  const payments = num(g.saved) > 0 ? [{ id: uid(), amount: num(g.saved), date: todayISO(), label: 'Déjà remboursé (repris du projet)', from: '', fromName: 'Autre', to: '', toName: '', k: nowK(), inc: '', xid: '', by: currentUser.uid }] : [];
   debtDialog(null, { name: g.name.replace(/^rembours[ée]+s?\s*/i, '').replace(/^\w/, c => c.toUpperCase()), amount: g.target, emo: g.emo && g.emo !== '🎯' ? g.emo : '💸', payments, fromGoal: g.id, lender: { kind: 'acc', acc: active } });
 }
 
@@ -5096,6 +5097,7 @@ function bkLine(b, acts = '') {
   return `<div class="row bkl"><span class="bkd">${b.date.slice(8, 10)}/${b.date.slice(5, 7)}</span><span class="rt"><span class="rn" title="${esc(b.label)}">${esc(bkShow(b.label))}</span></span><b class="num ${b.amt > 0 ? 'pos' : ''}">${b.amt > 0 ? '+' : ''}${eur(c2e(b.amt))}</b>${acts ? `<span class="chips">${acts}</span>` : ''}</div>`;
 }
 const aLbl = a => `${esc(a.label)}${a.day ? ' · le ' + a.day : ''}`;
+// `imp` = effet sur l'écart (banque − app). `op` = la carte parle d'un mouvement de l'app : elle affiche son signe à lui (une dépense reste en « − »)
 // Chaque écart = une carte : une proposition (corriger, ajouter…) ou « C'est normal ✓ » pour le valider
 function bkItems(R, V, rest) {
   const I = [], d2 = b => b.date.slice(8, 10) + '/' + b.date.slice(5, 7), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + eur(c2e(Math.abs(v)));
@@ -5109,12 +5111,12 @@ function bkItems(R, V, rest) {
     body: bkLine(p.b), acts: `<button class="btn sm p" data-fix="${p.a.x.id}" data-t="${p.a.t}" data-v="${Math.abs(p.b.amt)}"${p.a.paid ? '' : ' data-pay="1"'}>Corriger à ${eur(c2e(Math.abs(p.b.amt)))}</button>` }));
   R.bOnly.forEach(b => I.push({ key: 'b:' + b.h, ic: '🏦', t: 'Pas noté dans l\'app', s: bkShow(b.label), imp: b.amt, body: bkLine(b), acts: `<button class="btn sm p" data-add="${b.i}">Ajouter</button>` }));
   R.unpaid.forEach(p => I.push({ key: 'u:' + p.b.h, ic: '⏳', t: 'Passé en banque, « à payer » dans l\'app', s: p.a.label, imp: p.b.amt + (p.b2 ? p.b2.amt : 0), body: bkLine(p.b), acts: `<button class="btn sm p" data-paid="${p.a.x.id}" data-t="${p.a.t}">Marquer ${p.a.t === 'incomes' ? 'reçu' : 'payé'}</button>` }));
-  R.aOnly.filter(a => a.paid && !V.after.includes(a) && !R.pend.includes(a)).forEach(a => I.push({ key: 'a:' + a.x.id, ic: '📱', t: 'Pas dans le relevé : ' + a.label, s: 'Oubli, doublon, ou pas encore passé ?', imp: a.t === 'expenses' ? cents(cash(a.x)) : -a.amt, body: appRow(a),
+  R.aOnly.filter(a => a.paid && !V.after.includes(a) && !R.pend.includes(a)).forEach(a => I.push({ key: 'a:' + a.x.id, ic: '📱', t: 'Pas dans le relevé : ' + a.label, s: 'Oubli, doublon, ou pas encore passé ?', imp: a.t === 'expenses' ? cents(cash(a.x)) : -a.amt, op: 1, body: appRow(a),
     acts: `<button class="btn sm" data-unpaid="${a.x.id}" data-t="${a.t}">Pas encore passé</button><button class="btn sm" data-open="${a.x.id}" data-t="${a.t}">Voir</button>` }));
   R.half.filter(h => !h.r).forEach(h => I.push({ key: 'h:' + h.p.a.x.id, ic: '½', t: '« ½ Partagé » sans remboursement : ' + h.p.a.label, s: `−${eur(c2e(Math.abs(h.p.a.amt)))} à la banque, ${eur(eff(h.p.a.x))} dans l'app`, imp: -h.gap, body: bkLine(h.p.b), acts: `<button class="btn sm p" data-unhalf="${h.p.a.x.id}">Enlever ½</button>` }));
   // cas reconnus comme normaux : un clic pour valider
   const pend = R.pend.filter(a => !V.after.includes(a));
-  if (pend.length) I.push({ key: 'p:' + pend.map(a => a.x.id).sort().join(','), ic: '⏳', ok: 1, t: `Paiements carte pas encore débités (${pend.length})`, s: 'Notés à l\'avance : la banque les débite 1 à 3 jours après', imp: pend.reduce((s, a) => s + cents(cash(a.x)), 0), body: pend.map(appRow).join('') });
+  if (pend.length) I.push({ key: 'p:' + pend.map(a => a.x.id).sort().join(','), ic: '⏳', ok: 1, t: `Paiements carte pas encore débités (${pend.length})`, s: 'Notés à l\'avance : la banque les débite 1 à 3 jours après', imp: pend.reduce((s, a) => s + cents(cash(a.x)), 0), op: 1, body: pend.map(appRow).join('') });
   if (R.prevInfo && rest != null) {
     const pmn = mlab(kAdd(R.k, -1)).split(' ')[0].toLowerCase(), mn = mlab(R.k).split(' ')[0].toLowerCase();
     const body = R.prevm.map(p => `<div class="row bkl"><span class="bkd">${d2(p.b)}</span><span class="rt"><span class="rn">${esc(p.a.label)}</span><span class="rs">noté le ${p.a.day || '?'} ${mn} · passé le ${d2(p.b)} : ${esc(bkShow(p.b.label))}</span></span><b class="num ${p.b.amt > 0 ? 'pos' : ''}">${p.b.amt > 0 ? '+' : ''}${eur(c2e(p.b.amt))}</b></div>`).join('')
@@ -5141,12 +5143,12 @@ function bkView() {
   const I = bkItems(R, V, rest), TODO = I.filter(i => !val.has(i.key) && !i.auto), DONE = I.filter(i => val.has(i.key) || i.auto), normal = TODO.filter(i => i.ok);
   const restH = R.prevInfo ? 0 : rest;                                  // avec le mois précédent dans le relevé, le solde au 1er devient une carte
   const done = gap != null && !TODO.length && !restH;
-  const card = (i, v) => `<div class="bki${v ? ' val' : ''}${i.ok ? ' okc' : ''}"><div class="bkih"><span class="bkic">${i.ic}</span><span class="rt"><span class="rn">${esc(i.t)}</span><span class="rs">${esc(i.s)}</span></span>${i.imp ? `<b class="num bkimp">${i.imp > 0 ? '+' : '−'}${eur(c2e(Math.abs(i.imp)))}</b>` : ''}</div>
+  const card = (i, v) => `<div class="bki${v ? ' val' : ''}${i.ok ? ' okc' : ''}"><div class="bkih"><span class="bkic">${i.ic}</span><span class="rt"><span class="rn">${esc(i.t)}</span><span class="rs">${esc(i.s)}</span></span>${i.imp ? `<b class="num bkimp">${(i.op ? -i.imp : i.imp) > 0 ? '+' : '−'}${eur(c2e(Math.abs(i.imp)))}</b>` : ''}</div>
     ${v ? '' : `<details class="bkdet"><summary>Détail</summary>${i.body}${i.why ? `<p class="note" style="font-size:calc(12*var(--u));margin:4px 0 0">${i.why}</p>` : ''}</details>`}
     <div class="chips">${v ? `<span class="note" style="font-size:calc(12*var(--u))">✓ ${i.auto ? 'vérifié automatiquement' : 'validé'}</span>${i.auto ? '' : `<button class="lnk" data-unval="${esc(i.key)}">Annuler</button>`}` : (i.acts || '') + `<button class="btn sm${i.ok ? ' p' : ''}" data-val="${esc(i.key)}">C'est normal ✓</button>`}</div></div>`;
   const d = $('dlg'); d.onclick = null; d.oninput = null; d.onchange = null;
   d.innerHTML = `<div class="dw bkw"><div class="dh"><h2>🏦 Pointage · ${esc(accName())}</h2><button class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
-    ${BK.months.length > 1 ? `<label class="fl" style="margin:0">Mois<select class="in" id="bk-k">${BK.months.map(k => `<option value="${k}" ${k === BK.k ? 'selected' : ''}>${esc(mlab(k))} · ${BK.lines.filter(l => l.date.startsWith(k)).length} op.</option>`).join('')}</select></label>` : `<span class="note">${esc(mlab(BK.k))} · ${R.B.length} opérations du relevé</span>`}
+    ${BK.months.length > 1 ? `<label class="fl" style="margin:0">Mois<select class="in" id="bk-k">${BK.months.map(k => `<option value="${k}" ${k === BK.k ? 'selected' : ''}>${esc(mlab(k))} · ${BK.lines.filter(l => l.date.startsWith(k)).length} op.</option>`).join('')}</select></label>` : `<span class="note">${esc(mlab(BK.k))} · ${R.B.length} opération${R.B.length > 1 ? 's' : ''} du relevé</span>`}
     <div class="bkbal">
       <span><small>Banque${V.lastDay ? ' au ' + V.lastDay + '/' + BK.k.slice(5) : ''}</small><input class="in num" id="bk-bal" inputmode="decimal" placeholder="à saisir" value="${V.bank != null ? fmtIn(c2e(V.bank)) : ''}"></span>
       <span><small>App${V.after.length ? ' (même date)' : ''}</small><b class="num">${eur(c2e(V.app))}</b></span>
@@ -6662,17 +6664,20 @@ function catCustom(c, base) {
   const s = S && S.catStyle && Object.prototype.hasOwnProperty.call(S.catStyle, c) ? S.catStyle[c] : null; if (!s) return base;
   return { col: /^#[0-9a-f]{6}$/i.test(s.col || '') ? s.col : base.col, ic: s.ic && Object.prototype.hasOwnProperty.call(IP, s.ic) ? s.ic : base.ic };
 }
+// Noms français des icônes (une icône sans nom ici n'est pas proposée)
+const ICO_FR = { home: 'Maison', bolt: 'Éclair', shield: 'Bouclier', phone: 'Téléphone', card: 'Carte bancaire', cart: 'Chariot', bus: 'Bus', health: 'Croix santé', ticket: 'Billet', tag: 'Étiquette', swap: 'Flèches',
+  gift: 'Cadeau', users: 'Personnes', wallet: 'Portefeuille', leaf: 'Feuille' };
 function categoryDialog(i) {
   const c = S.categories[i]; if (c === undefined) return;
-  const cur = catInfo(c), icons = [...new Set(DC.map(d => catInfo(d).ic).concat(['tag', 'car', 'gift', 'heart', 'plane', 'users', 'wallet', 'leaf']))].filter(n => IP[n]);
+  const cur = catInfo(c), icons = [...new Set(DC.map(d => catInfo(d).ic).concat(['tag', 'gift', 'users', 'wallet', 'leaf']))].filter(n => IP[n] && ICO_FR[n]);
   const colName = (CAT_COLORS.find(x => x[1].toLowerCase() === cur.col.toLowerCase()) || ['Actuelle'])[0];
   formDialog({ title: 'Catégorie · ' + c, fields: [{ id: 'name', label: 'Nom', value: c, hint: 'Tout l\'historique suit le nouveau nom.' },
     { id: 'col', label: 'Couleur', type: 'select', options: (colName === 'Actuelle' ? ['Actuelle'] : []).concat(CAT_COLORS.map(x => x[0])), value: colName },
-    { id: 'ic', label: 'Icône', type: 'select', options: icons, value: cur.ic }],
+    { id: 'ic', label: 'Icône', type: 'select', options: (ICO_FR[cur.ic] ? [] : ['Actuelle']).concat(icons.map(n => ICO_FR[n])), value: ICO_FR[cur.ic] || 'Actuelle' }],
     onSave: r => {
       const name = String(r.name).trim(); if (!renameCategory(c, name)) return false;
-      const col = (CAT_COLORS.find(x => x[0] === r.col) || [])[1] || cur.col;
-      if (col !== cur.col || r.ic !== cur.ic) setCategoryStyle(name, col, r.ic);
+      const col = (CAT_COLORS.find(x => x[0] === r.col) || [])[1] || cur.col, ic = icons.find(n => ICO_FR[n] === r.ic) || cur.ic;
+      if (col !== cur.col || ic !== cur.ic) setCategoryStyle(name, col, ic);
     } });
 }
 
@@ -6789,7 +6794,7 @@ function savProductDialog(id) {
     <div class="dact">${a ? '<button type="button" class="btn danger" data-del>Supprimer</button>' : ''}<button class="btn p">Enregistrer</button></div></form>`;
   const f = d.querySelector('form'), $$f = s => f.querySelector(s), notice = () => { $$f('#sp-notice-l').hidden = $$f('#f_access').value !== 'preavis'; };
   const ta = taForm(f, a, () => type); d.querySelector('[data-x]').onclick = () => d.close(); notice(); $$f('#f_access').onchange = notice;
-  if (a) d.querySelector('[data-del]').onclick = () => { d.close(); ask('Supprimer ce placement et son historique ?', { ok: 'Supprimer', danger: 1 }).then(yes => yes && userMut(() => { U.savAcc = accs().filter(x => x.id !== id); }, 'Placement supprimé')); };
+  if (a) d.querySelector('[data-del]').onclick = () => { d.close(); ask('Supprimer « ' + a.name + ' » et son historique ?', { ok: 'Supprimer', danger: 1 }).then(yes => yes && userMut(() => { U.savAcc = accs().filter(x => x.id !== id); }, 'Placement supprimé')); };
   f.addEventListener('click', e => {     // choisir un type remplit les repères (sans écraser ce que tu as déjà saisi)
     const b = e.target.closest('[data-spt]'); if (!b) return; const old = type; type = b.dataset.spt; const P = pre();
     f.querySelectorAll('[data-spt]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
@@ -7969,7 +7974,7 @@ function savCard(a) {
   const pf = isPf(a), i = pf ? pfInfo(a) : null, prev = shiftK(nowK(), -1), known = Object.keys(a.hist || {}).some(k => k <= prev), ch = known ? r2(aBal(a) - histBal(a, prev)) : 0, bal = aBal(a), cap = num(a.cap);
   const lock = savAccess(a) !== 'libre' ? SAV_ACCESS[savAccess(a)][0] + (MONTH_OK(a.until) ? ' jusqu’en ' + mlab(a.until).toLowerCase() : '') : '';
   const full = lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : '');
-  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : taAvg(a) ? pcTxt(taAvg(a)) + ' par an' : 'Taux à renseigner'), day = pf ? '' : taDay(a);
+  const foot = pf ? (i.lines.length ? sgn(i.gain) + ' de gain (' + pctLab(i.gainPct) + ')' : 'Prêts à être investis') : lock || (cap > 0 && bal >= cap ? 'Plafond atteint' : cap > 0 && bal >= cap * .8 ? 'Reste ' + eur0(cap - bal) + ' avant le plafond' : ch ? sgn(ch) + ' ce mois' : taAvg(a) ? pcTxt(taAvg(a)) + ' par an' : TA_NO.includes(a.type) ? 'Valeur variable' : 'Taux à renseigner'), day = pf ? '' : taDay(a);
   return `<button class="scd${savOn(a.id) ? '' : ' off'}" style="--c:${PCOL[a.type] || PCOL.Autre}" data-a="${pf ? 'pea-open' : 'liv-open'}" data-id="${esc(a.id)}"><span class="s1"><span><b>${esc(a.name)}</b><small>${esc(savBank(a) || (a.type !== a.name ? a.type : 'Sans banque'))}</small></span>${sparkHTML(basePts(a.id), 1)}</span><span class="s2"><strong class="num">${eur(bal)}</strong><small class="num">${esc(!savOn(a.id) ? 'Pas compté dans ton épargne' : day ? (full ? full + ' · ' + day : day + ' · ' + pcTxt(taAvg(a))) : foot)}</small></span></button>`;
 }
 function tiRow(t, star) {
@@ -8667,7 +8672,7 @@ const prjIco = g => `<span class="pico" aria-hidden="true">${esc(g.emo || '🎯'
 function prjCard(g) {
   const i = prjInfo(g);
   return `<button class="prjc" data-a="prj-open" data-id="${esc(g.id)}"><span class="pt">${prjIco(g)}<span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num">${eur0(i.s)} sur ${eur0(i.t)}</span></span><b>${pcI(i)} %</b></span><span class="bar"><i style="width:${i.p.toFixed(1)}%"></i></span>
-    <span class="pf"><span class="num">${i.done ? '🎉 Objectif atteint !' : i.M ? eur0(i.M.a) + ' par mois · ' + i.n + ' versement' + (i.n > 1 ? 's' : '') + ' sur ' + i.tot : i.per != null ? eur0(Math.ceil(i.per)) + ' / mois pour y arriver' : 'Reste ' + eur0(i.left)}</span>${i.done ? '' : i.end ? `<b>Prêt en ${kTxt(i.end)}</b>` : g.date ? `<b>Pour ${kTxt(g.date)}</b>` : ''}</span></button>`;
+    <span class="pf"><span class="num">${i.done ? '🎉 Projet financé !' : i.M ? eur0(i.M.a) + ' par mois · ' + i.n + ' versement' + (i.n > 1 ? 's' : '') + ' sur ' + i.tot : i.per != null ? eur0(Math.ceil(i.per)) + ' / mois pour y arriver' : 'Reste ' + eur0(i.left)}</span>${i.done ? '' : i.end ? `<b>Prêt en ${kTxt(i.end)}</b>` : g.date ? `<b>Pour ${kTxt(g.date)}</b>` : ''}</span></button>`;
 }
 const gRow = g => `<div class="trow"><button class="tbtn" data-a="prj-open" data-id="${esc(g.id)}">${prjIco(g)}<span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs">${pcI(goalInfo(g))} % de ${eur0(g.target)}</span></span><span class="pv"><b class="num">${eur(g.saved)}</b></span></button></div>`;
 function prjHTML() {
@@ -8681,7 +8686,7 @@ function vProjet(g) {
   const from = M?.acc && ACC[M.acc] ? accName(M.acc) : '', lab = x => x.i ? 'Mis de côté au départ' : x.id[0] === 'm' ? (x.r && from ? 'Virement de ' + from : 'Versement du mois') : x.id[0] === 'c' ? 'Correction' : x.v < 0 ? 'Utilisé' : 'Versement', low = g.src && src && num(g.saved) > srcBal(g.src) + .005;
   const sub = 'Projet · ' + eur0(i.t) + (g.date ? ' pour ' + kTxt(g.date) : '');
   return `<section class="hero bk prj" aria-label="${esc(g.name)}">${backBar((g.emo || '🎯') + ' ' + g.name)}
-    <div class="hv"><span class="t">${esc(sub)}</span>${heroVal(eur(i.s))}<span class="hdelta"><b class="num">${i.done ? '🎉 Objectif atteint !' : pcI(i) + ' %</b> · il reste ' + eur(i.left) + '<b>'}</b></span></div>${c.html}
+    <div class="hv"><span class="t">${esc(sub)}</span>${heroVal(eur(i.s))}<span class="hdelta"><b class="num">${i.done ? '🎉 Projet financé !' : pcI(i) + ' %</b> · il reste ' + eur(i.left) + '<b>'}</b></span></div>${c.html}
     ${M ? `<div class="bkk"><div><span>Chaque mois</span><b class="num">${eur0(M.a)}</b></div>${i.done ? '' : `<div><span>Versements</span><b>${i.n} sur ${i.tot}</b></div><div><span>Prêt en</span><b>${kTxt(i.end)}</b></div>`}</div>` : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'goal-add', K, 1)}${actBtn('dn', 'Utiliser', 'goal-use', K)}${actBtn('gear', 'Modifier', 'goal-edit', K)}</div></section>
   ${i.need ? `<div class="alert"><span>À ce rythme, tu seras prêt en ${kTxt(i.end)}. Pour ${kTxt(g.date)}, il faudrait <b class="num">${eur0(i.need)}</b> par mois.</span><button class="lnk" data-a="goal-edit" ${K}>Ajuster</button></div>` : ''}
@@ -8758,8 +8763,8 @@ function goalAddDialog(id) {
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.M ? i.M.a : i.per ? Math.ceil(i.per) : null, ph: '0,00' }, ...(O.length ? [{ id: 'how', label: 'D’où vient cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
       const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) return bad('amt', 'Indique un montant');
-      if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
-      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
+      if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Projet : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
+      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, projet « ' + g.name + ' » financé !' : '+' + eur(x) + ' pour ' + g.name); };
       if (from) xferNow(from, A, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
     } });
   if (!isSavAcc() && !A) $('f_amt').closest('label').insertAdjacentHTML('afterend', `<label class="chk"><input type="checkbox" id="g-out">L'enlever aussi de « ${esc(accName())} » (ajoute une dépense)</label>`);
@@ -9725,7 +9730,7 @@ document.addEventListener('click', ev => {
     case 'bk-list': return listBackups();
     case 'bk-res': return restoreBackup(id);
     case 'bk-dl': { const v = bkCache[id]; if (v) backupText(v).then(dd => download('budget_sauvegarde_' + id.replace('old_', '').slice(0, 10) + '.json', JSON.stringify(JSON.parse(dd), null, 2), 'application/json')).catch(() => toast('Sauvegarde illisible')); return; }
-    case 'export': download('budget_perso_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(JSON.parse(snapshot()), null, 2), 'application/json'); return toast('Export téléchargé');
+    case 'export': download('budget_perso_' + todayISO() + '.json', JSON.stringify(JSON.parse(snapshot()), null, 2), 'application/json'); return toast('Export téléchargé');
     case 'import': return $('file').click();
     case 'reset': return ask('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n’est pas supprimé.', { ok: 'Tout effacer', danger: 1 }).then(yes => { if (!yes) return;
       backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
@@ -9733,7 +9738,7 @@ document.addEventListener('click', ev => {
     case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
     case 'tadd': return t === 'expenses' && !isSavAcc() ? cfForm() : fixNew(t, k);
     case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), x.name + ' : compté en entier, ' + eur(x.amount)); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, x.name + (x.isDivided ? ' : compté en entier, ' : ' : moitié seulement, ') + eur(x.isDivided ? x.amount : num(x.amount) / 2)); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
-    case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
+    case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); const nm = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), what = tr.dataset.tpl === 'incomes' ? 'la recette fixe' : 'la charge fixe'; return ask('Supprimer ' + what + (nm?.name ? ' « ' + nm.name + ' » (' + eur(nm.amount) + ')' : '') + ' ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
   }
@@ -9759,7 +9764,7 @@ document.addEventListener('input', ev => {
   }
   if (el.dataset.sv) {                                          // simulateur : mise à jour en direct
     const p = sv(), f = el.dataset.sv; p[f] = parseFloat(el.value) || 0; if (f === 'years') p.years = Math.min(60, Math.max(1, p.years));
-    const l = $$(`[data-svl="${f}"]`)[0]; if (l) l.textContent = String(p[f]).replace('.', ',') + el.dataset.u;
+    const l = $$(`[data-svl="${f}"]`)[0]; if (l) l.textContent = String(p[f]).replace('.', ',') + svUnit(f, p[f], el.dataset.u);
     svResults();
   }
 });

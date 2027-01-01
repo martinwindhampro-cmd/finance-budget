@@ -167,7 +167,7 @@ const prjIco = g => `<span class="pico" aria-hidden="true">${esc(g.emo || '🎯'
 function prjCard(g) {
   const i = prjInfo(g);
   return `<button class="prjc" data-a="prj-open" data-id="${esc(g.id)}"><span class="pt">${prjIco(g)}<span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs num">${eur0(i.s)} sur ${eur0(i.t)}</span></span><b>${pcI(i)} %</b></span><span class="bar"><i style="width:${i.p.toFixed(1)}%"></i></span>
-    <span class="pf"><span class="num">${i.done ? '🎉 Objectif atteint !' : i.M ? eur0(i.M.a) + ' par mois · ' + i.n + ' versement' + (i.n > 1 ? 's' : '') + ' sur ' + i.tot : i.per != null ? eur0(Math.ceil(i.per)) + ' / mois pour y arriver' : 'Reste ' + eur0(i.left)}</span>${i.done ? '' : i.end ? `<b>Prêt en ${kTxt(i.end)}</b>` : g.date ? `<b>Pour ${kTxt(g.date)}</b>` : ''}</span></button>`;
+    <span class="pf"><span class="num">${i.done ? '🎉 Projet financé !' : i.M ? eur0(i.M.a) + ' par mois · ' + i.n + ' versement' + (i.n > 1 ? 's' : '') + ' sur ' + i.tot : i.per != null ? eur0(Math.ceil(i.per)) + ' / mois pour y arriver' : 'Reste ' + eur0(i.left)}</span>${i.done ? '' : i.end ? `<b>Prêt en ${kTxt(i.end)}</b>` : g.date ? `<b>Pour ${kTxt(g.date)}</b>` : ''}</span></button>`;
 }
 const gRow = g => `<div class="trow"><button class="tbtn" data-a="prj-open" data-id="${esc(g.id)}">${prjIco(g)}<span class="rt"><span class="rn">${esc(g.name)}</span><span class="rs">${pcI(goalInfo(g))} % de ${eur0(g.target)}</span></span><span class="pv"><b class="num">${eur(g.saved)}</b></span></button></div>`;
 function prjHTML() {
@@ -181,7 +181,7 @@ function vProjet(g) {
   const from = M?.acc && ACC[M.acc] ? accName(M.acc) : '', lab = x => x.i ? 'Mis de côté au départ' : x.id[0] === 'm' ? (x.r && from ? 'Virement de ' + from : 'Versement du mois') : x.id[0] === 'c' ? 'Correction' : x.v < 0 ? 'Utilisé' : 'Versement', low = g.src && src && num(g.saved) > srcBal(g.src) + .005;
   const sub = 'Projet · ' + eur0(i.t) + (g.date ? ' pour ' + kTxt(g.date) : '');
   return `<section class="hero bk prj" aria-label="${esc(g.name)}">${backBar((g.emo || '🎯') + ' ' + g.name)}
-    <div class="hv"><span class="t">${esc(sub)}</span>${heroVal(eur(i.s))}<span class="hdelta"><b class="num">${i.done ? '🎉 Objectif atteint !' : pcI(i) + ' %</b> · il reste ' + eur(i.left) + '<b>'}</b></span></div>${c.html}
+    <div class="hv"><span class="t">${esc(sub)}</span>${heroVal(eur(i.s))}<span class="hdelta"><b class="num">${i.done ? '🎉 Projet financé !' : pcI(i) + ' %</b> · il reste ' + eur(i.left) + '<b>'}</b></span></div>${c.html}
     ${M ? `<div class="bkk"><div><span>Chaque mois</span><b class="num">${eur0(M.a)}</b></div>${i.done ? '' : `<div><span>Versements</span><b>${i.n} sur ${i.tot}</b></div><div><span>Prêt en</span><b>${kTxt(i.end)}</b></div>`}</div>` : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'goal-add', K, 1)}${actBtn('dn', 'Utiliser', 'goal-use', K)}${actBtn('gear', 'Modifier', 'goal-edit', K)}</div></section>
   ${i.need ? `<div class="alert"><span>À ce rythme, tu seras prêt en ${kTxt(i.end)}. Pour ${kTxt(g.date)}, il faudrait <b class="num">${eur0(i.need)}</b> par mois.</span><button class="lnk" data-a="goal-edit" ${K}>Ajuster</button></div>` : ''}
@@ -258,8 +258,8 @@ function goalAddDialog(id) {
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.M ? i.M.a : i.per ? Math.ceil(i.per) : null, ph: '0,00' }, ...(O.length ? [{ id: 'how', label: 'D’où vient cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
       const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) return bad('amt', 'Indique un montant');
-      if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
-      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
+      if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Projet : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
+      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, projet « ' + g.name + ' » financé !' : '+' + eur(x) + ' pour ' + g.name); };
       if (from) xferNow(from, A, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
     } });
   if (!isSavAcc() && !A) $('f_amt').closest('label').insertAdjacentHTML('afterend', `<label class="chk"><input type="checkbox" id="g-out">L'enlever aussi de « ${esc(accName())} » (ajoute une dépense)</label>`);
