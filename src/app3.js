@@ -304,7 +304,7 @@ function paintPanel() {
     </div>
     ${fixed ? `<div class="fixinfo"><b>Élément récurrent (${freqLabel(S.templates[P.type].find(t => t.tmplId === d.tmplId)?.every).toLowerCase()})</b>
         <label class="chk" style="min-height:0;color:inherit"><input type="checkbox" data-p="future" ${P.future ? 'checked' : ''}>Appliquer aussi aux mois suivants</label>
-        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) && (featOn('partage') || shfixOf(active, d.tmplId).length) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">👥 Partager cette charge fixe avec une personne${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
+        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) && (featOn('partage') || shfixOf(active, d.tmplId).length) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">${mbCan(d) || d.mb ? '👥 ' + (d.mb ? 'Parts des membres' : 'Payée par les membres du compte') : '👥 Partager cette charge fixe avec une personne'}${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
       : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>${P.repeat && ex ? `<label class="fl">Fréquence<select class="in" id="pn-every" data-pevery="1">${freqOptions(P.every)}</select></label>` : ''}`}
   </div>
   <div class="pfoot">
@@ -371,7 +371,7 @@ function savePanel() {
   const fr = fxRate(cur); if (!fr) return toast('Taux de change indisponible : vérifie ta connexion');
   if (!isSavAcc()) try { localStorage.setItem('lastCur', cur); } catch (e) {}
   const amt = cur === 'EUR' ? raw : Math.round(raw / fr * 100) / 100, fx = cur === 'EUR' ? null : { cur, amt: Math.round(raw * 100) / 100, rate: Math.round(1 / fr * 1e6) / 1e6, date: FX.date };
-  const k = ck(), isNew = P.isNew, id = P.id, repeat = P.repeat, every = t === 'expenses' ? +P.every || 1 : 1, trip = P.trip, tripFor = P.tripFor, future = P.future, icon = P.icon, xf = d.xfer, tri0 = !isNew ? month()[t].find(e => e.id === id && e.tri && triBy(e.tri) === currentUser.uid) : null, triWas = tri0 && (!tri0.tri.back && !tri0.tri.more ? '' : tri0.amount + '|' + tri0.date), cmo = t === 'expenses' && !isSavAcc() && !d.xfer ? { mode: P.cm || 'none', comp: P.comp, part: d.cmPart, who: d.cmWho, name: d.cmName, fut: repeat || future } : null; let saved = null;
+  const k = ck(), isNew = P.isNew, id = P.id, repeat = P.repeat, every = t === 'expenses' ? +P.every || 1 : 1, trip = P.trip, tripFor = P.tripFor, future = P.future, icon = P.icon, xf = d.xfer, tri0 = !isNew ? month()[t].find(e => e.id === id && e.tri && triBy(e.tri) === currentUser.uid) : null, triWas = tri0 && (!tri0.tri.back && !tri0.tri.more ? '' : tri0.amount + '|' + tri0.date), cmo = t === 'expenses' && !isSavAcc() && !d.xfer && !d.mb ? { mode: P.cm || 'none', comp: P.comp, part: d.cmPart, who: d.cmWho, name: d.cmName, fut: repeat || future } : null; let saved = null;
   const in0 = !isNew && month(k)[t].find(e => e.id === id && e.triSrc), inCh = !!in0 && in0.amount + '|' + in0.date !== Math.round(amt * 100) / 100 + '|' + day(d.date);
   if (xf && !isNew) setTimeout(() => { const sent = xferPropagate(xf, { amount: cash({ amount: Math.round(amt * 100) / 100, isDivided: t === 'expenses' && !!d.isDivided }), date: day(d.date), label: d.name.trim(), paid: isPaid(d, t) });
     if (inCh) sent.then(() => triFind(in0.triSrc, k, xf.id)).then(y => y && triSync(in0.triSrc, k, y.id)).catch(er => console.warn(er)); }, 0);
@@ -390,7 +390,8 @@ function savePanel() {
       x = m[t].find(e => e.id === id); Object.assign(x, clean); if (!fx) delete x.fx; if (incC && !d.icat) delete x.icat; setIcon(x);
       if (x.isFixed && future) {
         const tp = S.templates[t].find(z => z.tmplId === x.tmplId);
-        if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); }
+        if (tp) { const F = tplFields(t); F.forEach(f => { if (x[f] === undefined || x[f] === '') delete tp[f]; else tp[f] = x[f]; }); syncTpl(t, tp, F, shiftK(k, 1)); if (tp.mb) mbRescale(tp); else if (tp.shf) setTimeout(() => mbFromXfer(tp.shf, cash(tp)), 0); }
+        else if (x.mb) { const tp = S.templates[t].find(z => z.tmplId === x.tmplId); if (tp?.mb) x.share = mbRest(tp, x.amount); }
       }
     }
     if (!x.isFixed && repeat) { const tp = tplFrom(t, x); if (every > 1) { tp.every = every; tp.anchor = k; } x.isFixed = true; x.tmplId = tp.tmplId; tplAdd(t, tp, shiftK(k, 1)); }

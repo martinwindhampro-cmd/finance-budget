@@ -1,7 +1,13 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v65`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v66`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v66 — charge d'un compte commun payée par ses membres** (`app33.js` nouveau, juste après `app32.js` ; `app1/2/3/4/7/15/16.js` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t78`) :
+> • **But** : loyer de 750 € prélevé sur C, financé par 375 € de A et 375 € de B. Le loyer compte chez A et B (virement classé dans la catégorie), jamais dans les statistiques de C ; le solde de C, lui, voit tout passer.
+> • **Données** : sur le modèle de C, `t.mb = {tot, by, parts:[{u, e, amt, ask?, no?}]}` (`amt` accepté, `ask` demandé, `no` refusé) et `t.share` = ce que les parts ne couvrent pas (0 d'habitude, même sens que `share` ailleurs). Ligne du mois : `mb: 1`. Virement de chaque membre : `shf = 'mb|C|charge'`. **C fait foi** ; la part d'un autre ne change qu'avec son accord (pas de `shfix` ici).
+> • **Écrire** : `accTx(compte, (o, mois) => …)` (compte affiché ou non, modèles + mois ≥ ce mois-ci), `mbEdit` pour C. Montant changé sur C : `mbRescale` dans le même `mutate` ; virement changé à la main : `mbFromXfer`.
+> • **Bouton 👥 sur un compte partagé** (charge mensuelle qui n'est pas un virement) : ouvre ce réglage ; avant, il proposait la charge à une personne. Comptes simples et virements : inchangé.
+> • Charge supprimée ou arrêtée sur C : chaque membre choisit s'il garde son virement (`mbOrphans`).
 > **v65 — alerte de prix et risque de 379 ETF** (`app32.js` nouveau, juste après `app31.js` ; `titres.json` ; `app1/2/3/4/5/16/28/29.js` ; règles **inchangées** ; test `t77`, `t75` adapté) :
 > • **Alerte** : `U.pal = [{id: code, lo, hi, hit: {s, v, p, at}}]` (30 au plus). Elle sert une fois : seuil atteint → rangé dans `hit`, affiché (accueil, messagerie, fiche) jusqu'à « J'ai vu », même si le cours revient. `palCheck()` après chaque lecture des cours (`pxAuto`), onglet en arrière-plan compris s'il y a une alerte active. Ouvrir une fiche depuis ailleurs : `go('epargne', {ti: code})`. Notification sans montant, `act` = `ti|CODE`.
 > • **Limite** : pas de serveur, donc rien n'est vérifié quand l'appli est fermée partout.
