@@ -1,7 +1,11 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v73`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v74`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v74 — 5 onglets, menu « Plus », petits écrans** (`app41.js` nouveau, juste après `app40.js` ; `app2/4/7/12.js`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; test `t85`) :
+> • **Téléphone** : Accueil, Mouvements, Budgets, Épargne, « Plus ». Fixes, Historique, Relevés, Tous mes comptes, Voyages et Paramètres sont dans le menu `#more-dlg` (`moreItems`). Ordinateur : les 7 onglets restent (`.nx` = caché en bas seulement). Mode simple inchangé. Nouvel écran : une ligne dans `moreItems` et dans `inMore`.
+> • **Bouton « + » flottant** : seulement sur `FAB_VIEWS` ; s'efface quand on descend, revient quand on remonte ou en bas de page. Le message du bas le laisse libre.
+> • **Petits écrans (jusqu'à 320 px)** : un montant ne se coupe jamais (les tuiles passent à la ligne, `min-width:min-content`) ; noms sur 2 lignes et dates entières dans les listes (≤ 520 px).
 > **v73 — priorités 1 à 6 du test complet : erreurs visibles, saisies contrôlées, retour** (`app40.js` nouveau, juste après `app39.js` ; `app1/2/3/4/5/7/9/10/11/12/14/15/18/19/20/23/26/28/29/32/34/35/37/38.js`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; test `t84`, `t12/t13/t15/t40` adaptés) :
 > • **Saisie refusée** : `return bad('champ', 'message')` (renvoie `false`), jamais `toast(…); return false`. Le message s'affiche sous le champ, dans une fenêtre comme dans la fiche. `toast` passe au-dessus des fenêtres (`popover`).
 > • **Montants** : `parseAmt` lit « 1.234,56 » et « 1,234.56 » ; tout texte qui n'est pas un nombre vaut 0. `amtErr` donne la raison du refus ; contrôle fait à l'envoi de tout formulaire de fenêtre (champs `inputmode="decimal"`). Nouveau champ de taux, prix ou nombre de parts : l'ajouter à `LAX`. Solde négatif possible : `NEG`. Jour : `dayErr`.
@@ -228,7 +232,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app40` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app41` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 

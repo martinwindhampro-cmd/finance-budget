@@ -190,7 +190,7 @@ function go(v, opt = {}) {
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
   try { localStorage.setItem('bt', v); } catch (e) {}
-  render(); scrollTo({ top: 0 });
+  render(); scrollTo({ top: 0 }); fabShow();
 }
 function render() {
   navSoon(); if (!loaded) return;
@@ -209,7 +209,8 @@ function renderChrome() {
   verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
-  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
+  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}${!SIMPLE() && !BAR_VIEWS.includes(v) ? ' nx' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
+  $('navplus').innerHTML = navMoreHTML(); document.body.classList.toggle('nofab', !FAB_VIEWS.includes(UI.view));
   const mv = MONTH_VIEWS.includes(UI.view), k = ck(), mn = MN[cur.getMonth()];
   $$('[data-a=prev],[data-a=next]').forEach(b => b.hidden = !mv);
   $$('[data-a=prev]')[0].innerHTML = svg('left', 18, 2.2); $$('[data-a=next]')[0].innerHTML = svg('right', 18, 2.2);
@@ -262,7 +263,7 @@ function vAccueil() {
   const next = (isCur ? fixedUnpaid.filter(e => !parseInt(e.date) || parseInt(e.date) >= today()) : fixedUnpaid).slice(0, 4);
   const nextHTML = next.map(e => {
     const d = parseInt(e.date);
-    const when = d ? shortDay(k, d) + (isCur ? (d === today() ? " · aujourd'hui" : ` · dans ${d - today()} j`) : '') : 'sans date';
+    const when = d ? shortDay(k, d) + (isCur ? (d === today() ? " · aujourd'hui" : ` · dans ${d - today()} j`) : '') : 'sans date';
     return `<div class="row"><button class="rowb" data-a="open" data-t="expenses" data-id="${e.id}">${ico(e, 'expenses')}<span class="rt"><span class="rn">${esc(e.name || e.cat)}</span><span class="rs">${when}</span></span><span class="ra num">${minus(shown(e))}</span></button></div>`;
   }).join('') || `<p class="empty">${S.templates.expenses.length ? 'Toutes les charges fixes sont réglées.' : 'Aucune charge fixe. Ajoute-les avec « + Ajouter » et « Répéter chaque mois ».'}</p>`;
 
@@ -362,7 +363,7 @@ function vMouvements() {
   <div class="mvgrid">
   ${simple ? `<div class="sbtns mvside"><button class="sbtn out" data-a="s-new" data-t="expenses"><b>−</b>${isSavAcc() ? 'Retrait' : 'Dépense'}</button><button class="sbtn in" data-a="s-new" data-t="incomes"><b>+</b>${isSavAcc() ? 'Versement' : 'Rentrée d\'argent'}</button>${bkNoteHTML()}</div>` : `<div class="mvside">
     <div class="kp"><span>${isSavAcc() ? 'Versements' : 'Recettes'}</span><b style="color:var(--ok)">+${eur(c.incMine)}</b><small>${eur(c.incIn - c.xInPaid)} reçues${c.xIn ? ' · transferts reçus à part : ' + eur(c.xIn) : ''}</small></div>
-    <div class="kp"><span>Dépenses du mois ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)], c.xOut > 0 && ['− Simples transferts entre tes comptes', eur(c.xOut)], c.mbOut > 0 && ['− Payé par les membres', eur(c.mbOut)]].filter(Boolean), ['= Total', eur(c.outAll - c.xOut - c.mbOut)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll - c.xOut - c.mbOut)}</b><small>dont ${eur(c.outPaid - c.xOutPaid - c.mbPaid)} déjà payées${c.xOut ? ' · transferts à part : ' + eur(c.xOut) : ''}${c.mbOut ? ' · payé par les membres, à part : ' + eur(c.mbOut) : ''}</small></div>
+    <div class="kp"><span>Dépenses<i class="lg">du mois</i> ${tip('dépenses', 'Dépenses du mois', eq([['Charges fixes', eur(c.fixAll)], ['+ Dépenses variables', eur(c.varAll)], c.xOut > 0 && ['− Simples transferts entre tes comptes', eur(c.xOut)], c.mbOut > 0 && ['− Payé par les membres', eur(c.mbOut)]].filter(Boolean), ['= Total', eur(c.outAll - c.xOut - c.mbOut)], 'Payées + à payer. Sur l’Accueil, « Déjà payé ce mois » ne compte que les payées. Montants « ½ » comptés pour ta part seulement.'))}</span><b>${minus(c.outAll - c.xOut - c.mbOut)}</b><small>dont ${eur(c.outPaid - c.xOutPaid - c.mbPaid)} déjà payées${c.xOut ? ' · transferts à part : ' + eur(c.xOut) : ''}${c.mbOut ? ' · payé par les membres, à part : ' + eur(c.mbOut) : ''}</small></div>
     <div class="kp"><span>Reste à payer ${tip('reste à payer', 'Reste à payer', 'Dépenses de ce mois pas encore marquées « Payé », charges fixes comprises. Clique sur l\'étiquette d\'une ligne pour changer son statut.', 'lf')}</span><b style="color:var(--warn)">${eur(c.outPlan)}</b><small>${m.expenses.filter(e => e.status !== 'Payé').length} élément(s)</small></div>
     ${bkNoteHTML()}${halfOldHTML()}
   </div>`}

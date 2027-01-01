@@ -50,6 +50,7 @@ document.addEventListener('click', ev => {
     case 'dreq-yes': case 'dreq-no': return debtAnswer(id, b.dataset.r, a === 'dreq-yes');
     case 'debt-hist': UI.debtHist = !UI.debtHist; return render();
     case 'debt-new': return debtDialog(null);
+    case 'nav-more': return navMenu();
     case 'bank-check': return bankCheck();
     case 'bal-solde': return balDialog(id);
     case 'half-conv': return halfConvDialog();
