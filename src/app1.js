@@ -349,6 +349,7 @@ function alerts(k = ck()) {
   o.push(...customAlerts(m, k, c));
   if (k === nowK() && typeof debtAlerts === 'function') o.push(...debtAlerts());
   if (k === nowK() && typeof stmAlerts === 'function') o.push(...stmAlerts());
+  if (k === nowK()) o.push(...palAlerts());
   if (!c.past && c.est < num(A.thr)) o.push({ lvl: 'bad', text: `Fin de mois estimée : ${eur(c.est)} (seuil ${eur(A.thr)})`, go: 'accueil' });
   if (!c.past && c.rav < 0) o.push({ lvl: 'bad', text: `Reste à vivre négatif : ${eur(c.rav)}`, go: 'accueil' });
   m.budgets.forEach(b => {
@@ -397,7 +398,7 @@ let saveTimer = null, synced = false, migrating = false, startedAt = 0;
 let INV = { in: [], out: [] }, ACT = {}, XF = { in: [], out: [] };
 // Épargne personnelle (comptes d'épargne simples, simulateur, choix d'inclusion) : rattachée à l'utilisateur, pas à un compte
 let U = { savAcc: [], savings: null, savIncl: {} }, userSaveTimer = null, Ubase = null, uFly = false;   // Ubase : dernière version du serveur intégrée
-const uShape = d => { d = d || {}; return { savAcc: d.savAcc || [], savings: d.savings || null, savIncl: d.savIncl || {}, savLink: d.savLink && typeof d.savLink === 'object' ? d.savLink : {}, contacts: d.contacts || [], recvAcc: d.recvAcc || null, recvHide: d.recvHide || [], xfHide: d.xfHide || [], xfAcc: d.xfAcc || {}, goals: d.goals || [], off: Array.isArray(d.off) ? d.off : [], savDays: Array.isArray(d.savDays) ? d.savDays : [], fav: Array.isArray(d.fav) ? d.fav.filter(x => typeof x === 'string') : [], pxw: Array.isArray(d.pxw) ? d.pxw : [] }; };
+const uShape = d => { d = d || {}; return { savAcc: d.savAcc || [], savings: d.savings || null, savIncl: d.savIncl || {}, savLink: d.savLink && typeof d.savLink === 'object' ? d.savLink : {}, contacts: d.contacts || [], recvAcc: d.recvAcc || null, recvHide: d.recvHide || [], xfHide: d.xfHide || [], xfAcc: d.xfAcc || {}, goals: d.goals || [], off: Array.isArray(d.off) ? d.off : [], savDays: Array.isArray(d.savDays) ? d.savDays : [], fav: Array.isArray(d.fav) ? d.fav.filter(x => typeof x === 'string') : [], pxw: Array.isArray(d.pxw) ? d.pxw : [], pal: Array.isArray(d.pal) ? d.pal.filter(x => x && typeof x.id === 'string') : [] }; };
 const uSnap = d => { const o = sortKeys(JSON.parse(JSON.stringify(uShape(d)))); o.xfHide = o.xfHide.slice(-300); return o; };
 function loadU(d) { if (userSaveTimer || uFly) return; const off0 = U.off || []; U = uShape(d); Ubase = uSnap(U);
   if (loaded && JSON.stringify(off0) !== JSON.stringify(U.off)) setTimeout(render, 0);                  // fonctions changées sur un autre appareil
@@ -417,10 +418,10 @@ function mergeAcc(b, l, r) {
   return o;
 }
 function mergeUser(b, l, r) {
-  const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'savLink', 'xfAcc', 'contacts', 'fav', 'pxw']);
+  const o = Object.assign({}, r); pickRest(o, b, l, r, ['savAcc', 'goals', 'savDays', 'savIncl', 'savLink', 'xfAcc', 'contacts', 'fav', 'pxw', 'pal']);
   o.savAcc = both(b.savAcc, l.savAcc, r.savAcc, mergeAcc); o.goals = mergeList(b.goals, l.goals, r.goals); o.contacts = mergeList(b.contacts, l.contacts, r.contacts, 'email');
   o.savDays = mergeList(b.savDays, l.savDays, r.savDays).sort((x, y) => x.id < y.id ? -1 : 1); o.savIncl = mergeMap(b.savIncl, l.savIncl, r.savIncl); o.savLink = mergeMap(b.savLink, l.savLink, r.savLink); o.xfAcc = mergeMap(b.xfAcc, l.xfAcc, r.xfAcc);
-  o.fav = mergeSet(b.fav, l.fav, r.fav); o.pxw = both(b.pxw, l.pxw, r.pxw, (x, y, z) => ({ id: z.id, h: mergeMap(x.h, y.h, z.h) }));
+  o.fav = mergeSet(b.fav, l.fav, r.fav); o.pal = mergeList(b.pal, l.pal, r.pal); o.pxw = both(b.pxw, l.pxw, r.pxw, (x, y, z) => ({ id: z.id, h: mergeMap(x.h, y.h, z.h) }));
   return sortKeys(o);
 }
 const uDiff = (o, b) => Object.fromEntries(Object.entries(o).filter(([k, v]) => js(v) !== js(b[k])));      // seulement ce qui a changé

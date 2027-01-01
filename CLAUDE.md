@@ -1,7 +1,11 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v64`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v65`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v65 — alerte de prix et risque de 379 ETF** (`app32.js` nouveau, juste après `app31.js` ; `titres.json` ; `app1/2/3/4/5/16/28/29.js` ; règles **inchangées** ; test `t77`, `t75` adapté) :
+> • **Alerte** : `U.pal = [{id: code, lo, hi, hit: {s, v, p, at}}]` (30 au plus). Elle sert une fois : seuil atteint → rangé dans `hit`, affiché (accueil, messagerie, fiche) jusqu'à « J'ai vu », même si le cours revient. `palCheck()` après chaque lecture des cours (`pxAuto`), onglet en arrière-plan compris s'il y a une alerte active. Ouvrir une fiche depuis ailleurs : `go('epargne', {ti: code})`. Notification sans montant, `act` = `ti|CODE`.
+> • **Limite** : pas de serveur, donc rien n'est vérifié quand l'appli est fermée partout.
+> • **Risque** : 379 ETF sur 633, dont les 46 éligibles au PEA. Amundi : texte du DIC lu par script (`www.amundietf.fr`, autorisé dans le réseau, `/FRA/FRA`). BNP Paribas : colonne « Risikoindikator » de la gamme officielle au 31/08/2026 (`docfinder.bnpparibas-am.com`), lue par position des mots dans le PDF, jamais par un résumé automatique. Restent les autres émetteurs (iShares, Vanguard, HSBC…).
 > **v64 — cinq ans de cours** (`app29.js` ; règles **inchangées** ; test `t76`) :
 > • Feuille « Cours », **colonne H « cinq ans »** : même formule que F (un point par semaine), sur 1 860 jours. F (un an) sert aux appareils en v63 et moins, et de secours si H est vide : ne pas la supprimer.
 > • Fiche d'un titre : période « 5 ans » (`five: 1` dans `curveHTML`) ; l'épargne et le PEA gardent « Tout ». Moins de 5 ans de données : tout est affiché, avec la date du premier cours (`.hshort`).

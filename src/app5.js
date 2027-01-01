@@ -102,7 +102,7 @@ function vMessages() {
       <span class="chips"><button class="btn sm p" data-a="inv-accept" data-id="${esc(i.id)}" ${ver ? '' : 'disabled title="Confirme ton email d\'abord"'}>Accepter</button><button class="btn sm" data-a="inv-decline" data-id="${esc(i.id)}">Refuser</button></span></div>`).join('')}
   </section>` : ''}
   <section class="card" style="display:flex;flex-direction:column;gap:6px"><div class="ch"><h2>Alertes · ${mlab(nowK())}</h2><span class="note">${esc(accName())}</span></div>
-    ${al.map(a => `<button class="alert ${a.lvl === 'bad' ? 'bad' : ''}" data-a="al-go" data-v="${esc(a.go)}" data-f="${esc(a.flt || '')}" data-q="${esc(a.q || '')}" style="border:0;text-align:left;cursor:pointer">${svg('warn')}<span>${esc(a.text)}</span></button>`).join('') || '<p class="empty" style="padding:12px">Tout est sous contrôle ce mois-ci.</p>'}
+    ${al.map(a => `<button class="alert ${a.lvl === 'bad' ? 'bad' : ''}" data-a="al-go" data-v="${esc(a.go)}" data-f="${esc(a.flt || '')}" data-q="${esc(a.q || '')}" data-c="${esc(a.ti || '')}" style="border:0;text-align:left;cursor:pointer">${svg('warn')}<span>${esc(a.text)}</span></button>`).join('') || '<p class="empty" style="padding:12px">Tout est sous contrôle ce mois-ci.</p>'}
   </section>
   <section class="card" style="display:flex;flex-direction:column;gap:2px"><div class="ch"><h2>Activité des comptes partagés</h2>${notifBtn}</div>
     ${acts.map(a => { const nw = a.by !== me && a.at > (seen[a.acc] || 0);
@@ -165,7 +165,7 @@ document.addEventListener('click', ev => {
     case 'notif-on': return Notification.requestPermission().then(() => render());
     case 'push-on': return pushEnable();
     case 'push-test': return pushTest();
-    case 'al-go': cur = keyDate(nowK()); return go(b.dataset.v, { flt: b.dataset.f || 'all', q: b.dataset.q || '' });
+    case 'al-go': cur = keyDate(nowK()); return go(b.dataset.v, { flt: b.dataset.f || 'all', q: b.dataset.q || '', ti: b.dataset.c });
     case 'acc-kick': { const m = membersOf(active).find(x => x.uid === id); if (!m) return;
       return ask('Retirer ' + m.email + ' de ce compte ? Il n’y aura plus accès.', { ok: 'Retirer', danger: 1 }).then(yes => yes && removeMember(active, id).then(() => toast(m.email + ' retiré')).catch(fail)); }
     case 'acc-leave': return ask('Quitter « ' + accName() + ' » ? Tu n’y auras plus accès (les autres membres le gardent).', { ok: 'Quitter', danger: 1 }).then(yes => yes && leaveAccount(active).then(() => toast('Tu as quitté le compte')).catch(fail));

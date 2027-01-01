@@ -487,7 +487,7 @@ function alertsDialog() {
     ${L.map((a, i) => `<button class="alert ${a.lvl === 'bad' ? 'bad' : ''}" data-al-i="${i}" style="border:0;text-align:left;cursor:pointer">${svg('warn')}<span>${esc(a.text)}</span></button>`).join('') || '<p class="empty">Tout est sous contrôle ce mois-ci.</p>'}
     <p class="note">Seuils réglables dans Paramètres › Ce compte.</p></div>`;
   d.querySelector('[data-x]').onclick = () => d.close();
-  d.onclick = e => { const b = e.target.closest('[data-al-i]'); if (!b) return; const a = L[+b.dataset.alI]; d.close(); cur = keyDate(nowK()); go(a.go, { flt: a.flt || 'all', q: a.q || '' }); };
+  d.onclick = e => { const b = e.target.closest('[data-al-i]'); if (!b) return; const a = L[+b.dataset.alI]; d.close(); cur = keyDate(nowK()); go(a.go, { flt: a.flt || 'all', q: a.q || '', ti: a.ti }); };
   d.showModal();
 }
 

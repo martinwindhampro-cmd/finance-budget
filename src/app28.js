@@ -74,9 +74,11 @@ const hasEtf = () => accs().some(a => a.pf && (a.pf.lines || []).length);
 let pxAutoAt = 0;
 // Sans rien faire : cours relus à l'ouverture, au retour dans l'appli et toutes les 10 min ; valeur du jour gardée (au plus un envoi par demi-heure et par appareil)
 function pxAuto() {
-  if (!currentUser || !loaded || !Ubase || document.visibilityState === 'hidden') return Promise.resolve();
-  return (hasEtf() || (U.fav || []).length || UI.view === 'epargne' ? pxLoad() : Promise.resolve(false)).then(ch => {
+  if (!currentUser || !loaded || !Ubase || (document.visibilityState === 'hidden' && !palActive())) return Promise.resolve();
+  return (hasEtf() || (U.fav || []).length || palActive() || UI.view === 'epargne' ? pxLoad() : Promise.resolve(false)).then(ch => {
     if (!currentUser || !loaded) return;
+    palCheck();
+    if (document.visibilityState === 'hidden') return;
     if (ch && UI.view === 'epargne') render();
     if (Date.now() - pxAutoAt > 30 * 60e3 && (accs().length || savBankIds().length || savLinkIds().length)) { pxAutoAt = Date.now(); if (savRecord()) saveUser(); }
   });

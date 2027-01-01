@@ -74,7 +74,7 @@ document.addEventListener('click', ev => {
     case 'al-new': return alertNewDialog();
     case 'al-edit': return alertDialog(null, id);
     case 'xf-hide': (U.xfHide = U.xfHide || []).push(id); saveUser(); return render();
-    case 'alertgo': { const al = alerts(k)[0]; if (al) go(al.go, { flt: al.flt || 'all', q: al.q || '' }); return; }
+    case 'alertgo': { const al = alerts(k)[0]; if (al) go(al.go, { flt: al.flt || 'all', q: al.q || '', ti: al.ti }); return; }
     case 'bank': return bankDialog();
     case 'saving': return savingDialog();
     case 'ob-inc': return openPanel('incomes', null, { repeat: true });
@@ -85,7 +85,7 @@ document.addEventListener('click', ev => {
     case 'showpaid': UI.showPaid = true; return render();
     // Épargne
     case 'liv-open': case 'liv-plan': case 'sav-per': case 'ti-per': case 'sav-in': case 'sav-out': case 'sav-more': case 'sav-cond': case 'sav-back': case 'pea-open': case 'pea-cash': case 'ti-list': case 'ti-flt': case 'ti-morel': case 'ti-open': case 'ti-fav':
-    case 'etf-new': case 'etf-open': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(a, id, b.dataset.v, b);
+    case 'etf-new': case 'etf-open': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': case 'pal': case 'pal-ok': return savAction(a, id, b.dataset.v, b);
     case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
     case 'sav-new': return savNewDialog();
