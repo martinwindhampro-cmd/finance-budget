@@ -316,6 +316,7 @@ function openAct(act) {
       if (!invPending(d)) { toast('Déjà traité ✓'); return findDebt(id) ? debtView(id) : go('messages'); }
       return inviteDialog(id); }
     if (t === 'd') return e ? debtView(id) : later() || go('messages');
+    if (t === 'ti') return tiOf(id) ? go('epargne', { ti: id }) : later() || go('epargne');
     if (t === 'f') { UI.pt = 'fixes'; return go('parametres'); }
     return go('messages');
   };
