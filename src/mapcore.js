@@ -101,6 +101,10 @@ function tiSearch(L, q) {
   return L.filter(t => { const s = tiWords(t); return w.every(x => s.includes(x)); }).map((t, i) => [rank(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 }
 /* ---------- Lecture de la feuille des cours ---------- */
+// Aucun cours n'est arrondi. tiExact retire seulement le bruit de calcul de l'ordinateur (0,1 + 0,2 = 0,30000000000000004).
+const tiExact = v => +(+v || 0).toPrecision(13);
+// Affichage d'un cours en euros : toutes les décimales de la source (2 au moins). Plus de 6 décimales = résultat d'un calcul (dollars convertis, prix moyen) : 4 affichées, le calcul garde tout.
+const tiPx = p => { const v = tiExact(p), f = v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 12 }).split('.')[1] || '', n = f.length > 6 ? 4 : Math.max(2, f.length); return v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: n }); };
 const tiNum = s => { const v = parseFloat(String(s || '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')); return isFinite(v) ? v : 0; };
 function pxCsv(s) {
   const R = []; let row = [], c = '', q = false;
@@ -114,13 +118,13 @@ function pxCsv(s) {
 function pxParse(txt, fx) {
   const R = pxCsv(String(txt || '')), h = (R.shift() || []).map(x => x.trim().toLowerCase()), at = n => h.indexOf(n), iC = at('code'), iP = at('cours'), iT = at('heure'), iV = at('veille'), iN = at('nom'), iD = at('devise'), out = {};
   if (iC < 0 || iP < 0 || iT < 0) return out;
-  const usd = tiNum((R.find(r => r[iC] === 'CURRENCY:USDEUR') || [])[iP]), r4_ = v => Math.round(v * 1e4) / 1e4;
+  const usd = tiNum((R.find(r => r[iC] === 'CURRENCY:USDEUR') || [])[iP]);
   R.forEach(r => {
     const code = iD < 0 ? String(r[iC] || '').trim() : tiCode(r[iC]), v = tiNum(r[iP]), m = /^m(\d{7,9})$/.exec(String(r[iT] || '').trim()), cur = iD < 0 ? 'EUR' : String(r[iD] || '').trim();
     if (!TI_CODE.test(code) || !(v > 0) || !m) return;
     const rate = cur === 'EUR' ? 1 : cur === 'USD' && usd > 0 ? usd : (fx && fx(cur)) || 0; if (!(rate > 0)) return;
-    out[code] = { p: r4_(v * rate), t: new Date(Date.UTC(1899, 11, 30) + (+m[1] + (/\.(US|NYSE|NASDAQ)$/.test(code) ? 360 : 0)) * 60e3).toISOString().slice(0, 16), c: r4_(Math.max(0, tiNum(r[iV])) * rate) };
-    if (cur !== 'EUR') Object.assign(out[code], { u: r4_(v), cur }); if (iN >= 0) out[code].n = String(r[iN] || '').replace(/[<>"]/g, '').slice(0, 70);
+    out[code] = { p: tiExact(v * rate), t: new Date(Date.UTC(1899, 11, 30) + (+m[1] + (/\.(US|NYSE|NASDAQ)$/.test(code) ? 360 : 0)) * 60e3).toISOString().slice(0, 16), c: tiExact(Math.max(0, tiNum(r[iV])) * rate) };
+    if (cur !== 'EUR') Object.assign(out[code], { u: v, cur, fx: rate }); if (iN >= 0) out[code].n = String(r[iN] || '').replace(/[<>"]/g, '').slice(0, 70);
   });
   return out;
 }

@@ -82,7 +82,9 @@ function crvTicks(lo, hi) {
   for (let i = Math.floor(lo / s + 1e-9); ; i++) { T.push(Math.round(i * s * 1e6) / 1e6); if (i * s >= hi - s * 1e-6 || T.length > 8) break; }
   return { T, s };
 }
-const pctLab = p => { const a = Math.abs(p), t = a.toLocaleString('fr-FR', { maximumFractionDigits: a < 10 ? 1 : 0 }); return (t === '0' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
+// Évolution affichée : 2 décimales, calculée sur les cours non arrondis ; à l'écran seulement, l'échelle de droite reste courte (pctAx)
+const pctLab = p => { const t = Math.abs(num(p)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (t === '0,00' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
+const pctAx = p => { const a = Math.abs(p), t = a.toLocaleString('fr-FR', { maximumFractionDigits: a < 10 ? 1 : 0 }); return (t === '0' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
 function crvDates(x0, x1) {                                 // [[position 0..1, texte]]
   const days = (x1 - x0) / 864e5, out = [], lab = d => (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()];
   if (days <= 62) { const n = days >= 12 ? 4 : days >= 3 ? 3 : 2; for (let i = 0; i < n; i++) { const d = new Date(x0 + (x1 - x0) * i / (n - 1)); d.setHours(12); out.push([i / (n - 1), lab(d)]); } return out; }
@@ -110,7 +112,7 @@ function curveHTML(pts, per, o) {                           // o = { id, act, fm
       ${T.map(v => `<path class="cg" d="M0 ${Y(v).toFixed(2)}H100"/>`).join('')}${flat ? '' : `<path d="${area}" fill="url(#gu-${id})" clip-path="url(#cu-${id})"/><path d="${area}" fill="url(#gd-${id})" clip-path="url(#cd-${id})"/><path class="cb" d="M0 ${yb.toFixed(2)}H100"/>`}
       <path class="cl" pathLength="1" d="${line}" clip-path="url(#cu-${id})"${flat ? ' style="clip-path:none"' : ''}/>${flat ? '' : `<path class="cl dn" pathLength="1" d="${line}" clip-path="url(#cd-${id})"/>`}</svg>
       <i class="crv-c" hidden></i><i class="crv-d${up ? '' : ' dn'}" style="left:100%;top:${Y(L[L.length - 1].v).toFixed(2)}%"></i></div>
-    <div class="crv-z" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctLab((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
+    <div class="crv-z" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctAx((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
     <div class="crv-x" aria-hidden="true">${flat ? '<span style="left:100%;transform:translateX(-100%)">Aujourd’hui</span>' : crvDates(x0, x1).map(([p, t]) => `<span style="left:${(p * 100).toFixed(1)}%;transform:translateX(${p < .04 ? 0 : p > .96 ? -100 : -50}%)">${t}</span>`).join('')}</div></div>${chips}`;
   return { flat, html: plot, head: `<span class="hdelta" data-cd="${id}">${flat ? (o.empty || 'Ta courbe démarre aujourd’hui') : crvDelta(CRV[id], CRV[id].last, since)}</span>` };
 }
@@ -145,7 +147,7 @@ function savCard(a) {
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
-  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? eur(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.049 ? 'neg' : day > .049 ? 'pos' : ''}">${pctLab(Math.round(day * 10) / 10)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
+  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? pxTxt(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.005 ? 'neg' : day > .005 ? 'pos' : ''}">${pctLab(day)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
@@ -226,13 +228,13 @@ function vTitre(t, a, l) {
   const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
   const day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null, kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, H = code ? holders(code) : l ? [{ a, l }] : [];
   return `<section class="hero sav bk" aria-label="${esc(name)}">${backBar(name, t ? `<button class="ib star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(code)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ce titre">${svg('star', 20)}</button>` : '<span></span>')}
-    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
+    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
   ${H.map(h => `<section class="card tihave" aria-label="Ce que j’ai"><div class="slh"><h2>Ce que j’ai${H.length > 1 ? ' · ' + esc(h.a.name) : ''}</h2><small>${parts_(h.l.qty)} à <span class="num">${pxTxt(h.l.pru)}</span></small></div><div class="slh"><strong class="num">${eur(lineVal(h.a, h.l))}</strong>${gainHTML(lineGain(h.a, h.l), linePct(h.a, h.l))}</div>${H.length > 1 && h.l !== l ? lnk('Voir sur ' + esc(h.a.name), 'etf-open', `data-id="${esc(h.l.id)}" data-acc="${esc(h.a.id)}"`) : ''}</section>`).join('')}
   <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button>${l ? '<button class="btn" data-a="etf-sell">J’ai vendu</button>' : ''}</div>
-  ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(r2(lo))}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(r2(hi))}</b></span></div>` : ''}
+  ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(lo)}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(hi)}</b></span></div>` : ''}
   <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
   ${l ? `<div class="btn2">${lnk('Saisir le cours à la main', 'etf-px')}${lnk('Corriger ou supprimer', 'etf-edit')}</div>` : ''}
-  <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros au cours du dollar du jour, courbe comprise.' : ''}</p>`;
+  <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros, courbe comprise' + (live.fx ? ' (1 ' + (live.cur === 'USD' ? '$' : esc(live.cur)) + ' = ' + live.fx.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' €)' : '') + '.' : ''}</p>`;
 }
 /* ---------- Ajouter un titre à un placement ---------- */
 function buyDialog(t) {
@@ -250,7 +252,7 @@ function buyDialog(t) {
     q('#etf-s').innerHTML = c > 0 ? `Coût : <b class="num">${eur(c)}</b>${q('#etf-c').checked ? left >= 0 ? ` · il restera <b class="num">${eur(left)}</b> d’espèces` : ' · <b>plus que tes espèces</b> : verse d’abord, ou décoche si tu l’avais déjà' : ''}` : ''; };
   calc_(); q('[data-x]').onclick = () => d.close(); ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_; if (q('#etf-a')) q('#etf-a').onchange = e => { a = A.find(y => y.id === e.target.value) || a; calc_(); };
   q('form').onsubmit = e => {
-    e.preventDefault(); const qty = r4(val('#etf-qt')), pru = r4(val('#etf-pr')), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
+    e.preventDefault(); const qty = val('#etf-qt'), pru = val('#etf-pr'), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
     if (!y.name) return toast('Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
     const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
     d.close(); UI.pea = a.id; UI.titres = false; UI.ti = UI.etf = null;

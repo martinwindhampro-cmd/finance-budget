@@ -471,7 +471,7 @@ async function titCommit(fn) {
 }
 const TQF = { q: '', f: '', n: 40 };
 const titAll = () => [...tiMerge(TBASE, TT.items, true).values()], titAdm = () => new Set(TT.items.map(t => t.c)), titNoPx = t => !!TPX && !TPX[t.c];
-const titFmt = x => x.p.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: x.p < 1 ? 4 : 2 });
+const titFmt = x => tiPx(x.p);
 const titPut = t => titCommit(L => L.some(x => x.c === t.c) ? L.map(x => x.c === t.c ? t : x) : L.concat([t]));
 async function titLoad(force) {                             // liste du site et cours de la feuille : à l'ouverture de l'onglet
   if (TLOAD || (TBASE && TPX && !force)) return; TLOAD = true; TERR = '';

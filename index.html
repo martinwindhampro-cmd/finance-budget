@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-vBTZb6KIuFXpqVJn2cFv2uIhp8OOiGwNGSyV5PbEtZw=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-BAQFrL/Tx+S1LLs2k3+1Wsq6fwbsgf/ulaNKKFxhGdQ=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -3471,7 +3471,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v61';
+const APP_VERSION = '1 janv. · v62';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -7032,6 +7032,10 @@ function tiSearch(L, q) {
   return L.filter(t => { const s = tiWords(t); return w.every(x => s.includes(x)); }).map((t, i) => [rank(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 }
 /* ---------- Lecture de la feuille des cours ---------- */
+// Aucun cours n'est arrondi. tiExact retire seulement le bruit de calcul de l'ordinateur (0,1 + 0,2 = 0,30000000000000004).
+const tiExact = v => +(+v || 0).toPrecision(13);
+// Affichage d'un cours en euros : toutes les décimales de la source (2 au moins). Plus de 6 décimales = résultat d'un calcul (dollars convertis, prix moyen) : 4 affichées, le calcul garde tout.
+const tiPx = p => { const v = tiExact(p), f = v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 12 }).split('.')[1] || '', n = f.length > 6 ? 4 : Math.max(2, f.length); return v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: n }); };
 const tiNum = s => { const v = parseFloat(String(s || '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')); return isFinite(v) ? v : 0; };
 function pxCsv(s) {
   const R = []; let row = [], c = '', q = false;
@@ -7045,13 +7049,13 @@ function pxCsv(s) {
 function pxParse(txt, fx) {
   const R = pxCsv(String(txt || '')), h = (R.shift() || []).map(x => x.trim().toLowerCase()), at = n => h.indexOf(n), iC = at('code'), iP = at('cours'), iT = at('heure'), iV = at('veille'), iN = at('nom'), iD = at('devise'), out = {};
   if (iC < 0 || iP < 0 || iT < 0) return out;
-  const usd = tiNum((R.find(r => r[iC] === 'CURRENCY:USDEUR') || [])[iP]), r4_ = v => Math.round(v * 1e4) / 1e4;
+  const usd = tiNum((R.find(r => r[iC] === 'CURRENCY:USDEUR') || [])[iP]);
   R.forEach(r => {
     const code = iD < 0 ? String(r[iC] || '').trim() : tiCode(r[iC]), v = tiNum(r[iP]), m = /^m(\d{7,9})$/.exec(String(r[iT] || '').trim()), cur = iD < 0 ? 'EUR' : String(r[iD] || '').trim();
     if (!TI_CODE.test(code) || !(v > 0) || !m) return;
     const rate = cur === 'EUR' ? 1 : cur === 'USD' && usd > 0 ? usd : (fx && fx(cur)) || 0; if (!(rate > 0)) return;
-    out[code] = { p: r4_(v * rate), t: new Date(Date.UTC(1899, 11, 30) + (+m[1] + (/\.(US|NYSE|NASDAQ)$/.test(code) ? 360 : 0)) * 60e3).toISOString().slice(0, 16), c: r4_(Math.max(0, tiNum(r[iV])) * rate) };
-    if (cur !== 'EUR') Object.assign(out[code], { u: r4_(v), cur }); if (iN >= 0) out[code].n = String(r[iN] || '').replace(/[<>"]/g, '').slice(0, 70);
+    out[code] = { p: tiExact(v * rate), t: new Date(Date.UTC(1899, 11, 30) + (+m[1] + (/\.(US|NYSE|NASDAQ)$/.test(code) ? 360 : 0)) * 60e3).toISOString().slice(0, 16), c: tiExact(Math.max(0, tiNum(r[iV])) * rate) };
+    if (cur !== 'EUR') Object.assign(out[code], { u: v, cur, fx: rate }); if (iN >= 0) out[code].n = String(r[iN] || '').replace(/[<>"]/g, '').slice(0, 70);
   });
   return out;
 }
@@ -7566,9 +7570,9 @@ const ETFS = {
   PAEEM: ['Amundi PEA Émergents', 'Émergents', 'FR0013412020'], PLEM: ['Amundi PEA Émergents EMEA', 'Émergents'], PAASI: ['Amundi PEA Asie émergente', 'Émergents'], PINR: ['Amundi PEA Inde', 'Émergents'], PTPXE: ['Amundi PEA Japon', 'Japon'] };
 // Couleur d'une zone : assez foncée pour porter un texte blanc
 const ZONES = { 'Monde': '#4338CA', 'États-Unis': '#0B5C8F', 'Europe': '#0B6E5B', 'France': '#1D4ED8', 'Émergents': '#9A4A06', 'Japon': '#9D174D', 'Asie-Pacifique': '#7A2E8E', 'Obligations': '#475569', 'Matières premières': '#713F12', 'Autre': '#52525B' };
-const r2 = v => Math.round(num(v) * 100) / 100, r4 = v => Math.round(num(v) * 1e4) / 1e4;
-const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 4 }), pxTxt = p => num(p).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(num(p)) < 1 ? 4 : 2 });
-const parts_ = q => qtyTxt(q) + ' part' + (num(q) >= 2 ? 's' : ''), pc1 = v => Math.abs(num(v)).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+const r2 = v => Math.round(num(v) * 100) / 100;
+const qtyTxt = q => num(q).toLocaleString('fr-FR', { maximumFractionDigits: 10 }), pxTxt = p => tiPx(num(p));
+const parts_ = q => qtyTxt(q) + ' part' + (num(q) >= 2 ? 's' : ''), pc1 = v => Math.abs(num(v)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
 const nowISO = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return todayISO() + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
 const isoDay = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const dayTxt = s => { const d = isoDay(s); return (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
@@ -7597,7 +7601,7 @@ const isPf = a => !!a.pf || a.type === 'PEA' || a.type === 'CTO';
 const histBal = (a, k = nowK()) => { const ks = Object.keys(a.hist || {}).sort().filter(x => x <= k); return ks.length ? num(a.hist[ks[ks.length - 1]]) : 0; };
 const pfOf = a => a.pf ? { cash: num(a.pf.cash), lines: a.pf.lines || [] } : { cash: histBal(a), lines: [] };   // pas encore rempli : le solde saisi = des espèces
 const pfEdit = a => { if (!a.pf) a.pf = { cash: histBal(a), lines: [] }; a.pf.lines = a.pf.lines || []; return a.pf; };
-const lineVal = (a, l) => r2(num(l.qty) * pxOf(a, l).p), lineGain = (a, l) => r2(lineVal(a, l) - num(l.qty) * num(l.pru)), linePct = (a, l) => { const c = num(l.qty) * num(l.pru); return c > 0 ? lineGain(a, l) / c * 100 : 0; };
+const lineVal = (a, l) => r2(num(l.qty) * pxOf(a, l).p), lineGain = (a, l) => r2(lineVal(a, l) - num(l.qty) * num(l.pru)), linePct = (a, l) => { const c = num(l.qty) * num(l.pru); return c > 0 ? (pxOf(a, l).p / num(l.pru) - 1) * 100 : 0; };
 const pfVal = a => { const p = pfOf(a); return r2(p.cash + sum(p.lines, l => lineVal(a, l))); };
 function pfInfo(a) {
   const p = pfOf(a), cost = sum(p.lines, l => num(l.qty) * num(l.pru)), gain = r2(sum(p.lines, l => lineGain(a, l)));
@@ -7605,7 +7609,7 @@ function pfInfo(a) {
   let day = 0, ref = 0, times = [];
   p.lines.forEach(l => { const x = pxOf(a, l), v = pxLive(l.code); if (x.t) times.push(x.t); if (v && v.c > 0 && x.t === v.t && !x.man) { day += num(l.qty) * (v.p - v.c); ref += num(l.qty) * v.c; } });
   times.sort(); const last = times[times.length - 1] || '';
-  return { ...p, val: pfVal(a), cost: r2(cost), gain, gainPct: cost > 0 ? gain / cost * 100 : 0, day: r2(day), dayPct: ref > 0 ? day / ref * 100 : 0, hasDay: ref > 0, first: times[0] || '', last, isToday: last.slice(0, 10) === todayISO() };
+  return { ...p, val: pfVal(a), cost: r2(cost), gain, gainPct: cost > 0 ? sum(p.lines, l => num(l.qty) * (pxOf(a, l).p - num(l.pru))) / cost * 100 : 0, day: r2(day), dayPct: ref > 0 ? day / ref * 100 : 0, hasDay: ref > 0, first: times[0] || '', last, isToday: last.slice(0, 10) === todayISO() };
 }
 const oldDays = t => t ? Math.round((isoDay(todayISO()) - isoDay(t)) / 864e5) : 0;
 const pxNote = i => !i.lines.length ? 'Tout est en espèces, rien n’est investi' : !i.last ? 'Cours pas encore reçus : valeur au prix d’achat' : 'Cours relevé ' + atTxt(i.first) + (oldDays(i.first) > 5 ? ' ⚠ pas à jour' : '');
@@ -7667,17 +7671,17 @@ const curPea = () => accs().find(a => a.id === UI.pea), curEtf = () => (curPea()
 function pfMut(fn, msg) { const id = UI.pea, e = UI.etf; userMut(() => { const a = accs().find(x => x.id === id); if (a) fn(pfEdit(a), (a.pf.lines || []).find(l => l.id === e), a); }, msg); }
 
 /* ---------- Acheter, vendre, corriger ---------- */
-const addTo = (l, q, p) => { const n = r4(num(l.qty) + q); l.pru = r4((num(l.qty) * num(l.pru) + q * p) / n); l.qty = n; };
+const addTo = (l, q, p) => { const n = tiExact(num(l.qty) + q); l.pru = tiExact((num(l.qty) * num(l.pru) + q * p) / n); l.qty = n; };
 function etfTrade(sign) {
   const a = curPea(), l = curEtf(); if (!l) return; const x = pxOf(a, l);
   formDialog({ title: (sign > 0 ? 'Achat · ' : 'Vente · ') + l.name, intro: sign > 0 ? `Espèces disponibles : <b class="num">${eur(pfOf(a).cash)}</b>` : `Tu as ${parts_(l.qty)}. L’argent de la vente va dans les espèces.`,
-    fields: [{ id: 'q', label: 'Nombre de parts', type: 'num', ph: 'ex. 2' }, { id: 'p', label: 'Prix par part', value: String(r4(x.p)).replace('.', ','), hint: sign > 0 ? 'Le prix réellement payé, frais compris si tu veux un gain exact.' : '' }], ok: sign > 0 ? 'Enregistrer l’achat' : 'Enregistrer la vente',
+    fields: [{ id: 'q', label: 'Nombre de parts', type: 'num', ph: 'ex. 2' }, { id: 'p', label: 'Prix par part', value: String(x.p).replace('.', ','), hint: sign > 0 ? 'Le prix réellement payé, frais compris si tu veux un gain exact.' : '' }], ok: sign > 0 ? 'Enregistrer l’achat' : 'Enregistrer la vente',
     onSave: v => {
-      const q = r4(v.q), p = r4(parseAmt(v.p)), c = r2(q * p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; }
+      const q = num(v.q), p = parseAmt(v.p), c = r2(q * p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; }
       if (sign > 0 && c > pfOf(a).cash) { toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord sur le placement'); return false; }
       if (sign < 0 && q > num(l.qty)) { toast('Tu n’as que ' + parts_(l.qty)); return false; }
       const all = sign < 0 && q >= num(l.qty);
-      pfMut((pf, y) => { if (!y) return; pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = r4(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
+      pfMut((pf, y) => { if (!y) return; pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = tiExact(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
     } });
 }
 function etfEdit() {
@@ -7685,13 +7689,13 @@ function etfEdit() {
   formDialog({ title: 'Corriger · ' + l.name, intro: 'Pour réparer une erreur de saisie. Les espèces ne changent pas.',
     fields: [{ id: 'q', label: 'Nombre de parts', value: String(num(l.qty)).replace('.', ',') }, { id: 'p', label: 'Prix moyen d’achat', value: String(num(l.pru)).replace('.', ',') }],
     onDelete: () => ask('Retirer ' + l.name + ' de la liste ? Les espèces ne changent pas. Si tu l’as vendu, utilise plutôt « J’ai vendu ».', { ok: 'Retirer', danger: 1 }).then(y => y && pfMut((pf, z) => { pf.lines = pf.lines.filter(w => w !== z); UI.etf = null; }, 'Titre retiré')),
-    onSave: v => { const q = r4(parseAmt(v.q)), p = r4(parseAmt(v.p)); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
+    onSave: v => { const q = parseAmt(v.q), p = parseAmt(v.p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
 }
 function etfPrice() {
   const a = curPea(), l = curEtf(); if (!l) return;
   formDialog({ title: 'Cours de ' + l.name, intro: l.code && tiOf(l.code) ? 'Il sera remplacé dès qu’un cours automatique plus récent arrive.' : 'Ce titre n’a pas de cours automatique : mets-le à jour de temps en temps.',
-    fields: [{ id: 'p', label: 'Prix d’une part', value: String(r4(pxOf(a, l).p)).replace('.', ',') }],
-    onSave: v => { const p = r4(parseAmt(v.p)); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
+    fields: [{ id: 'p', label: 'Prix d’une part', value: String(pxOf(a, l).p).replace('.', ',') }],
+    onSave: v => { const p = parseAmt(v.p); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
 }
 function peaCash() {
   const a = curPea(); if (!a) return;
@@ -7783,7 +7787,9 @@ function crvTicks(lo, hi) {
   for (let i = Math.floor(lo / s + 1e-9); ; i++) { T.push(Math.round(i * s * 1e6) / 1e6); if (i * s >= hi - s * 1e-6 || T.length > 8) break; }
   return { T, s };
 }
-const pctLab = p => { const a = Math.abs(p), t = a.toLocaleString('fr-FR', { maximumFractionDigits: a < 10 ? 1 : 0 }); return (t === '0' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
+// Évolution affichée : 2 décimales, calculée sur les cours non arrondis ; à l'écran seulement, l'échelle de droite reste courte (pctAx)
+const pctLab = p => { const t = Math.abs(num(p)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (t === '0,00' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
+const pctAx = p => { const a = Math.abs(p), t = a.toLocaleString('fr-FR', { maximumFractionDigits: a < 10 ? 1 : 0 }); return (t === '0' ? '' : p < 0 ? '−' : '+') + t + ' %'; };
 function crvDates(x0, x1) {                                 // [[position 0..1, texte]]
   const days = (x1 - x0) / 864e5, out = [], lab = d => (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MS[d.getMonth()];
   if (days <= 62) { const n = days >= 12 ? 4 : days >= 3 ? 3 : 2; for (let i = 0; i < n; i++) { const d = new Date(x0 + (x1 - x0) * i / (n - 1)); d.setHours(12); out.push([i / (n - 1), lab(d)]); } return out; }
@@ -7811,7 +7817,7 @@ function curveHTML(pts, per, o) {                           // o = { id, act, fm
       ${T.map(v => `<path class="cg" d="M0 ${Y(v).toFixed(2)}H100"/>`).join('')}${flat ? '' : `<path d="${area}" fill="url(#gu-${id})" clip-path="url(#cu-${id})"/><path d="${area}" fill="url(#gd-${id})" clip-path="url(#cd-${id})"/><path class="cb" d="M0 ${yb.toFixed(2)}H100"/>`}
       <path class="cl" pathLength="1" d="${line}" clip-path="url(#cu-${id})"${flat ? ' style="clip-path:none"' : ''}/>${flat ? '' : `<path class="cl dn" pathLength="1" d="${line}" clip-path="url(#cd-${id})"/>`}</svg>
       <i class="crv-c" hidden></i><i class="crv-d${up ? '' : ' dn'}" style="left:100%;top:${Y(L[L.length - 1].v).toFixed(2)}%"></i></div>
-    <div class="crv-z" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctLab((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
+    <div class="crv-z" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctAx((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
     <div class="crv-x" aria-hidden="true">${flat ? '<span style="left:100%;transform:translateX(-100%)">Aujourd’hui</span>' : crvDates(x0, x1).map(([p, t]) => `<span style="left:${(p * 100).toFixed(1)}%;transform:translateX(${p < .04 ? 0 : p > .96 ? -100 : -50}%)">${t}</span>`).join('')}</div></div>${chips}`;
   return { flat, html: plot, head: `<span class="hdelta" data-cd="${id}">${flat ? (o.empty || 'Ta courbe démarre aujourd’hui') : crvDelta(CRV[id], CRV[id].last, since)}</span>` };
 }
@@ -7846,7 +7852,7 @@ function savCard(a) {
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
-  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? eur(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.049 ? 'neg' : day > .049 ? 'pos' : ''}">${pctLab(Math.round(day * 10) / 10)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
+  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? pxTxt(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.005 ? 'neg' : day > .005 ? 'pos' : ''}">${pctLab(day)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
@@ -7927,13 +7933,13 @@ function vTitre(t, a, l) {
   const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
   const day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null, kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, H = code ? holders(code) : l ? [{ a, l }] : [];
   return `<section class="hero sav bk" aria-label="${esc(name)}">${backBar(name, t ? `<button class="ib star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(code)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ce titre">${svg('star', 20)}</button>` : '<span></span>')}
-    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
+    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
   ${H.map(h => `<section class="card tihave" aria-label="Ce que j’ai"><div class="slh"><h2>Ce que j’ai${H.length > 1 ? ' · ' + esc(h.a.name) : ''}</h2><small>${parts_(h.l.qty)} à <span class="num">${pxTxt(h.l.pru)}</span></small></div><div class="slh"><strong class="num">${eur(lineVal(h.a, h.l))}</strong>${gainHTML(lineGain(h.a, h.l), linePct(h.a, h.l))}</div>${H.length > 1 && h.l !== l ? lnk('Voir sur ' + esc(h.a.name), 'etf-open', `data-id="${esc(h.l.id)}" data-acc="${esc(h.a.id)}"`) : ''}</section>`).join('')}
   <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button>${l ? '<button class="btn" data-a="etf-sell">J’ai vendu</button>' : ''}</div>
-  ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(r2(lo))}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(r2(hi))}</b></span></div>` : ''}
+  ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(lo)}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(hi)}</b></span></div>` : ''}
   <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
   ${l ? `<div class="btn2">${lnk('Saisir le cours à la main', 'etf-px')}${lnk('Corriger ou supprimer', 'etf-edit')}</div>` : ''}
-  <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros au cours du dollar du jour, courbe comprise.' : ''}</p>`;
+  <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros, courbe comprise' + (live.fx ? ' (1 ' + (live.cur === 'USD' ? '$' : esc(live.cur)) + ' = ' + live.fx.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' €)' : '') + '.' : ''}</p>`;
 }
 /* ---------- Ajouter un titre à un placement ---------- */
 function buyDialog(t) {
@@ -7951,7 +7957,7 @@ function buyDialog(t) {
     q('#etf-s').innerHTML = c > 0 ? `Coût : <b class="num">${eur(c)}</b>${q('#etf-c').checked ? left >= 0 ? ` · il restera <b class="num">${eur(left)}</b> d’espèces` : ' · <b>plus que tes espèces</b> : verse d’abord, ou décoche si tu l’avais déjà' : ''}` : ''; };
   calc_(); q('[data-x]').onclick = () => d.close(); ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_; if (q('#etf-a')) q('#etf-a').onchange = e => { a = A.find(y => y.id === e.target.value) || a; calc_(); };
   q('form').onsubmit = e => {
-    e.preventDefault(); const qty = r4(val('#etf-qt')), pru = r4(val('#etf-pr')), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
+    e.preventDefault(); const qty = val('#etf-qt'), pru = val('#etf-pr'), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
     if (!y.name) return toast('Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
     const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
     d.close(); UI.pea = a.id; UI.titres = false; UI.ti = UI.etf = null;
