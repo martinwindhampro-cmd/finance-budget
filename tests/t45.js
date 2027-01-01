@@ -32,7 +32,7 @@ run(async () => {
   console.log('— Affichage par banque');
   w.eval("go('epargne')"); await wait(100);
   const V = text(w, '#v-epargne'), cards = [...w.document.querySelectorAll('#v-epargne .scar .scd:not(.add)')].map(g => g.textContent.replace(/\s+/g, ' ').trim());
-  ok('Une carte par placement, la plus grosse d’abord', cards.length === 4 && /^PEL.*12\s?000/.test(cards[0]) && /^AV Linxea.*8\s?000/.test(cards[1]) && /^Livret A/.test(cards[2]), cards.join(' | '));
+  ok('Une carte par placement, disponible puis long terme, la plus grosse d’abord', cards.length === 4 && /^Livret A/.test(cards[0]) && /^LDDS/.test(cards[1]) && /^PEL.*12\s?000/.test(cards[2]) && /^AV Linxea.*8\s?000/.test(cards[3]), cards.join(' | '));
   ok('Sur la carte : seulement ce qui bloque ; le reste est dans « Disponible, bloqué, intérêts »', /Bloqué jusqu’en/.test(V) && !/Sans impôt/.test(V) && /Flat tax 30 %/.test(w.eval('savTags(U.savAcc[1])')) && /Ouvert en mars 2022/.test(w.eval('savTags(U.savAcc[1])')));
   ok('Plafond : affiché seulement quand on s’en approche (80 %)', !/avant le plafond/.test(V) && w.eval("savCard({ ...U.savAcc[0], hist: { [nowK()]: 20000 } })").replace(/\s/g, ' ').includes('Reste 2 950 € avant le plafond'));
   await click(w, '[data-a=sav-more]'); await click(w, '#dlg [data-m=sav-cond]');

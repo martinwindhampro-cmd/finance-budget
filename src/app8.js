@@ -3,7 +3,7 @@
    L'essentiel seulement : combien il me reste, ajouter une dépense / une rentrée d'argent, ce qui reste à payer.
    Choix propre à chaque appareil (ex. simple sur le téléphone, complet sur le PC).                              */
 const SIMPLE = () => { try { return localStorage.getItem('mode') === 'simple'; } catch (e) { return false; } };
-const SIMPLE_VIEWS = ['accueil', 'mouvements', 'parametres', 'messages', 'comptes', 'releves'];
+const SIMPLE_VIEWS = ['accueil', 'mouvements', 'fixes', 'parametres', 'messages', 'comptes', 'releves'];
 function setMode(m) {
   try { localStorage.setItem('mode', m); } catch (e) {}
   document.documentElement.classList.toggle('simple', m === 'simple');
@@ -36,7 +36,6 @@ function askModeOnce() {
 function vSimpleAccueil() {
   const k = ck(), m = month(k), c = calc(m, k), V = $('v-accueil'), isCur = k === nowK(), mn = MN[cur.getMonth()].toLowerCase();
   const empty = !S.templates.expenses.length && !S.templates.incomes.length && !m.expenses.length && !m.incomes.length;
-  const al = alerts(k);
   const unpaid = m.expenses.filter(e => e.status !== 'Payé').sort((a, b) => (parseInt(a.date) || 99) - (parseInt(b.date) || 99));
   const recent = [...m.expenses.map(x => [x, 'expenses']), ...m.incomes.map(x => [x, 'incomes'])].filter(([x, t]) => isPaid(x, t))
     .sort((a, b) => (parseInt(b[0].date) || 0) - (parseInt(a[0].date) || 0)).slice(0, 5);
@@ -60,7 +59,6 @@ function vSimpleAccueil() {
     <button class="sbtn out" data-a="s-new" data-t="expenses"><b>−</b>Dépense</button>
     <button class="sbtn in" data-a="s-new" data-t="incomes"><b>+</b>Rentrée d'argent</button>
   </div>
-  ${al.length ? `<div class="alert ${al[0].lvl === 'bad' ? 'bad' : ''}" role="status">${svg('warn')}<span>${esc(al[0].text)}</span><button class="lnk" data-a="${al.length > 1 ? 'alerts' : 'alertgo'}">Voir</button></div>` : ''}
   <section class="card" style="display:flex;flex-direction:column;gap:2px">
     <div class="ch"><h2>À payer ce mois</h2>${unpaid.length > 4 ? '<button class="lnk" data-a="flt" data-v="todo" data-go="mouvements">Tout voir</button>' : ''}</div>
     ${unpaid.slice(0, 4).map(e => rowHTML(e, 'expenses', k)).join('') || '<p class="empty">Tout est payé 👍</p>'}

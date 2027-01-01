@@ -37,6 +37,10 @@ document.addEventListener('click', ev => {
     case 'goal-new': return goalDialog(null);
     case 'goal-edit': return goalDialog(id);
     case 'goal-add': return goalAddDialog(id);
+    case 'sav-kind': UI.savK = b.dataset.v; return render();
+    case 'sav-type': return savKind(id) === b.dataset.v ? undefined : cfgSet(id, { kind: b.dataset.v }, 'Rangé dans : ' + (b.dataset.v === 'l' ? 'long terme' : 'disponible'));
+    case 'sav-on': ev.stopPropagation(); return savSetOn(id, b.checked);
+    case 'sav-s0': return startDialog(id);
     case 'prj-open': case 'prj-per': case 'prj-all': case 'acc-all': case 'acc-rate': case 'goal-use': case 'goal-del1': case 'goal-stop': return prjAction(a, id, b.dataset.v);
     case 'link-yes': return linkAnswer(id, true);
     case 'link-no': return linkAnswer(id, false);

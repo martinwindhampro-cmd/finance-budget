@@ -37,7 +37,7 @@ run(async () => {
   ok('Ajout depuis le relevé : catégorie proposée', J(A, 'month().incomes[0]').icat === 'Allocations et aides', JSON.stringify(J(A, 'month().incomes[0]')));
 
   console.log('— 3. Paramètres');
-  ev("go('parametres'); UI.pt = 'fixes'; render()"); await wait(80);
+  ev("go('parametres'); go('fixes')"); await wait(80);
   await change(A, '[data-tpl=incomes] [data-f=icat]', 'Autre'); ok('Modifiable dans les recettes fixes', J(A, 'S.templates.incomes[0]').icat === 'Autre');
   await change(A, '[data-tpl=incomes] [data-f=icat]', ''); ok('« À classer » retire la catégorie', J(A, 'S.templates.incomes[0]').icat === undefined);
   ev("UI.pt = 'compte'; render()"); await wait(80);

@@ -18,8 +18,8 @@ run(async () => {
   ok('Connu du catalogue de l’administrateur : reste proposé', ev('subList().some(x => x.known && x.known.name === "Club Paul")'), names.join(', '));
 
   console.log('— 2. Un seul endroit');
-  ev("go('parametres'); UI.pt = 'fixes'; render()"); await wait(200);
-  const V = D.getElementById('v-parametres');
+  ev("go('parametres'); go('fixes')"); await wait(200);
+  const V = D.getElementById('v-fixes');
   ok('Charges fixes : aucune carte d’abonnements dans la page, un bouton avec le nombre', !V.querySelector('#detsubs, #catpick') && $q(A, '#subs-btn').textContent.includes(String(names.length)));
   await click(A, '#subs-btn'); await wait(100);
   ok('La fenêtre réunit détectés et abonnements courants', !!$q(A, '#subs-dlg[open] #detsubs') && !!$q(A, '#subs-dlg[open] #catpick'));
@@ -34,7 +34,7 @@ run(async () => {
   console.log('— 3. Santé : rappel discret');
   const H = J(A, "healthChecks().map(x => [x.id, x.st, !!x.quiet])"), subs = H.find(x => x[0] === 'subs');
   ok('Le rappel d’abonnements existe mais ne compte pas dans la pastille', subs && subs[2] === true && ev('healthCount()') === H.filter(x => x[1] !== 'ok' && !x[2]).length);
-  ev("UI.pt = 'donnees'; render()"); await wait(200);
+  ev("UI.pt = 'donnees'; go('parametres')"); await wait(200);
   ok('Santé et sauvegardes dans le même écran, le reste replié', !!$q(A, '#health') && !!$q(A, '#health details') && !!$q(A, '[data-a="bk-now"]'));
   await click(A, '#health [data-a="subs-open"]'); await wait(100);
   ok('« Voir » ouvre la même fenêtre', !!$q(A, '#subs-dlg[open] #detsubs'));
@@ -42,9 +42,9 @@ run(async () => {
 
   console.log('— 4. Onglets');
   const tabs = () => [...D.querySelectorAll('.ptabs [data-a=ptab]')].map(b => b.textContent.replace(/ · \d+/, ''));
-  ok('Quatre onglets', tabs().join('|') === 'Ce compte|Charges fixes & budgets|Profil & app|Mes données', tabs().join('|'));
-  ev("UI.pt = 'alertes'; render()"); await wait(100);
-  ok('Les alertes sont dans « Ce compte » (ancien lien compris)', !!$q(A, '#v-parametres [data-a="al-new"]') && !!$q(A, '#v-parametres #catrules'));
+  ok('Trois onglets', tabs().join('|') === 'Ce compte|Profil & app|Mes données', tabs().join('|'));
+  ev("UI.pt = 'alertes'; go('parametres')"); await wait(100);
+  ok('L’ancien lien des réglages d’alertes ouvre l’écran Alertes (v68)', !!$q(A, '#v-messages #al-set[open] [data-a="al-new"]'));
 
   console.log('— 5. Budgets : une seule carte récurrente');
   ev("mutate(() => { tplAdd('expenses', { tmplId: uid(), name: 'Loyer', amount: 700, date: '5', cat: 'Logement', isDivided: false }, nowK()); tplAdd('expenses', { tmplId: uid(), name: 'Taxe foncière', amount: 600, date: '10', cat: 'Logement', every: 12, anchor: shiftK(nowK(), 2) }, nowK()); }, false); go('budgets')"); await wait(300);

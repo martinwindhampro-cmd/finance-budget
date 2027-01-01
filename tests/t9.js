@@ -50,7 +50,7 @@ shared.store.set('users/uA/data/budget',{budgetData:JSON.stringify(legacy)});
   ev(A,"alertDialog('big')"); A.document.getElementById('f_amt').value='80'; A.document.querySelector('#dlg form').dispatchEvent(new A.Event('submit',{cancelable:true}));
   const al=ev(A,"alerts(nowK()).map(a=>a.text).join(' | ')"); console.log('  '+al);
   ok('Solde, rappel, recette manquante, grosse dépense : déclenchées',/sous ton seuil/.test(al)&&/cantine/.test(al)&&/Prime/.test(al)&&/Grosse dépense : Resto prévu/.test(al));
-  ev(A,"UI.pt='alertes';render()");ok('Liste dans Paramètres (5)',A.document.querySelectorAll('#v-parametres [data-a=al-edit]').length===5);
+  ev(A,"go('messages')");ok('Liste dans Alertes (5)',A.document.querySelectorAll('#v-messages [data-a=al-edit]').length===5);
   const id=ev(A,"AL().custom[1].id"); const cb=A.document.querySelector(`[data-alon="${id}"]`); cb.checked=false; cb.dispatchEvent(new A.Event('change',{bubbles:true})); await wait(50);
   ok('Alerte coupée → plus déclenchée',!ev(A,"alerts(nowK()).some(a=>/sous ton seuil/.test(a.text))"));
   ev(A,`alertDialog(null,'${id}')`); A.document.querySelector('#dlg [data-del]').click(); await wait(50); ok('Alerte supprimée',ev(A,"AL().custom.length")===4);

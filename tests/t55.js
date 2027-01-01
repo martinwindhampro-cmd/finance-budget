@@ -29,8 +29,8 @@ run(async () => {
   ok('3 achats par mois : pas proposé', !L.some(x => x[0] === 'Resto'), subs);
   ok('Déjà en charge fixe : pas proposé', !L.some(x => /Musique/.test(x[0])), subs);
   ok('Classé du plus cher par an', JSON.parse(ev('JSON.stringify(detectSubs().map(s => s.yearly))')).every((v, i, a) => !i || a[i - 1] >= v));
-  ev("go('parametres'); UI.pt = 'fixes'; render()"); await wait(300);
-  ok('« Charges fixes » : plus de carte d\'abonnements avant le tableau, un bouton « + Abonnement » avec le nombre', !D().querySelector('#v-parametres #detsubs') && !D().querySelector('#v-parametres #catpick') && /\+ Abonnement \d/.test((D().querySelector('#subs-btn') || {}).textContent || ''));
+  ev("go('parametres'); go('fixes')"); await wait(300);
+  ok('« Charges fixes » : plus de carte d\'abonnements avant le tableau, un bouton « + Abonnement » avec le nombre', !D().querySelector('#v-fixes #detsubs') && !D().querySelector('#v-fixes #catpick') && /\+ Abonnement \d/.test((D().querySelector('#subs-btn') || {}).textContent || ''));
   D().querySelector('#subs-btn').dispatchEvent(new A.window.MouseEvent('click', { bubbles: true })); await wait(100);
   ok('Le bouton ouvre la fenêtre avec les abonnements détectés', !!D().querySelector('#subs-dlg[open] #detsubs') && /Netflix/.test(D().querySelector('#subs-dlg #detsubs').textContent));
   const nbT = ev('S.templates.expenses.length');
@@ -98,7 +98,7 @@ run(async () => {
   const hv = D().querySelector('#health');
   ok('L\'écran s\'affiche avec des points à regarder en premier', !!hv && /point.* à regarder/.test(hv.textContent) && hv.querySelector('.hrow.warn'));
   ok('Les boutons d\'action existent', hv.querySelectorAll('.hrow button[data-a],.hrow button[data-view]').length >= 2);
-  ok('Quatre onglets seulement, « Mes données · N » réunit santé et sauvegardes', D().querySelectorAll('.ptabs [data-a=ptab]').length === 4 && [...D().querySelectorAll('.ptabs [data-a=ptab]')].some(b => /Mes données · \d+/.test(b.textContent)) && /Données & sauvegardes/.test(D().getElementById('v-parametres').textContent));
+  ok('Trois onglets seulement, « Mes données · N » réunit santé et sauvegardes', D().querySelectorAll('.ptabs [data-a=ptab]').length === 3 && [...D().querySelectorAll('.ptabs [data-a=ptab]')].some(b => /Mes données · \d+/.test(b.textContent)) && /Données & sauvegardes/.test(D().getElementById('v-parametres').textContent));
   ok('Aucun montant ni nom envoyé ailleurs : texte local seulement', !/fetch|http/i.test(hv.innerHTML.replace(/data-[a-z-]+="[^"]*"/g, '')));
   end();
 });

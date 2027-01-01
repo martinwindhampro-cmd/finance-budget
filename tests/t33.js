@@ -37,7 +37,7 @@ const selOpt=(w,id,re)=>{const s=w.document.getElementById(id);s.value=[...s.opt
   ev(A,"openPanel('expenses')"); click(A,'#panel [data-p=type][data-v=xfer]'); ev(A,`P.d.amount='20';P.d.name='Netflix';P.d.cat='Loisirs';P.d.date='5';P.repeat=true;P.dest='${joint}'`); click(A,'#panel [data-p=save]'); await wait(1500);
   const tid=ev(A,"S.templates.expenses.find(t=>t.name==='Netflix').tmplId");
   ev(A,"UI.pt='fixes';go('parametres')"); await wait(50);
-  const row=A.document.querySelector(`#v-parametres [data-tpl=expenses][data-id="${tid}"]`);
+  const row=A.document.querySelector(`#v-fixes [data-tpl=expenses][data-id="${tid}"]`);
   ok('Liste des charges fixes : bouton 👥 sur la ligne',!!row.querySelector('[data-a=tshare]'));
   click(A,row.querySelector('[data-a=tshare]')); await wait(50);
   selOpt(A,'f_how',/Même montant/);
@@ -45,14 +45,14 @@ const selOpt=(w,id,re)=>{const s=w.document.getElementById(id);s.value=[...s.opt
   sub(A); await wait(800);
   const sh=[...shared.store.entries()].filter(([k])=>k.startsWith('shfix/')).map(([k,v])=>({id:k.slice(6),...v}));
   ok('Demande enregistrée (en attente)',sh.length===1&&sh[0].status==='pending'&&sh[0].tpl.amount===20&&sh[0].tpl.xfer.acc===joint);
-  ok('Robin voit « 👥 Marion ⏳ » dans la liste',(ev(A,'render()'),/👥 Marion ⏳/.test(A.document.getElementById('v-parametres').textContent)));
+  ok('Robin voit « 👥 Marion ⏳ » dans la liste',(ev(A,'render()'),/👥 Marion ⏳/.test(A.document.getElementById('v-fixes').textContent)));
   ok('Paul ne peut pas lire la demande (règles)',await C.eval(`db.collection('shfix').doc('${sh[0].id}').get().then(()=>false,()=>true)`));
   ok('Marion ne peut pas changer le montant proposé (règles)',await B.eval(`db.collection('shfix').doc('${sh[0].id}').update({'tpl.amount':1}).then(()=>false,()=>true)`));
 
   console.log('— 2. Marion accepte depuis la messagerie');
   ev(B,"go('messages')"); await wait(30);
   ok('Marion : « À valider » + pastille sur l\'icône de l\'app',/te propose une charge fixe partagée : Netflix/.test(B.document.getElementById('v-messages').textContent)&&ev(B,'unreadCount()')>=1&&badge>=1);
-  ok('Accueil de Marion : la demande est aussi en haut',(ev(B,"go('accueil')"),/te propose une charge fixe partagée/.test(B.document.getElementById('v-accueil').textContent)));
+  ok('Alertes de Marion : la demande est en haut, plus sur l’accueil (v68)',(ev(B,"go('accueil')"),!/te propose une charge fixe/.test(B.document.getElementById('v-accueil').textContent)&&(ev(B,"go('messages')"),1)&&/te propose une charge fixe partagée/.test(B.document.getElementById('v-messages').textContent)));
   ev(B,"go('messages')"); click(B,'#v-messages [data-a=shfix-yes]'); await wait(40);
   ok('Fenêtre : « Depuis quel compte part ton virement ? » sans le compte joint',/Depuis quel compte part ton virement/.test(D(B))&&![...B.document.getElementById('f_acc').options].some(o=>/Joint/.test(o.text)));
   sub(B); await wait(2000);
@@ -62,9 +62,9 @@ const selOpt=(w,id,re)=>{const s=w.document.getElementById(id);s.value=[...s.opt
   const jt=meta(joint).templates.incomes.filter(t=>t.name==='Netflix');
   ok('Joint : 2 recettes fixes Netflix (Robin + Marion) = 40 €',jt.length===2&&jt.reduce((s,t)=>s+t.amount,0)===40);
   ok('Joint : les deux virements dans le mois en cours',PM(joint,nk).incomes.filter(i=>i.name==='Netflix').length===2);
-  await wait(300); ok('Robin voit « 👥 Marion ✓ »',(ev(A,"UI.pt='fixes';go('parametres')"),/👥 Marion ✓/.test(A.document.getElementById('v-parametres').textContent)));
+  await wait(300); ok('Robin voit « 👥 Marion ✓ »',(ev(A,"UI.pt='fixes';go('parametres')"),/👥 Marion ✓/.test(A.document.getElementById('v-fixes').textContent)));
   ok('Plus de demande chez Marion, pastille remise à zéro',ev(B,'shfixForMe().length')===0&&(ev(B,'appBadge()'),badge===0||badge===ev(B,'unreadCount()')));
-  ok('Plus de bouton pour la repartager à Marion',(click(A,`#v-parametres [data-tpl=expenses][data-id="${tid}"] [data-a=tshare]`),!A.document.getElementById('dlg').open||!/Envoyer la demande/.test(D(A))));
+  ok('Plus de bouton pour la repartager à Marion',(click(A,`#v-fixes [data-tpl=expenses][data-id="${tid}"] [data-a=tshare]`),!A.document.getElementById('dlg').open||!/Envoyer la demande/.test(D(A))));
   close(A);
 
   console.log('— 3. Charge fixe simple (pas un virement) : refus puis acceptation');

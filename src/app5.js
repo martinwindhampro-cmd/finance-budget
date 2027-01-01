@@ -77,7 +77,7 @@ function accountSettingsHTML() {
       ${pend.map(i => `<div class="row" style="padding:4px 2px"><span class="avatar lg" style="opacity:.5">${initials(i.to)}</span><span class="rt"><span class="rn">${esc(i.to)}</span><span class="rs">Invitation envoyée, en attente</span></span><button class="btn sm" data-a="inv-cancel" data-id="${esc(i.id)}">Annuler</button></div>`).join('')}
     </div>
     <div style="display:flex;gap:8px"><input class="in" id="inv-email" type="email" placeholder="Email de la personne à inviter" aria-label="Email à inviter"><button class="btn p" data-a="inv-send">Inviter</button></div>
-    <p class="note" style="font-size:calc(12*var(--u))">La personne doit avoir un compte sur l'app. Elle reçoit l'invitation dans sa messagerie (cloche) ; une fois acceptée, vous voyez et modifiez le même compte.</p>
+    <p class="note" style="font-size:calc(12*var(--u))">La personne doit avoir un compte sur l'app. Elle reçoit l'invitation dans ses alertes (cloche) ; une fois acceptée, vous voyez et modifiez le même compte.</p>
     <div class="chips">${mem.length > 1 ? '<button class="btn sm" data-a="acc-leave">Quitter ce compte</button>' : ''}${owner ? '<button class="btn sm danger" data-a="acc-del">Supprimer ce compte</button>' : ''}</div>
   </section>`;
 }
@@ -93,6 +93,7 @@ function vMessages() {
   ${linksMsgHTML()}
   ${xfAskHTML()}
   ${payConfMsgHTML()}
+  ${shfixWrongHTML()}
   ${debtReqsMsgHTML()}
   ${splitMsgHTML()}
   ${inv.length ? `<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Invitations</h2>
@@ -103,6 +104,7 @@ function vMessages() {
   </section>` : ''}
   <section class="card" style="display:flex;flex-direction:column;gap:6px"><div class="ch"><h2>Alertes · ${mlab(nowK())}</h2><span class="note">${esc(accName())}</span></div>
     ${al.map(a => `<button class="alert ${a.lvl === 'bad' ? 'bad' : ''}" data-a="al-go" data-v="${esc(a.go)}" data-f="${esc(a.flt || '')}" data-q="${esc(a.q || '')}" data-c="${esc(a.ti || '')}" style="border:0;text-align:left;cursor:pointer">${svg('warn')}<span>${esc(a.text)}</span></button>`).join('') || '<p class="empty" style="padding:12px">Tout est sous contrôle ce mois-ci.</p>'}
+    ${alertSetHTML()}
   </section>
   <section class="card" style="display:flex;flex-direction:column;gap:2px"><div class="ch"><h2>Activité des comptes partagés</h2>${notifBtn}</div>
     ${acts.map(a => { const nw = a.by !== me && a.at > (seen[a.acc] || 0);
@@ -149,7 +151,7 @@ document.addEventListener('click', ev => {
     case 'acc-new': $('accmenu')?.remove(); return newAccountDialog();
     case 'acc-new-sav': return newAccountDialog('epargne');
     case 'acc-kind': return accDoc(active).update({ kind: b.dataset.v }).then(() => { if (b.dataset.v === 'epargne' && UI.view === 'budgets') UI.view = 'accueil'; toast(b.dataset.v === 'epargne' ? 'Compte passé en Épargne' : 'Compte passé en Courant'); }).catch(fail);
-    case 'sav-incl': { ev.stopPropagation(); U.savIncl[id] = b.checked; saveUser(); render(); return toast(b.checked ? 'Compté dans ton épargne' : 'Retiré de ton épargne totale'); }
+    case 'sav-incl': { ev.stopPropagation(); return savSetOn('acc:' + id, b.checked); }
     case 'sav-goal': return savGoalDialog();
     case 'acc-color': return accDoc(active).update({ color: b.dataset.v }).catch(fail);
     case 'inv-send': { const e = $('inv-email').value; return inviteMember(e).then(() => { toast('Invitation envoyée à ' + e.trim()); $('inv-email').value = ''; }).catch(fail); }

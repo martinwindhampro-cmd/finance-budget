@@ -196,7 +196,7 @@ function payConfMsgHTML() {
     ${mb}
   </section>`;
 }
-const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length + mbCount() + xfUnknown().length;
+const validCount = () => payConfirmsForMe().length + payRejectsForMe().length + shfixForMe().length + mbCount() + xfUnknown().length + (loaded ? shfixWrong().length : 0);
 
 /* ---------- Notifications (app ouverte ou en arrière-plan) ---------- */
 let payStSeen = null, shSeen = null;
@@ -320,7 +320,7 @@ function openAct(act) {
     if (t === 'd') return e ? debtView(id) : later() || go('messages');
     if (t === 'mb') { if (!mbTpl(id, pid)) return later() || go('messages'); return mbAskDialog(id, pid); }
     if (t === 'ti') return tiOf(id) ? go('epargne', { ti: id }) : later() || go('epargne');
-    if (t === 'f') { UI.pt = 'fixes'; return go('parametres'); }
+    if (t === 'f') return go('fixes');
     return go('messages');
   };
   tryIt();

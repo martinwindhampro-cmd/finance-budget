@@ -31,9 +31,9 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   ev(A,`openPanel('expenses','${x.id}')`); click(A,'#panel [data-p=full]'); ok('Plus d\'options → panneau complet',/Catégorie/.test(A.document.getElementById('panel').textContent)); ev(A,'closePanel()');
   ev(A,"go('budgets')"); ok('Simple : écran Budgets inaccessible → Accueil',ev(A,'UI.view')==='accueil');
   ev(A,"go('parametres')"); ok('Réglages simples',/Mon compte/.test(A.document.getElementById('v-parametres').textContent)&&!/Charges fixes/.test(A.document.getElementById('v-parametres').textContent));
-  click(A,'[data-a=s-allset]');ev(A,"UI.pt='fixes';render()"); ok('Tous les réglages accessibles',/Charges fixes/.test(A.document.getElementById('v-parametres').textContent));
+  click(A,'[data-a=s-allset]');ev(A,"go('fixes')"); ok('Tous les réglages accessibles',/Charges fixes/.test(A.document.getElementById('v-fixes').textContent));
   ev(A,"go('mouvements')"); ok('Mouvements simples : 3 filtres',A.document.querySelectorAll('#v-mouvements [data-a=flt]').length===3);
-  ev(A,"setMode('full')"); ok('Retour au mode complet : 6 onglets',A.document.querySelectorAll('#navlist .nav').length===6);
+  ev(A,"setMode('full')"); ok('Retour au mode complet : 7 onglets',A.document.querySelectorAll('#navlist .nav').length===7);
   for(const v of ['accueil','mouvements','budgets','epargne','historique','parametres','messages','comptes']) ev(A,`go('${v}')`);
   ok('Aucune erreur JS',!errs.length);
   console.log('Erreurs JS :',errs.length?errs:'aucune');console.log(fails?fails+' échec(s)':'TOUT EST OK');process.exit(0);

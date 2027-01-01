@@ -21,7 +21,7 @@ const IP = {
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   star: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>', dots: '<path stroke-width="3.2" d="M5 12h.01M12 12h.01M19 12h.01"/>',
-  check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', dn: '<path d="M12 5v14M5 12l7 7 7-7"/>',
+  repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>', check: '<path d="M5 12l5 5L20 7"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', dn: '<path d="M12 5v14M5 12l7 7 7-7"/>',
   out: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
   down: '<path d="M6 9l6 6 6-6"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>',
@@ -178,11 +178,12 @@ function rowHTML(x, type, k, opt = {}) {
 }
 
 /* ============================== 8. ÉCRANS ============================== */
-const VIEWS = [['accueil','Accueil','home'],['mouvements','Mouvements','list'],['budgets','Budgets','pie'],['epargne','Épargne','leaf'],['historique','Historique','chart'],['parametres','Paramètres','gear']];
-const MONTH_VIEWS = ['accueil','mouvements','budgets'];
-const EXTRA_VIEWS = [['messages','Messagerie'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
+const VIEWS = [['accueil','Accueil','home'],['mouvements','Mouvements','list'],['budgets','Budgets','pie'],['epargne','Épargne','leaf'],['historique','Historique','chart'],['fixes','Fixes','repeat'],['parametres','Paramètres','gear']];
+const MONTH_VIEWS = ['accueil','mouvements','budgets','fixes'];
+const EXTRA_VIEWS = [['messages','Alertes'],['comptes','Tous mes comptes'],['releves','Relevés bancaires'],['voyages','Voyages']];
 
 function go(v, opt = {}) {
+  if (v === 'parametres' && UI.pt === 'fixes') { v = 'fixes'; UI.pt = 'compte'; } else if (v === 'parametres' && UI.pt === 'alertes') { v = 'messages'; UI.alSet = true; UI.pt = 'compte'; }
   UI.view = v; UI.pea = UI.etf = UI.liv = UI.prj = null; UI.ti = opt.ti || null; UI.titres = false;
   if (opt.flt) UI.flt = opt.flt;
   if (opt.q !== undefined) UI.q = opt.q;
@@ -199,14 +200,14 @@ function render() {
     if (UI.view === 'epargne' && !featOn('epargne')) UI.view = 'accueil';
   document.body.classList.toggle('v-sav', UI.view === 'epargne'); if (UI.view !== 'epargne') document.body.classList.remove('v-sub');
   VIEWS.concat(EXTRA_VIEWS).forEach(([v]) => $('v-' + v).hidden = v !== UI.view);
-    ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
+    ({ accueil: vAccueil, mouvements: vMouvements, budgets: vBudgets, epargne: vEpargne, historique: vHistorique, fixes: vFixes, parametres: vParametres, messages: vMessages, comptes: vComptes, releves: vReleves, voyages: vVoyages })[UI.view]();
   });
 }
 function renderChrome() {
   verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
-  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || SIMPLE_VIEWS.includes(v))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
+  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
   const mv = MONTH_VIEWS.includes(UI.view), k = ck(), mn = MN[cur.getMonth()];
   $$('[data-a=prev],[data-a=next]').forEach(b => b.hidden = !mv);
   $$('[data-a=prev]')[0].innerHTML = svg('left', 18, 2.2); $$('[data-a=next]')[0].innerHTML = svg('right', 18, 2.2);
@@ -214,7 +215,7 @@ function renderChrome() {
   $('title').textContent = SIMPLE() && UI.view === 'parametres' ? 'Réglages' : UI.view === 'accueil' ? mlab(k) : mv ? `${VIEWS.find(v => v[0] === UI.view)[1]} · ${mn}` : VIEWS.concat(EXTRA_VIEWS).find(v => v[0] === UI.view)[1];
   const n = alerts(nowK()).length + unreadCount();
   $('bell').innerHTML = svg('bell') + (n ? `<span class="dot-badge">${n > 9 ? '9+' : n}</span>` : '');
-  $('bell').setAttribute('aria-label', n ? `Messagerie (${n} nouveau${n > 1 ? 'x' : ''})` : 'Messagerie');
+  $('bell').setAttribute('aria-label', n ? `Alertes (${n})` : 'Alertes');
   $('bell').classList.toggle('on', UI.view === 'messages');
   $$('.accsw-slot').forEach(s => s.innerHTML = accSwitcherHTML());
   $$('[data-a=new]')[0].innerHTML = svg('plus', 18, 2.4) + '<span>Ajouter</span>';
@@ -277,15 +278,12 @@ function vAccueil() {
       <span style="font-size:calc(12*var(--u));${p > 85 ? 'color:var(--warn);font-weight:600' : 'color:var(--mute)'}">${a - s >= 0 ? 'Reste ' + eur(a - s) : 'Dépassé de ' + eur(s - a)}${p > 85 && p <= 100 ? ' · ' + Math.round(p) + ' %' : ''}</span></div>`;
   }).join('') || '<p class="empty">Aucun budget. Crée une enveloppe (courses, loisirs…) dans Budgets.</p>';
 
-  const al = alerts(k);
-  const alertHTML = al.length ? `<div class="alert ${al[0].lvl === 'bad' ? 'bad' : ''}" role="status">${svg('warn')}<span>${esc(al[0].text)}${al.length > 1 ? ` <small>(+${al.length - 1} autre${al.length > 2 ? 's' : ''})</small>` : ''}</span><button class="lnk" data-a="${al.length > 1 ? 'alerts' : 'alertgo'}">Voir</button></div>` : '';
-
   const onboard = empty ? `<section class="card" style="display:flex;flex-direction:column;gap:14px">
       <h2>Bienvenue ! On démarre en 3 étapes</h2>
       <div class="chips"><button class="btn" data-a="ob-inc">1. Ajouter mon salaire</button><button class="btn" data-a="ob-fix">2. Ajouter une charge fixe</button><button class="btn" data-a="bank">3. Saisir mon solde bancaire</button></div>
       <p class="note">Salaire et charges fixes sont recopiés automatiquement chaque mois. Tu pourras tout modifier ensuite.</p></section>` : '';
 
-  V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML() + shfixWrongHTML()}
+  V.innerHTML = `${onboard}
   <div class="grid2 hometop">
     <div class="big">
     <section class="hero" aria-label="Reste à vivre" style="background:color-mix(in srgb,${ACC[active]?.color || '#4338CA'} 42%,#0B0A24)">
@@ -314,7 +312,6 @@ function vAccueil() {
     ${pieHomeHTML(k)}
   </div>
   ${tripCardHTML()}
-  ${alertHTML}
   <div class="grid2">
     <section class="card big" aria-label="Derniers mouvements" style="display:flex;flex-direction:column;gap:2px">
       <div class="ch"><h2>Derniers mouvements</h2><button class="lnk" data-view="mouvements">Tout voir</button></div>
@@ -421,7 +418,6 @@ function vBudgets() {
     <div class="ch" style="margin:0"><h2>Répartition de tes recettes ${tip('répartition', 'Répartition des recettes', 'Comment tes recettes du mois sont réparties entre ce qui est prévu (charges fixes, budgets, épargne) et ce qui reste libre.' + eq([['Recettes', eur(c.incAll)], ['− Charges fixes', eur(c.fixOut)], ['− Budgets', eur(c.budEff)], c.varOut > 0 && ['− Hors budget', eur(c.varOut)], ['− Épargne', eur(c.saving)]], ['= Libre', eur(c.free)]), 'rt')}</h2><button class="btn sm" data-a="saving">Épargne prévue : ${eur(c.saving)} · modifier</button></div>
     <div class="stack" style="height:26px;border-radius:8px">${seg.map(([, v, col]) => `<i style="flex:${v / base};--c:${col}"></i>`).join('')}</div>
     <div class="legend">${seg.map(([l, v, col]) => `<span><i style="--c:${col}"></i>${l} <b class="num">${eur(v)}</b></span>`).join('')}<span style="margin-left:auto">sur <b class="num">${eur(c.incAll)}</b> de recettes</span></div>
-    ${c.free < 0 ? `<div class="alert bad">${svg('warn')}<span>Ce mois-ci, le prévu dépasse les recettes de <b>${eur(-c.free)}</b>.</span></div>` : ''}
     ${outCats.length ? `<p class="note">Dépenses sans budget : ${outCats.map(esc).join(', ')} (${eur(c.varOut)}). <button class="lnk" data-a="bud-new" data-v="${esc(outCats[0])}">Créer un budget ${esc(outCats[0])}</button></p>` : ''}
   </section>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px">

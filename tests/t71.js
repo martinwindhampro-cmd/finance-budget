@@ -44,7 +44,7 @@ run(async () => {
   A.eval("openPanel('expenses');P.d.amount='30';P.d.name='Eau';P.d.cat='Logement';P.d.date='6';P.repeat=true;P.cm='half';P.cmT=true"); await click(A, '#panel [data-p=save]'); await wait(600);
   ok('Mois suivant : 30 € payés, 15 € pour moi', cost(A, 'Eau', 'shiftK(nowK(),1)') === '30/15', cost(A, 'Eau', 'shiftK(nowK(),1)'));
   A.eval("UI.pt='fixes';go('parametres')"); const te = A.eval("S.templates.expenses.find(t=>t.name==='Eau').tmplId");
-  await click(A, `#v-parametres [data-tpl=expenses][data-id="${te}"] [data-a=thalf]`); ok('½ retiré : 30 € en entier', cost(A, 'Eau', 'shiftK(nowK(),1)') === '30/30');
+  await click(A, `#v-fixes [data-tpl=expenses][data-id="${te}"] [data-a=thalf]`); ok('½ retiré : 30 € en entier', cost(A, 'Eau', 'shiftK(nowK(),1)') === '30/30');
 
   console.log('— 5. Charge acceptée avant la v59 (B paie le total)');
   const legacy = async n => { const prev = B.eval('shiftK(nowK(),-1)');
@@ -53,15 +53,15 @@ run(async () => {
     B.eval(`mutate(()=>{const t=S.templates.expenses.find(t=>t.name==='${n}');const m=month('${prev}');if(!m.expenses.some(e=>e.name==='${n}'))m.expenses.push(instance('expenses',t));m.expenses.find(e=>e.name==='${n}').status='Payé'},false)`); W.notify(); await wait(600); return prev; };
   const prev = await legacy('Vieux');
   ok('Rien n’est corrigé tout seul', cost(B, 'Vieux') === '60/60' && cost(B, 'Vieux', `'${prev}'`) === '60/60');
-  B.eval("go('accueil')"); ok('B est prévenu : 60 € au lieu de 30 €', /Vieux.*60,00\s€ est déduit chez toi, au lieu de 30,00/.test(text(B, '#shw')), text(B, '#shw'));
+  B.eval("go('accueil')"); ok('Pas sur l’accueil (v68)', !$q(B, '#v-accueil #shw')); B.eval("go('messages')"); ok('B est prévenu : 60 € au lieu de 30 €', /Vieux.*60,00\s€ est déduit chez toi, au lieu de 30,00/.test(text(B, '#shw')), text(B, '#shw'));
   await click(B, '#shw [data-a=shw]'); pick(B, 'f_c', /à partir de ce mois/); sub(B); await wait(1500);
   ok('À partir de ce mois : 30 €, mois passé intact', cost(B, 'Vieux') === '30/30' && cost(B, 'Vieux', `'${prev}'`) === '60/60', cost(B, 'Vieux') + ' ' + cost(B, 'Vieux', `'${prev}'`));
   ok('Le joint reçoit 30 €', inc('Vieux') === '30', inc('Vieux'));
   ok('Sauvegarde faite avant', [...W.store.keys()].some(k => k.startsWith(`accounts/${pb}/backups/`) && /avant correction/.test(JSON.stringify(W.store.get(k)))));
   ok('La carte disparaît', !$q(B, '#shw'));
-  await legacy('Ancien'); B.eval(`openAccount('${joint}')`); await wait(500); B.eval("go('accueil')"); await click(B, '#shw [data-a=shw]'); pick(B, 'f_c', /mois passés/); sub(B); await wait(2000);
+  await legacy('Ancien'); B.eval(`openAccount('${joint}')`); await wait(500); B.eval("go('messages')"); await click(B, '#shw [data-a=shw]'); pick(B, 'f_c', /mois passés/); sub(B); await wait(2000);
   ok('Mois passés corrigés aussi, même depuis un autre compte', B.eval('active') === pb && cost(B, 'Ancien', `'${prev}'`) === '30/30' && cost(B, 'Ancien') === '30/30');
-  await legacy('Normal'); B.eval("go('accueil')"); await click(B, '#shw [data-a=shw]'); pick(B, 'f_c', /normal/); sub(B); await wait(500);
+  await legacy('Normal'); B.eval("go('messages')"); await click(B, '#shw [data-a=shw]'); pick(B, 'f_c', /normal/); sub(B); await wait(500);
   ok('« C’est normal » : rien ne change et la question ne revient pas', cost(B, 'Normal') === '60/60' && !B.eval('shfixWrong().length'));
   end();
 });

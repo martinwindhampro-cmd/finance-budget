@@ -13,12 +13,12 @@ run(async () => {
   ok('Seuil pas atteint : aucune alerte', !J(A, 'palCheck()').length && !J(A, 'palAlerts()').length);
   await wait(900); const B = await login(S, 'robin', 'uA'); ok('Retrouvée sur un autre appareil', J(B, 'pals()')[0]?.lo === 590.125);
   px(A, 'CW8', 589.5); ev("go('accueil')"); ok('Seuil atteint', J(A, 'palCheck()').length === 1); await wait(80);
-  ok('Accueil : bandeau avec le titre et les deux prix', sp(text(A, '#v-accueil')).includes('descendu à 589,50 €') && sp(text(A, '#v-accueil')).includes('590,125 €'), sp(text(A, '#v-accueil')).slice(0, 300));
+  ok('Plus de bandeau sur l’accueil (v68)', !text(A, '#v-accueil').includes('descendu')); ev("go('messages')"); ok('Alertes : le titre et les deux prix', sp(text(A, '#v-messages')).includes('descendu à 589,50 €') && sp(text(A, '#v-messages')).includes('590,125 €'), sp(text(A, '#v-messages')).slice(0, 300));
   const n = J(A, '__n'); ok('Notification : sans montant, ouvre la fiche', n.length === 2 && !/\d+[,.]\d/.test(n[0] + n[1][1]) && n[1][2] === 'ti|CW8' && n[1][3] === true, JSON.stringify(n));
   px(A, 'CW8', 580); ok('Une seule fois', !J(A, 'palCheck()').length && J(A, '__n').length === 2);
   px(A, 'CW8', 620); ev('palCheck()'); ok('Reste affichée si le cours revient', J(A, 'palAlerts()').length === 1 && J(A, 'pals()')[0].hi === 650);
   await wait(900); ok('L’autre appareil la voit, sans la redéclencher', J(B, 'palAlerts()').length === 1 && !J(B, 'pals()')[0].lo);
-  await click(A, '#v-accueil [data-a="alertgo"],#v-accueil [data-a="alerts"]'); if (open()) await click(A, '#dlg [data-al-i]'); if (ev('UI.view') === 'messages') await click(A, '#v-messages [data-a="al-go"][data-c="CW8"]');
+  await click(A, '#v-messages [data-a="al-go"][data-c="CW8"]');
   ok('« Voir » ouvre la fiche du titre', ev('UI.view') === 'epargne' && ev('UI.ti') === 'CW8', ev('UI.view') + ev('UI.ti')); ok('La recherche des mouvements n’est pas touchée', !ev('UI.q'));
   await click(A, '[data-a="pal-ok"]'); ok('« J’ai vu » : effacée, l’autre seuil reste', !J(A, 'palAlerts()').length && J(A, 'pals()')[0].hi === 650);
   px(A, 'CW8', 650); ok('Seuil haut atteint pile', J(A, 'palCheck()').length === 1 && J(A, 'palAlerts()')[0].text.includes('monté')); ev("go('epargne', { ti: 'CW8' })"); await click(A, '[data-a="pal-ok"]'); ok('Plus rien ensuite', !J(A, 'pals()').length);
