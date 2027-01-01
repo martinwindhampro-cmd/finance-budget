@@ -1,7 +1,10 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v76`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v77`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v77 — mêmes totaux partout dans Historique, budget trop élevé signalé** (`app2.js`, `app3.js` ; règles et `MIN_COMPAT` **inchangés** ; test `t88`) :
+> • **`histMonth(k)`** = recettes reçues et dépenses (`incTotals`, `outTotals`, comme le camembert, « D'où vient l'argent » et le bilan) ; `wInc` / `wOut` = ce qui reste à recevoir et les charges fixes à payer, dits à part. Avant : les tuiles, le tableau, le graphique et le CSV comptaient aussi ce qui n'était pas payé. Tout nouveau total d'Historique passe par là. « Solde fin » compte toujours tout (estimation). Mouvements garde ses tuiles « payé + à payer ».
+> • **Budgets** : `shortHTML(c)` (texte dans la carte Répartition, pas un bandeau `.alert`) quand `c.free` est négatif (pas pour un mois terminé) ; la fenêtre d'un budget dit pendant la saisie ce qui restera ou manquera (`#bud-free`). Rien n'est bloqué.
 > **v76 — fiche de saisie simplifiée** (`app42.js` nouveau, juste après `app41.js` ; `app3/4/7/9/17/26/38/40.js`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; test `t87`, `t84` adapté) :
 > • **Ordre de `paintPanel`** : montant, libellé, catégorie, « Quand ? » (`whenHTML`), statut (`statusHTML`, `data-p="spaid"`, plus de `data-p="status"`), puis « Plus d'options » (`#pn-more`, `moreHTML`) : devise, partage, icône, répétition. La partie s'ouvre seule si une option est déjà réglée (`moreOn`) : toute nouvelle option s'ajoute là et dans `moreOn`. Tenir sur un écran de 390 × 844.
 > • **Catégories** : la choisie, les plus utilisées, « Toutes… » (`catShort` cache les autres, elles restent dans la page). Dépense sans catégorie connue = « Autre », jamais la première de la liste. Proposition d'après le libellé (`catTyped`) abandonnée si la personne a choisi (`P.catT`) ou si le libellé ne correspond plus.

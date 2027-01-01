@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-UbUjlRNk+cTxbRPTaJRsnb7dJgw7yYMouYQqJLAp+Tc=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-7avP+5RpzY+S64i6BsIJptyvAdk0gvixJjrvpX193lw=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -693,6 +693,7 @@ details.card summary.sumrow{display:flex;justify-content:space-between;align-ite
 /* erreur sous le champ (app40, bad) */
 .ferr{display:block;color:var(--bad);font-size:calc(13*var(--u));font-weight:700;line-height:1.35;text-align:left}
 .in.ko{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 25%,transparent)}
+.bshort{margin:0;font-size:calc(14*var(--u));line-height:1.45;color:var(--ink2)}.bshort b{color:var(--bad)}
 .pbody [hidden]{display:none!important}
 .fxl{text-align:center;margin-top:-8px}.fxl:empty{display:none}
 .chips.freq{flex:none}
@@ -2363,6 +2364,11 @@ function vMouvements() {
 }
 
 /* ---------- BUDGETS & ÉCHÉANCIER ---------- */
+// Le prévu dépasse les recettes : dit dans la carte Répartition, avec le montant qui manque
+function shortHTML(c) {
+  if (c.past || c.free > -0.005) return '';
+  return `<p class="bshort" id="bud-short" role="status">${c.incAll > 0 ? `<b>Il manque ${eur(-c.free)}.</b> Tes dépenses, tes budgets et ton épargne prévue font ${eur(c.incAll - c.free)}, pour ${eur(c.incAll)} de recettes. Baisse un budget ou l’épargne prévue.` : '<b>Aucune recette notée pour ce mois.</b> Ajoute-la pour savoir ce qu’il te reste.'}</p>`;
+}
 function vBudgets() {
   const k = ck(), m = month(k), c = calc(m, k), V = $('v-budgets'), isCur = k === nowK();
   const base = Math.max(c.incAll, c.fixOut + c.budEff + c.varOut + c.xferOut + c.saving) || 1;
@@ -2404,6 +2410,7 @@ function vBudgets() {
     <div class="ch" style="margin:0"><h2>Répartition de tes recettes ${tip('répartition', 'Répartition des recettes', 'Comment tes recettes du mois sont réparties entre ce qui est prévu (charges fixes, budgets, épargne) et ce qui reste libre.' + eq([['Recettes', eur(c.incAll)], ['− Charges fixes', eur(c.fixOut)], ['− Budgets', eur(c.budEff)], c.varOut > 0 && ['− Hors budget', eur(c.varOut)], ['− Épargne', eur(c.saving)]], ['= Libre', eur(c.free)]), 'rt')}</h2><button class="btn sm" data-a="saving">Épargne prévue : ${eur(c.saving)} · modifier</button></div>
     <div class="stack" style="height:26px;border-radius:8px">${seg.map(([, v, col]) => `<i style="flex:${v / base};--c:${col}"></i>`).join('')}</div>
     <div class="legend">${seg.map(([l, v, col]) => `<span><i style="--c:${col}"></i>${l} <b class="num">${eur(v)}</b></span>`).join('')}<span style="margin-left:auto">sur <b class="num">${eur(c.incAll)}</b> de recettes</span></div>
+    ${shortHTML(c)}
     ${outCats.length ? `<p class="note">Dépenses sans budget : ${outCats.map(esc).join(', ')} (${eur(c.varOut)}). <button class="lnk" data-a="bud-new" data-v="${esc(outCats[0])}">Créer un budget ${esc(outCats[0])}</button></p>` : ''}
   </section>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px">
@@ -2510,17 +2517,25 @@ function svResults() {
 }
 
 /* ---------- HISTORIQUE ---------- */
+// Recettes et dépenses d'un mois dans Historique : ce qui est reçu ou dépensé, comme le camembert et « D'où vient l'argent » (les totaux doivent être égaux).
+// wOut / wInc = charges fixes pas encore payées, recettes pas encore reçues : dites à part, jamais mélangées. Compte épargne : tout compte.
+function histMonth(k, c = calc(S.months[k], k)) {
+  if (isSavAcc()) return { inc: c.incMine, out: c.outMine, wInc: 0, wOut: 0 };
+  const tot = L => L.reduce((s, x) => s + x[1], 0), inc = tot(incTotals([k])), out = tot(outTotals([k])), w = v => v >= 0.005 ? v : 0;
+  return { inc, out, wInc: w(c.incMine - inc), wOut: w(c.outMine - out) };
+}
+const waitTxt = (o, i) => [o && eur0(o) + ' de charges fixes à payer', i && eur0(i) + ' de recettes à recevoir'].filter(Boolean).join(' et ');
 function hRows() {
   const nk = nowK();
   let ks = Object.keys(S.months).sort().filter(k => k <= nk && !(k < nk && isDraft(S.months[k])));
   if (UI.hp > 0) ks = ks.slice(-UI.hp);
   if (UI.hp < 0) ks = ks.filter(k => +k.slice(0, 4) === UI.hy);
-  return ks.map(k => { const m = S.months[k], c = calc(m, k), cur = k === nk;
+  return ks.map(k => { const m = S.months[k], c = calc(m, k), cur = k === nk, h = histMonth(k, c);
     // Fin d'un mois passé = ce avec quoi le mois suivant démarre : le solde réel que tu y as saisi, sinon le calcul de la chaîne.
     // (avant : toujours le calcul, qui pouvait contredire le solde réel saisi au 1er du mois suivant)
     const k1 = shiftK(k, 1), nx = S.months[k1], real = !cur && !!nx && nx.bankBalance != null;
     const end = cur ? c.est : chainBalance(k1), gap = real ? end - c.est : 0;
-    return { k, m, inc: c.incMine, out: c.outMine, sav: c.saving, net: c.incMine - c.outMine, tx: c.incMine > 0 ? (c.incMine - c.outMine) / c.incMine * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
+    return { k, m, inc: h.inc, out: h.out, wInc: h.wInc, wOut: h.wOut, sav: c.saving, net: h.inc - h.out, tx: h.inc > 0 ? (h.inc - h.out) / h.inc * 100 : null, start: c.init, end, src: cur ? 'est' : real ? 'real' : 'calc', gap: Math.abs(gap) >= 1 ? gap : 0, calc: c.est, cur }; });
 }
 // Petit repère sous « Solde fin » : réel (✓), calculé (≈), estimé (mois en cours) et écart avec les opérations saisies
 const endMark = r => r.src === 'real' ? ` <small class="note" title="Solde réel saisi au 1er du mois suivant">✓</small>${r.gap ? `<br><small class="note num" style="color:${r.gap > 0 ? 'var(--ok)' : 'var(--bad)'}">écart ${r.gap > 0 ? '+' : '−'}${eur0(Math.abs(r.gap))}</small>` : ''}` : ` <small class="note" title="${r.src === 'est' ? 'Estimation : le mois n’est pas fini' : 'Calculé d’après tes opérations'}">≈</small>`;
@@ -2537,13 +2552,13 @@ function vHistorique() {
     ${UI.hp < 0 ? `<span style="display:flex;align-items:center;gap:4px;margin-left:8px"><button class="ib sm" data-a="hy" data-v="-1" aria-label="Année précédente">${svg('left', 16)}</button><b style="font-size:calc(16*var(--u))">${UI.hy}</b><button class="ib sm" data-a="hy" data-v="1" aria-label="Année suivante">${svg('right', 16)}</button></span>` : ''}</div>
     <div class="chips"><button class="btn sm" data-a="csv">Exporter (CSV)</button><button class="btn sm" data-a="pdf">Imprimer / PDF</button></div></div>`;
   if (!R.length) { V.innerHTML = head + '<section class="card"><p class="empty">Aucun mois à afficher pour cette période.</p></section>'; return; }
-  const n = R.length, I = sum(R, r => r.inc), O = sum(R, r => r.out), worst = R.reduce((a, r) => r.out > a.out ? r : a), L = R[n - 1];
+  const n = R.length, I = sum(R, r => r.inc), O = sum(R, r => r.out), W = waitTxt(sum(R, r => r.wOut), sum(R, r => r.wInc)), worst = R.reduce((a, r) => r.out > a.out ? r : a), L = R[n - 1];
   const tx = I > 0 ? (I - O) / I * 100 : 0;
   let cmp = '';
   if (UI.hp < 0) {
     const last = Math.max(...R.map(r => +r.k.slice(5)));
     const prev = Object.keys(S.months).filter(k => +k.slice(0, 4) === UI.hy - 1 && +k.slice(5) <= last && !isDraft(S.months[k]));
-    if (prev.length) { const pO = sum(prev, k => calc(S.months[k], k).outMine), d = pct(O - pO, pO); cmp = `${d > 0 ? '+' : ''}${Math.round(d)} % vs ${UI.hy - 1} (mêmes mois)`; }
+    if (prev.length) { const pO = sum(prev, k => histMonth(k).out), d = pct(O - pO, pO); cmp = `${d > 0 ? '+' : ''}${Math.round(d)} % vs ${UI.hy - 1} (mêmes mois)`; }
   }
   V.innerHTML = head + `
   <div class="tiles htiles">
@@ -2551,15 +2566,16 @@ function vHistorique() {
     <div class="kp"><span>Dépenses moyennes</span><b>${eur0(O / n)}</b><small>${cmp || 'par mois · ' + eur0(O) + ' au total'}</small></div>
     <div class="kp"><span>Taux d'épargne ${tip("taux d'épargne", "Taux d'épargne", "Part des recettes qui n'a pas été dépensée sur la période." + eq([['Recettes', eur0(I)], ['− Dépenses', eur0(O)]], ['= Non dépensé', eur0(I - O)], `${eur0(I - O)} ÷ ${eur0(I)} = ${tx.toFixed(1).replace('.', ',')} %`))}</span><b style="color:${tx >= 0 ? 'var(--ok)' : 'var(--bad)'}">${tx.toFixed(1).replace('.', ',')} %</b><small>sur ${n} mois</small></div>
     <div class="kp"><span>Mois le plus lourd</span><b>${MN[+worst.k.slice(5) - 1]}</b><small class="num">${eur0(worst.out)} dépensés</small></div>
-    <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
+    <div class="kp"><span>Solde fin de mois ${tip('solde fin', 'Solde fin de mois', `Fin de mois estimée de ${mlab(L.k)}, calculée comme sur l'accueil : solde au 1er + recettes − dépenses − épargne prévue, y compris ce qui reste à payer et à recevoir. Dans le tableau, un mois terminé reprend le solde réel que tu as saisi au 1er du mois suivant.`, 'lf')}</span><b>${eur0(L.end)}</b><small>${mlab(L.k)}</small></div>
   </div>
+  ${W ? `<p class="note" id="h-wait">Ces totaux comptent ce qui est déjà payé ou reçu. En plus : ${W}.</p>` : ''}
   ${isSavAcc() || !R.some(r => r.m.expenses.some(xferPlain) || r.m.incomes.some(incPlain)) ? '' : '<p class="note">Les simples transferts entre tes comptes ne comptent ni en recettes ni en dépenses. Pour qu’un virement compte, donne-lui une catégorie.</p>'}<div class="grid2 insights">${isSavAcc() ? '' : pieHistHTML(R)}${incomeCardHTML(R.map(r => r.k))}</div>
   <div class="grid2 insights">${compareHTML()}${forecastHTML()}</div>
   <section class="card"><div class="ch"><h2>Recettes et dépenses</h2></div><div class="cvh"><canvas id="c-hist"></canvas></div></section>
   <div class="grid2">
     <section class="card big" style="padding:12px 14px"><div class="tw"><table><thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Épargné</th><th>Solde fin</th></tr></thead><tbody>
-      ${R.slice().reverse().map(r => `<tr class="go" data-a="gom" data-v="${r.k}" tabindex="0"><td><b>${mlab(r.k)}</b>${r.cur ? ' <small class="note">en cours</small>' : ''}</td><td style="color:var(--ok)">${eur0(r.inc)}</td><td>${eur0(r.out)}</td><td>${r.tx == null ? '—' : Math.round(r.tx) + ' %'}</td><td>${eur0(r.end)}${endMark(r)}</td></tr>`).join('')}
-    </tbody></table></div><p class="note" style="padding:8px 12px">Clique sur un mois pour l'ouvrir.${R.some(r => r.src === 'real') ? ' <b>✓</b> = solde réel que tu as saisi au 1er du mois suivant ; l’écart est l’argent que tes opérations n’expliquent pas.' : ''} <b>≈</b> = calculé d'après tes opérations.</p>${missingMonths(R).length ? `<p class="note" style="padding:0 12px 10px;color:var(--warn,#B45309)">⚠ Aucun mois saisi pour ${missingMonths(R).map(k => mlab(k).toLowerCase()).join(', ')} : le solde calculé saute ces mois (saisis le solde réel pour recaler).</p>` : ''}</section>
+      ${R.slice().reverse().map(r => `<tr class="go" data-a="gom" data-v="${r.k}" tabindex="0"><td><b>${mlab(r.k)}</b>${r.cur ? ' <small class="note">en cours</small>' : ''}</td><td style="color:var(--ok)">${eur0(r.inc)}${r.wInc ? `<br><small class="note num">+ ${eur0(r.wInc)}</small>` : ''}</td><td>${eur0(r.out)}${r.wOut ? `<br><small class="note num">+ ${eur0(r.wOut)}</small>` : ''}</td><td>${r.tx == null ? '—' : Math.round(r.tx) + ' %'}</td><td>${eur0(r.end)}${endMark(r)}</td></tr>`).join('')}
+    </tbody></table></div><p class="note" style="padding:8px 12px">Clique sur un mois pour l'ouvrir.${W ? ' <b>+</b> = pas encore reçu ou payé.' : ''}${R.some(r => r.src === 'real') ? ' <b>✓</b> = solde réel que tu as saisi au 1er du mois suivant ; l’écart est l’argent que tes opérations n’expliquent pas.' : ''} <b>≈</b> = calculé d'après tes opérations.</p>${missingMonths(R).length ? `<p class="note" style="padding:0 12px 10px;color:var(--warn,#B45309)">⚠ Aucun mois saisi pour ${missingMonths(R).map(k => mlab(k).toLowerCase()).join(', ')} : le solde calculé saute ces mois (saisis le solde réel pour recaler).</p>` : ''}</section>
   </div>`;
   $('v-historique').insertAdjacentHTML('beforeend', yearHTML());
   chart('c-hist', { type: 'bar', data: { labels: R.map(r => mshort(r.k)), datasets: [
@@ -2571,7 +2587,7 @@ function vHistorique() {
 function goMonth(k) { cur = keyDate(k); go('mouvements'); }
 function exportCSV() {
   const R = hRows(), f = v => String(Math.round(v * 100) / 100).replace('.', ',');
-  const L = [['Mois','Recettes','Dépenses','Flux net',"Taux d'épargne %",'Épargne prévue','Solde début','Solde fin','Solde fin : origine','Écart avec les opérations'], ...R.map(r => [r.k, f(r.inc), f(r.out), f(r.net), r.tx == null ? '' : f(r.tx), f(r.sav), f(r.start), f(r.end), r.src === 'real' ? 'réel' : r.src === 'est' ? 'estimé' : 'calculé', r.gap ? f(r.gap) : ''])];
+  const L = [['Mois','Recettes','Dépenses','Flux net',"Taux d'épargne %",'Épargne prévue','Solde début','Solde fin','Solde fin : origine','Écart avec les opérations','Recettes à recevoir','Charges fixes à payer'], ...R.map(r => [r.k, f(r.inc), f(r.out), f(r.net), r.tx == null ? '' : f(r.tx), f(r.sav), f(r.start), f(r.end), r.src === 'real' ? 'réel' : r.src === 'est' ? 'estimé' : 'calculé', r.gap ? f(r.gap) : '', f(r.wInc), f(r.wOut)])];
   download('historique_budget_' + new Date().toISOString().slice(0, 10) + '.csv', '﻿' + L.map(x => x.join(';')).join('\n'), 'text/csv;charset=utf-8');
   toast('CSV exporté (' + R.length + ' mois)');
 }
@@ -2880,7 +2896,7 @@ function savingDialog() {
 function budgetDialog(id, cat) {
   const k = ck(), m = month(k), b = id ? m.budgets.find(x => x.id === id) : null;
   formDialog({ title: b ? 'Budget ' + b.cat : 'Nouveau budget',
-    fields: [{ id: 'cat', label: 'Catégorie', type: 'select', options: b && !S.categories.includes(b.cat) ? [b.cat, ...S.categories] : S.categories, value: b ? b.cat : cat || S.categories[0] }, { id: 'amount', label: 'Montant par mois', type: 'num', value: b ? b.amount : '' },
+    fields: [{ id: 'cat', label: 'Catégorie', type: 'select', options: b && !S.categories.includes(b.cat) ? [b.cat, ...S.categories] : S.categories, value: b ? b.cat : cat || S.categories[0] }, { id: 'amount', label: 'Montant par mois', type: 'num', value: b ? b.amount : '', hint: '<span id="bud-free" aria-live="polite"></span>' },
       { id: 'all', label: 'Appliquer', type: 'select', options: ['Ce mois et les suivants', 'Ce mois seulement'], value: 'Ce mois et les suivants' }],
     onSave: v => {
       if (!(v.amount > 0)) return bad('amount', 'Saisis un montant');
@@ -2903,6 +2919,9 @@ function budgetDialog(id, cat) {
       mutate(() => { const mm = month(k), y = mm.budgets.find(z => z.id === id);
         if (all) tplDel('budgets', y.tmplId, k);
         else mm.budgets = mm.budgets.filter(z => z.id !== id); }, 'Budget supprimé'); } : null });
+  const paint = () => { const a = parseAmt($('f_amount').value), cat = $('f_cat').value, L = m.budgets.filter(x => x !== b), c = a > 0 && calc({ ...m, budgets: [...L, { cat, amount: a }] }, k), h = $('bud-free');
+    h.textContent = c && !c.past && c.incAll > 0 ? c.free < -0.005 ? 'Trop élevé : il manquera ' + eur(-c.free) + ' pour tout couvrir' : 'Il restera ' + eur(c.free) + ' libres' : ''; h.style.color = c && c.free < -0.005 ? 'var(--bad)' : ''; };
+  ['f_amount', 'f_cat'].forEach(id => $(id).addEventListener('input', paint)); paint();
 }
 function accountDialog(id) { return savProductDialog(id); }
 function balancesDialog() {
@@ -3523,7 +3542,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v76';
+const APP_VERSION = '1 janv. · v77';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
