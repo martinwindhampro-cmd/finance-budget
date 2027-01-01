@@ -3,7 +3,8 @@
    Écrans de l'onglet Épargne, du plus précis au plus général : fiche d'un titre (UI.ti ou UI.etf) › recherche (UI.titres) › placement (UI.pea) › accueil.
    Titres suivis : U.fav (codes). Relevés de l'appli : U.pxw = [{ id: code, h: { 'AAAA-MM-JJ': cours } }], un par semaine, secours si l'historique de la feuille s'arrête. */
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let tiNo = 0, TI = new Map(), TIBASE = (x => Array.isArray(x) && x.length ? x : null)(lsGet('tiBase')), TIADM = lsGet('tiAdm'), tiList = null, tiBusy = null, tiOk = false;
+let tiNo = 0, TI = new Map(), TIBASE = (x => Array.isArray(x) && x.length ? x : null)(lsGet('tiBase')), TIADM = lsGet('tiAdm'), TIRISK = lsGet('tiRisk') || {}, tiList = null, tiBusy = null, tiOk = false;
+const riskOf = t => tiRiskOf(t, TIRISK);
 function tiSet() { TI = tiMerge(TIBASE || Object.entries(ETFS).map(([c, [n, z, i]]) => [c, n, 'e', z, 1, i || '']), TIADM && TIADM.items); tiList = null; }
 tiSet();
 function tiStart() {                                        // à la connexion : corrections de l'administrateur (abonnement coupé par stopAll)
@@ -15,7 +16,7 @@ function tiStart() {                                        // à la connexion :
 function tiLoad() {
   if (tiOk || Date.now() - tiNo < 60e3) return Promise.resolve(false); if (tiBusy) return tiBusy;
   return tiBusy = Promise.resolve().then(() => fetch('titres.json')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-    if (!j || tiBase(j.items).length < 50) throw 0; const ch = !TIBASE || js(TIBASE) !== js(j.items); TIBASE = j.items; tiOk = true; if (ch) { lsSet('tiBase', TIBASE); tiSet(); } return ch;
+    if (!j || tiBase(j.items).length < 50) throw 0; const R = j.risk && typeof j.risk === 'object' ? j.risk : {}, ch = !TIBASE || js(TIBASE) !== js(j.items) || js(TIRISK) !== js(R); TIBASE = j.items; TIRISK = R; tiOk = true; if (ch) { lsSet('tiBase', TIBASE); lsSet('tiRisk', R); tiSet(); } return ch;
   }).catch(() => { tiNo = Date.now(); return false; }).finally(() => { tiBusy = null; });
 }
 const tiOf = c => TI.get(c) || (pxLive(c) ? { c, name: pxLive(c).n || c, kind: 'e', zone: 'Autre', pea: null, isin: '', top: false } : null);
@@ -33,7 +34,8 @@ const tiTile = (c, z) => { const s = codeTxt(c || '?'); return `<span class="tco
 const peaTxt = t => t.pea === 1 ? 'Éligible au PEA' : t.pea === 0 ? 'Pas éligible au PEA : compte-titres seulement' : 'Éligibilité au PEA : à vérifier chez ta banque';
 
 /* ---------- Historique des cours (lu seulement pour les titres affichés) ---------- */
-let HI = lsGet('tiHist') || {}, hiWait = new Set(), hiTimer = null;
+try { localStorage.removeItem('tiHist'); } catch (e) {}      // avant la v64 : un an seulement
+let HI = lsGet('tiHist5') || {}, hiWait = new Set(), hiTimer = null;
 const HI_TTL = 6 * 3600e3;
 function hiNeed(codes) {                                    // demande groupée : les courbes arrivent toutes ensemble
   codes.forEach(c => { const h = HI[c]; if (c && (!h || Date.now() - h.at > HI_TTL)) hiWait.add(c); });
@@ -43,10 +45,11 @@ async function hiGo() {
   const L = [...hiWait].filter(c => TI_CODE.test(c)).slice(0, 25); if (L.length) L.forEach(c => hiWait.delete(c)); else hiWait.clear(); if (!L.length) { hiTimer = null; return; }
   let got = false;
   try {
-    const r = await fetch(pxUrl('select A,F,G where ' + L.map(c => "A='" + tiSheet(c) + "'").join(' or ')), { credentials: 'omit' }); if (!r.ok) throw 0;
+    const r = await fetch(pxUrl('select A,F,G,H where ' + L.map(c => "A='" + tiSheet(c) + "'").join(' or ')), { credentials: 'omit' }); if (!r.ok) throw 0;
     const R = pxCsv(await r.text()).slice(1); L.forEach(c => { HI[c] = { at: Date.now(), w: [], d: [], ...(HI[c] ? { w: HI[c].w, d: HI[c].d } : {}) }; });
-    R.forEach(x => { const c = tiCode(x[0]); if (!L.includes(c)) return; const w = hiParse(x[1]), d = hiParse(x[2]); if (w.length > 1 || d.length > 1) { HI[c] = { at: Date.now(), w, d }; got = true; } });
-    const keep = new Set([...heldCodes(), ...favs()]), E = Object.entries(HI).sort((a, b) => (keep.has(b[0]) - keep.has(a[0])) || b[1].at - a[1].at).slice(0, 40); lsSet('tiHist', Object.fromEntries(E));
+    R.forEach(x => { const c = tiCode(x[0]); if (!L.includes(c)) return; const w1 = hiParse(x[1]), w5 = hiParse(x[3]), w = w5.length > w1.length ? w5 : w1, d = hiParse(x[2]);       // H = cinq ans, F = un an (secours)
+      if (w.length > 1 || d.length > 1) { HI[c] = { at: Date.now(), w, d }; got = true; } });
+    const keep = new Set([...heldCodes(), ...favs()]), E = Object.entries(HI).sort((a, b) => (keep.has(b[0]) - keep.has(a[0])) || b[1].at - a[1].at).slice(0, 40); lsSet('tiHist5', Object.fromEntries(E));
   } catch (e) { L.forEach(c => { HI[c] = { w: [], d: [], ...HI[c], at: Date.now() - HI_TTL + 10 * 60e3 }; }); }        // nouvel essai dans 10 minutes
   hiTimer = null; if (loaded && UI.view === 'epargne' && got) { if ($('ti-l')) tiPaint(); else render(); }
   if (hiWait.size) hiNeed([]);
@@ -74,7 +77,7 @@ function sparkHTML(L, white) {
 /* ============================== COURBE : dates en bas, euros à gauche, pourcentages à droite ==============================
    pts = [{ id:'AAAA-MM-JJ', v }]. Vert au-dessus de la valeur de départ (ligne en pointillés), corail en dessous. Le doigt ou la souris lit chaque point.
    Aucun montant dans le SVG : les étiquettes sont du texte, pour que « masquer les montants » fonctionne. */
-const PERS = [['1M', '1 M', 1, 'en un mois'], ['6M', '6 M', 6, 'en six mois'], ['1A', '1 an', 12, 'en un an'], ['T', 'Tout', 0, 'depuis le début']];
+const PERS = [['1M', '1 M', 1, 'en un mois'], ['6M', '6 M', 6, 'en six mois'], ['1A', '1 an', 12, 'en un an'], ['5A', '5 ans', 60, 'en cinq ans'], ['T', 'Tout', 0, 'depuis le début']];
 const CRV = {}; let crvSeen = '';
 function crvTicks(lo, hi) {
   if (!(hi > lo)) { const e = Math.max(Math.abs(hi) * .05, .01); lo -= e; hi += e; if (hi - e >= 0 && lo < 0) lo = 0; }
@@ -94,7 +97,7 @@ function crvDates(x0, x1) {                                 // [[position 0..1, 
 }
 function curveHTML(pts, per, o) {                           // o = { id, act, fmt, tot }
   const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
-  const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] !== 'T' || long), P = L4.find(x => x[0] === per) || L4[per === 'T' ? L4.length - 1 : 1];
+  const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] === '5A' ? long && o.five : x[0] === 'T' ? long && !o.five : true), P = L4.find(x => x[0] === per) || L4[per === 'T' || per === '5A' ? L4.length - 1 : 1];
   const now = new Date(), from = P[2] ? +new Date(now.getFullYear(), now.getMonth() - P[2], now.getDate()) : -Infinity, inP = all.filter(p => p.x >= from), before = all.filter(p => p.x < from).pop();
   let L = before && (!inP.length || inP[0].x > from) ? [{ x: from, v: before.v }, ...inP] : inP; const whole = !!before || !P[2], flat = L.length < 2 || L[0].x === L[L.length - 1].x;
   const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ x: x0, v: last.v }, { x: x1, v: last.v }];
@@ -147,7 +150,7 @@ function savCard(a) {
 }
 function tiRow(t, star) {
   const x = pxLive(t.c), day = x && x.c > 0 ? (x.p - x.c) / x.c * 100 : null, on = favs().includes(t.c);
-  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? pxTxt(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.005 ? 'neg' : day > .005 ? 'pos' : ''}">${pctLab(day)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
+  return `<div class="trow"><button class="tbtn" data-a="ti-open" data-c="${esc(t.c)}">${tiTile(t.c, t.zone)}<span class="rt"><span class="rn">${esc(t.name)}</span><span class="rs">${kindTxt(t)} · ${esc(t.zone)}${riskOf(t) ? ' · Risque\u00a0' + riskOf(t).n + '/7' : ''}</span></span>${sparkHTML(hiPts(t.c))}<span class="pv"><b>${x ? pxTxt(x.p) : '…'}</b>${day != null ? `<span class="gain ${day < -.005 ? 'neg' : day > .005 ? 'pos' : ''}">${pctLab(day)}</span>` : ''}</span></button>${star ? `<button class="star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(t.c)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ${esc(t.name)}">${svg('star', 20)}</button>` : ''}</div>`;
 }
 function vEpargne() {
   pxAuto(); tiLoad().then(ch => { if (ch && UI.view === 'epargne') { if ($('ti-l')) tiPaint(); else render(); } });
@@ -222,17 +225,24 @@ function tiPaint() {
   hiNeed(S_.slice(0, 25).map(t => t.c)); if (S_.length > 25) hiNeed(S_.slice(-25).map(t => t.c));
 }
 /* ---------- Fiche d'un titre ---------- */
+// Risque officiel de 1 (le plus faible) à 7 (le plus élevé), avec sa source et sa date ; les actions n'ont pas cet indicateur
+function riskHTML(t) {
+  if (!t || t.kind !== 'e') return ''; const r = riskOf(t);
+  return `<div class="kv"><span>Niveau de risque</span><b>${r ? r.n + ' sur 7' : 'Non disponible'}</b></div>` + (r ? `<div class="risk" role="img" aria-label="Risque ${r.n} sur 7">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i${i === r.n ? ' class="on"' : ''}>${i}</i>`).join('')}</div><p class="note">1 = le plus faible, 7 = le plus élevé. Source : ${r.s ? `<a href="${esc(r.s)}" target="_blank" rel="noopener noreferrer">document officiel de l’émetteur</a>` : 'document officiel de l’émetteur'} (${esc(r.d.split('-').reverse().join('/'))}).</p>` : '');
+}
 const holders = c => accs().flatMap(a => (a.pf?.lines || []).filter(l => l.code === c).map(l => ({ a, l })));
 function vTitre(t, a, l) {
   const x = l ? pxOf(a, l) : pxLive(t.c) || { p: 0, t: '' }, code = t ? t.c : '', name = l ? l.name : t.name, live = pxLive(code), P = t ? hiPts(code, x) : l.man ? [{ id: x.t.slice(0, 10), v: x.p }] : [], on = favs().includes(code); if (t) hiNeed([code]);
-  const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
+  const c = curveHTML(P, UI.tiP || '6M', { id: 'ti', act: 'ti-per', fmt: pxTxt, five: 1, empty: t ? (HI[code] && !HI[code].w.length ? 'Pas d’historique pour ce titre' : 'Courbe en cours de chargement…') : 'Cours saisi à la main' }), Y = P.filter(p => +isoDay(p.id) >= Date.now() - 366 * 864e5).map(p => p.v), lo = Math.min(...Y), hi = Math.max(...Y);
+  const wk = t && HI[code] && HI[code].w.length ? HI[code].w[0][0] : '', lim = new Date(); lim.setFullYear(lim.getFullYear() - 5); lim.setDate(lim.getDate() + 14);      // 14 jours de marge : un point par semaine et jours fériés
+  const short = wk && isoDay(wk) > lim ? 'Moins de 5 ans de cours disponibles : tout l’historique est affiché, depuis le ' + dayTxt(wk) + '.' : '';
   const day = live && live.c > 0 && live.t === x.t && !x.man ? (live.p - live.c) / live.c * 100 : null, kv = (k, v) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`, H = code ? holders(code) : l ? [{ a, l }] : [];
   return `<section class="hero sav bk" aria-label="${esc(name)}">${backBar(name, t ? `<button class="ib star${on ? ' on' : ''}" data-a="ti-fav" data-c="${esc(code)}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre'} ce titre">${svg('star', 20)}</button>` : '<span></span>')}
-    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}</section>
+    <div class="hv"><span class="t">${t ? esc(codeTxt(code)) + ' · ' + kindTxt(t) + ' ' + esc(t.zone) : 'Une part'}${live && live.u ? ' · ' + live.u.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' ' + (live.cur === 'USD' ? '$' : esc(live.cur)) : ''}</span>${heroVal(x.p > 0 ? pxTxt(x.p) : '…')}${c.head}</div>${P.length ? c.html : ''}${short ? `<p class="hshort">${esc(short)}</p>` : ''}</section>
   ${H.map(h => `<section class="card tihave" aria-label="Ce que j’ai"><div class="slh"><h2>Ce que j’ai${H.length > 1 ? ' · ' + esc(h.a.name) : ''}</h2><small>${parts_(h.l.qty)} à <span class="num">${pxTxt(h.l.pru)}</span></small></div><div class="slh"><strong class="num">${eur(lineVal(h.a, h.l))}</strong>${gainHTML(lineGain(h.a, h.l), linePct(h.a, h.l))}</div>${H.length > 1 && h.l !== l ? lnk('Voir sur ' + esc(h.a.name), 'etf-open', `data-id="${esc(h.l.id)}" data-acc="${esc(h.a.id)}"`) : ''}</section>`).join('')}
   <div class="btn2"><button class="btn p" data-a="etf-buy">J’ai acheté</button>${l ? '<button class="btn" data-a="etf-sell">J’ai vendu</button>' : ''}</div>
   ${Y.length > 3 && hi > lo ? `<div class="lohi"><span>Plus bas 1 an<b>${pxTxt(lo)}</b></span><i><u style="left:${((x.p - lo) / (hi - lo) * 100).toFixed(0)}%"></u></i><span>Plus haut 1 an<b>${pxTxt(hi)}</b></span></div>` : ''}
-  <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
+  <section class="card">${day != null ? `<div class="kv"><span>${x.t.slice(0, 10) === todayISO() ? 'Aujourd’hui' : 'Dernière séance'}</span><b class="gain ${day < 0 ? 'neg' : day > 0 ? 'pos' : ''}">${pctLab(day)}</b></div>` : ''}${t ? `<div class="kv"><span>PEA</span><b>${t.pea === 1 ? 'Éligible' : t.pea === 0 ? 'Non, compte-titres seulement' : 'À vérifier chez ta banque'}</b></div>` : ''}${t && t.isin ? kv('ISIN', esc(t.isin)) : ''}${riskHTML(t)}${l ? kv('Coût total', eur(num(l.qty) * num(l.pru))) : ''}</section>
   ${l ? `<div class="btn2">${lnk('Saisir le cours à la main', 'etf-px')}${lnk('Corriger ou supprimer', 'etf-edit')}</div>` : ''}
   <p class="note ctr">${x.none ? 'Pas encore de cours : prix d’achat affiché.' : x.t ? (x.man ? 'Cours saisi à la main ' : 'Cours relevé ') + esc(atTxt(x.t)) + (oldDays(x.t) > 5 ? ' ⚠ pas à jour' : x.man ? '' : ', avec 15 à 20 minutes de retard') + '.' : 'Cours en attente.'}${live && live.u ? ' Converti en euros, courbe comprise' + (live.fx ? ' (1 ' + (live.cur === 'USD' ? '$' : esc(live.cur)) + ' = ' + live.fx.toLocaleString('fr-FR', { maximumFractionDigits: 10 }) + ' €)' : '') + '.' : ''}</p>`;
 }
