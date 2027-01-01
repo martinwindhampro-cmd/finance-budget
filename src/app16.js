@@ -18,9 +18,18 @@ function shfixListen() {
 }
 const shfixForMe = () => SHFIX.filter(s => s.status === 'pending' && mine(s.to));
 const shfixOf = (acc, tmplId) => SHFIX.filter(s => s.fromAcc === acc && s.tmplId === tmplId && s.status !== 'declined');
+const halfOf = a => cash({ amount: num(a), isDivided: true });
 function shfixWhat(t) {
   const x = t.xfer, d = t.date ? ' le ' + t.date : '';
-  return eur(num(t.amount)) + ' chaque mois' + d + (x ? ' · virement vers « ' + (ACC[x.acc]?.name || x.accName || 'un compte') + ' »' : '') + (t.cat && t.cat !== 'Virement' ? ' · ' + t.cat : '');
+  return eur(num(t.amount)) + (t.half ? ' au total, ' + eur(halfOf(t.amount)) + ' chacun,' : '') + ' chaque mois' + d + (x ? ' · virement vers « ' + (ACC[x.acc]?.name || x.accName || 'un compte') + ' »' : '') + (t.cat && t.cat !== 'Virement' ? ' · ' + t.cat : '');
+}
+// Part de chacun, écrite en clair dans les deux fenêtres (demande et réponse)
+const SH_HALF = a => 'Moitié : ' + eur(halfOf(a)) + ' chacun', SH_FULL = a => 'Même montant : ' + eur(num(a)) + ' chacun';
+// Ma charge fixe passe à la moitié (modèle + mois pas encore payés) ; un virement vers le joint n'y apporte alors que ma moitié
+function halfSet(tmplId) {
+  const t = S.templates.expenses.find(x => x.tmplId === tmplId); if (!t || (t.isDivided && t.share == null)) return;
+  mutate(() => { t.isDivided = true; delete t.share; syncTpl('expenses', t, ['isDivided'], nowK()); monthsFrom(nowK()).forEach(k => S.months[k].expenses.forEach(e => { if (e.tmplId === tmplId && e.status !== 'Payé' && !e.cpdebt && !e.newdebt) delete e.share; })); }, false);
+  if (t.xfer) xferTplSync('expenses', t, 'upd', t, nowK());
 }
 // Proposer une charge fixe (modèle tmplId du compte affiché) à une personne connectée
 function shfixDialog(tmplId) {
@@ -31,17 +40,17 @@ function shfixDialog(tmplId) {
   const free = ppl.filter(p => !already.includes(p.uid));
   if (!free.length) return toast('Déjà partagée avec ' + ppl.map(p => shortName(p.email)).join(', '));
   formDialog({ title: '👥 Partager « ' + t.name + ' »', ok: 'Envoyer la demande',
-    intro: `<b>${esc(shfixWhat(t))}</b><br>La personne reçoit une demande. Si elle accepte, la même charge fixe est ajoutée dans ses comptes (elle choisit le compte d'où elle part). Chacun garde la sienne : ta charge fixe ne change pas.`,
-    fields: [{ id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
+    intro: `<b>${esc(shfixWhat(t))}</b><br>La personne reçoit une demande. Si elle accepte, la même charge fixe est ajoutée dans ses comptes (elle choisit le compte d'où elle part). <br>« Moitié » : seule ta part est déduite chez toi, à partir de ce qui n’est pas encore payé.`,
+    fields: [{ id: 'how', label: 'Comment ?', type: 'select', options: [SH_HALF(t.amount), SH_FULL(t.amount)], value: SH_HALF(t.amount) }, { id: 'who', label: 'Avec qui ?', type: 'select', options: free.map(p => shortName(p.email) + ' · ' + p.email), value: shortName(free[0].email) + ' · ' + free[0].email }],
     onSave: v => {
-      const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false;
-      const tpl = { name: t.name, amount: num(t.amount), date: t.date || '', cat: t.cat || '' }; if (t.every > 1) { tpl.every = t.every; tpl.anchor = t.anchor; }
+      const p = free.find(x => v.who.endsWith(' · ' + x.email)); if (!p) return false; const half = v.how === SH_HALF(t.amount) ? 1 : 0;
+      const tpl = { name: t.name, amount: num(t.amount), half, date: t.date || '', cat: t.cat || '' }; if (t.every > 1) { tpl.every = t.every; tpl.anchor = t.anchor; }
       if (t.site) tpl.site = t.site; if (t.img && t.img.length < 60000) tpl.img = t.img;
       if (t.xfer?.kind === 'acc' && t.xfer.acc) tpl.xfer = { acc: t.xfer.acc, accName: ACC[t.xfer.acc]?.name || t.xfer.accName || '' };
       const id = uid(), now = Date.now();
       db.collection('shfix').doc(id).set({ members: [currentUser.uid, p.uid], emails: { [currentUser.uid]: myEmail(), [p.uid]: p.email }, from: currentUser.uid, fromEmail: myEmail(), fromAcc: active, tmplId,
         to: p.uid, toEmail: p.email, status: 'pending', at: now, tpl })
-        .then(() => { toast('👥 Demande envoyée à ' + shortName(p.email)); pushTo(p.email, meName() + ' te propose une charge fixe partagée : ' + t.name, 'sf|' + id); render(); })
+        .then(() => { if (half) halfSet(tmplId); toast('👥 Demande envoyée à ' + shortName(p.email)); pushTo(p.email, meName() + ' te propose une charge fixe partagée : ' + t.name, 'sf|' + id); render(); })
         .catch(er => toast(er.code === 'permission-denied' ? '⚠ Refusé par Firebase : les règles Firestore (firestore.rules) doivent être publiées' : '⚠ ' + (er.code || er.message)));
     } });
 }
@@ -53,11 +62,11 @@ function shfixAnswerDialog(id) {
   const def = A.includes(recvAccount()) ? recvAccount() : A[0];
   formDialog({ title: '👥 ' + t.name, ok: 'Accepter', delLabel: 'Refuser',
     intro: `<b>${esc(shortName(s.fromEmail))}</b> te propose de partager cette charge fixe :<br><b>${esc(shfixWhat(t))}</b>.<br>Si tu acceptes, la même charge fixe est ajoutée dans ton compte${dest ? ', en virement automatique vers « ' + esc(ACC[dest].name) + ' »' : ''}.`,
-    fields: [{ id: 'acc', label: dest ? 'Depuis quel compte part ton virement ?' : 'Dans quel compte ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
+    fields: [...(t.half == null ? [{ id: 'how', label: 'Ta part', type: 'select', options: [SH_HALF(t.amount), SH_FULL(t.amount)], value: SH_HALF(t.amount) }] : []), { id: 'acc', label: dest ? 'Depuis quel compte part ton virement ?' : 'Dans quel compte ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[def]?.name }],
     onDelete: () => shfixAnswer(id, false),
-    onSave: r => { shfixAnswer(id, true, A.find(a => ACC[a].name === r.acc)); } });
+    onSave: r => { shfixAnswer(id, true, A.find(a => ACC[a].name === r.acc), t.half == null ? r.how === SH_HALF(t.amount) : !!t.half); } });
 }
-async function shfixAnswer(id, ok, acc) {
+async function shfixAnswer(id, ok, acc, half = !!SHFIX.find(x => x.id === id)?.tpl.half) {
   const s = SHFIX.find(x => x.id === id); if (!s) return;
   const ref = db.collection('shfix').doc(id);
   try {
@@ -65,26 +74,27 @@ async function shfixAnswer(id, ok, acc) {
     await db.runTransaction(async tx => { const sn = await tx.get(ref); if (!sn.exists || sn.data().status !== 'pending') return; go = true;
       tx.update(ref, Object.assign({ status: ok ? 'accepted' : 'declined', answeredAt: Date.now() }, ok && acc ? { toAcc: acc, toAccName: ACC[acc]?.name || '' } : {})); });
     if (!go) return toast('Demande déjà traitée');
-    if (ok && acc) await fixCreate(acc, s.tpl);
+    if (ok && acc) await fixCreate(acc, { ...s.tpl, half }, id);
     pushTo(s.fromEmail, meName() + (ok ? ' a accepté ' : ' a refusé ') + 'ta charge fixe partagée « ' + s.tpl.name + ' »', 'f');
-    toast(ok ? '✓ Charge fixe ajoutée : ' + s.tpl.name + ' · ' + eur(num(s.tpl.amount)) : 'Demande refusée'); render();
+    toast(ok ? '✓ Charge fixe ajoutée : ' + s.tpl.name + ' · ' + eur(half ? halfOf(s.tpl.amount) : num(s.tpl.amount)) : 'Demande refusée'); render();
   } catch (er) { toast('⚠ ' + (er.code || er.message)); }
 }
 // Crée une charge fixe (et l'élément du mois en cours, à payer) dans un de mes comptes ; virement automatique si la destination est à moi
-async function fixCreate(src, t) {
+async function fixCreate(src, t, shf) {
+  const isDivided = !!t.half, recv = isDivided ? halfOf(t.amount) : num(t.amount);      // recv : ce qui arrive vraiment sur le compte d'en face
   const k = nowK(), stid = uid(), dtid = uid(), rid = uid(), xid = uid();
   const dest = t.xfer && myAcc(t.xfer.acc) && t.xfer.acc !== src ? t.xfer.acc : null;
   const deco = Object.assign({}, t.site ? { site: t.site } : {}, t.img ? { img: t.img } : {});
   const cat = t.cat && t.cat !== 'Virement' ? t.cat : dest ? 'Virement' : (t.cat || 'Autre');
-  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided: false }, t.every > 1 && !dest ? { every: t.every, anchor: t.anchor } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
-  const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'Prévu', cat, isFixed: true, tmplId: stid, isDivided: false }, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
+  const tpl = Object.assign({ tmplId: stid, name: t.name, amount: num(t.amount), date: t.date || '', cat, isDivided }, shf ? { shf } : {}, t.every > 1 && !dest ? { every: t.every, anchor: t.anchor } : {}, deco, dest ? { xfer: { kind: 'acc', acc: dest, accName: ACC[dest].name, auto: true, rid } } : {});
+  const inst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'Prévu', cat, isFixed: true, tmplId: stid, isDivided }, deco, dest ? { xfer: { id: xid, kind: 'acc', acc: dest, accName: ACC[dest].name, rid } } : {});
   const addCat = o => { if (cat && cat !== 'Virement' && o.categories && !o.categories.includes(cat)) o.categories.push(cat); };
   const nowDue = dueIn(tpl, k);
   if (src === active) mutate(() => { addCat(S); if (nowDue) month(k).expenses.unshift(inst); tplAdd('expenses', tpl, shiftK(k, 1)); }, false);
   else await txMonth(src, k, m => { if (nowDue) m.expenses.unshift(inst); }, o => { addCat(o); o.templates.expenses.push(tpl); });
   if (!dest) return;
-  const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: num(t.amount), date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, deco);
-  const iinst = Object.assign({ id: uid(), name: t.name, amount: num(t.amount), date: t.date || '', status: 'En attente', isFixed: true, tmplId: dtid, xfer: { id: xid, kind: 'acc', acc: src, accName: sn, rid } }, deco, isShared(dest) ? { by: currentUser.email } : {});
+  const sn = ACC[src].name, itpl = Object.assign({ tmplId: dtid, name: t.name, amount: recv, date: t.date || '', isDivided: false, xfer: { kind: 'acc', acc: src, accName: sn, auto: true, rid } }, deco);
+  const iinst = Object.assign({ id: uid(), name: t.name, amount: recv, date: t.date || '', status: 'En attente', isFixed: true, tmplId: dtid, xfer: { id: xid, kind: 'acc', acc: src, accName: sn, rid } }, deco, isShared(dest) ? { by: currentUser.email } : {});
   if (dest === active) mutate(() => { month(k).incomes.unshift(iinst); tplAdd('incomes', itpl, shiftK(k, 1)); }, false);
   else await txMonth(dest, k, m => m.incomes.unshift(iinst), o => o.templates.incomes.push(itpl));
 }
@@ -93,6 +103,50 @@ function shfixDrop(id) { db.collection('shfix').doc(id).delete().then(() => rend
 function shfixTag(tmplId) {
   const L = shfixOf(active, tmplId); if (!L.length) return '';
   return L.map(s => `<span class="xtag">👥 ${esc(shortName(s.toEmail))} ${s.status === 'accepted' ? '✓' : '⏳'}</span>`).join('');
+}
+
+/* ---------- Charges partagées avant la v59 : B payait le total, ou le joint recevait plus que ce qui sortait ----------
+   Rien n'est corrigé tout seul : la personne choisit pour chaque charge. Modèle marqué `shOk` = déjà répondu. */
+const shfTpl = a => a === active ? S.templates : J(ACC[a]?.meta)?.templates || {};
+const rowIn = (acc, t) => (shfTpl(t.xfer.acc).incomes || []).find(i => i.xfer?.kind === 'acc' && i.xfer.acc === acc && i.xfer.rid && i.xfer.rid === t.xfer.rid);
+function shfixWrong() {      // [{ acc, t, why: 'total' | 'joint', who, from }]
+  const out = [], free = t => !t.shOk && !t.isDivided && t.share == null;
+  SHFIX.forEach(s => {
+    if (s.status !== 'accepted' || !mine(s.to) || s.tpl.half === 0 || !myAcc(s.toAcc)) return;
+    const T = (shfTpl(s.toAcc).expenses || []).filter(t => t.shf ? t.shf === s.id : norm(t.name) === norm(s.tpl.name)), t = T.find(free);
+    if (!t || (t.shf && s.tpl.half == null) || num(t.amount) < num(s.tpl.amount) * .75 || out.some(o => o.t.tmplId === t.tmplId)) return;      // déjà ramené à sa part à la main
+    out.push({ acc: s.toAcc, t, why: 'total', who: s.fromEmail, from: s.answeredAt });
+  });
+  if (active && !isSavAcc()) S.templates.expenses.forEach(t => { if (!t.isDivided || t.shOk || t.xfer?.kind !== 'acc' || !myAcc(t.xfer.acc)) return; const i = rowIn(active, t); if (i && Math.abs(num(i.amount) - cash(t)) > .005) out.push({ acc: active, t, why: 'joint' }); });
+  return out;
+}
+function shfixWrongHTML() {
+  const L = shfixWrong(); if (!L.length) return '';
+  return `<section class="card" id="shw" style="display:flex;flex-direction:column;gap:10px"><h2>Charges partagées à vérifier</h2>${L.map(({ acc, t, why, who }) => `<div class="row" style="padding:6px 4px;flex-wrap:wrap"><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${why === 'total' ? `Partagée par ${esc(shortName(who))}. Le total de ${eur(num(t.amount))} est déduit chez toi, au lieu de ${eur(halfOf(t.amount))} si vous payez moitié chacun.` : `${eur(cash(t))} sortent de ce compte, mais « ${esc(ACC[t.xfer.acc].name)} » reçoit ${eur(num(rowIn(acc, t).amount))}.`}</span></span>
+    <button class="btn sm p" data-a="shw" data-id="${esc(t.tmplId)}">Choisir</button></div>`).join('')}</section>`;
+}
+const SHW = ['Corriger à partir de ce mois', 'Corriger aussi les mois passés', 'C’est normal, ne rien changer'];
+function shfixWrongDialog(tmplId) {
+  const w = shfixWrong().find(x => x.t.tmplId === tmplId); if (!w) return;
+  formDialog({ title: w.t.name, ok: 'Valider', intro: 'Corriger les mois passés change aussi leurs totaux et le solde calculé, jusqu’au prochain solde réel saisi. Une sauvegarde est faite juste avant.',
+    fields: [{ id: 'c', label: 'Que veux-tu faire ?', type: 'select', options: SHW, value: SHW[0] }], onSave: v => { shfixFix(w, SHW.indexOf(v.c)).catch(er => toast('⚠ ' + (er.code || er.message))); } });
+}
+const kAt = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+async function shfixFix({ acc, t, from, why }, c) {
+  if (acc !== active) { openAccount(acc); for (let i = 0; i < 100 && !(loaded && active === acc); i++) await new Promise(r => setTimeout(r, 100)); }
+  const T = S.templates.expenses.find(x => x.tmplId === t.tmplId); if (!loaded || active !== acc || !T) return toast('⚠ Compte pas encore chargé : réessaie');
+  if (c === 2) return mutate(() => { T.shOk = 1; }, 'Gardé tel quel');
+  if (!await backupNow('avant correction')) return toast('⚠ Sauvegarde impossible : rien n’a été changé');
+  const nk = nowK(), k0 = c === 1 ? (from ? kAt(from) : '0000-00') : nk, amt = {};
+  mutate(() => {
+    T.isDivided = true; T.shOk = 1;
+    Object.keys(S.months).filter(k => k >= k0).forEach(k => S.months[k].expenses.forEach(e => { if (e.tmplId !== T.tmplId || e.share != null || (why === 'joint' && !e.isDivided)) return; e.isDivided = true; if (e.xfer) amt[k] = { xf: e.xfer, v: cash(e) }; }));
+  }, 'Corrigé : ' + T.name + ' · ' + eur(cash(T)));
+  const to = T.xfer?.kind === 'acc' && myAcc(T.xfer.acc) ? T.xfer.acc : null; if (!to) return;
+  const have = (await monthCol(to).get()).docs.map(d => d.id);
+  const upd = k => m => m.incomes.forEach(i => { if (amt[k] && xfMatch(i, amt[k].xf)) i.amount = amt[k].v; });
+  await xferTplSync('expenses', T, 'upd', T, nk);
+  for (const k of have.filter(k => amt[k])) await txMonth(to, k, upd(k));
 }
 
 /* ---------- « J'ai remboursé » : à confirmer par celui qui reçoit ---------- */
@@ -158,7 +212,7 @@ function shfixNotify() {
   if (shSeen && loaded) SHFIX.forEach(s => {
     if (shSeen[s.id] === s.status) return;
     if (s.status === 'pending' && mine(s.to)) { const t = shortName(s.fromEmail) + ' te propose une charge fixe partagée : ' + s.tpl.name + ' (' + eur(num(s.tpl.amount)) + ')'; toast('🔁 ' + t); notifyLocal('Charge fixe partagée', t); }
-    if (s.status !== 'pending' && shSeen[s.id] === 'pending' && mine(s.from)) { const t = shortName(s.toEmail) + (s.status === 'accepted' ? ' a accepté ' : ' a refusé ') + '« ' + s.tpl.name + ' »'; toast((s.status === 'accepted' ? '✓ ' : '❌ ') + t); notifyLocal('Charge fixe partagée', t); }
+    if (s.status !== 'pending' && shSeen[s.id] === 'pending' && mine(s.from)) { const t = shortName(s.toEmail) + (s.status === 'accepted' ? ' a accepté ' : ' a refusé ') + '« ' + s.tpl.name + ' »' + (s.status === 'declined' && s.tpl.half ? '. Elle reste comptée à moitié chez toi : retire le « ½ » si tu la paies en entier.' : ''); toast((s.status === 'accepted' ? '✓ ' : '❌ ') + t); notifyLocal('Charge fixe partagée', t); }
   });
   shSeen = st; appBadge();
 }

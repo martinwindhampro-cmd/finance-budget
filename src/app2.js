@@ -285,7 +285,7 @@ function vAccueil() {
       <div class="chips"><button class="btn" data-a="ob-inc">1. Ajouter mon salaire</button><button class="btn" data-a="ob-fix">2. Ajouter une charge fixe</button><button class="btn" data-a="bank">3. Saisir mon solde bancaire</button></div>
       <p class="note">Salaire et charges fixes sont recopiés automatiquement chaque mois. Tu pourras tout modifier ensuite.</p></section>` : '';
 
-  V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML()}
+  V.innerHTML = `${onboard}${xfAskHTML() + payConfMsgHTML() + shfixWrongHTML()}
   <div class="grid2 hometop">
     <div class="big">
     <section class="hero" aria-label="Reste à vivre" style="background:color-mix(in srgb,${ACC[active]?.color || '#4338CA'} 42%,#0B0A24)">

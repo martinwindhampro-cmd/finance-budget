@@ -40,6 +40,7 @@ const selOpt=(w,id,re)=>{const s=w.document.getElementById(id);s.value=[...s.opt
   const row=A.document.querySelector(`#v-parametres [data-tpl=expenses][data-id="${tid}"]`);
   ok('Liste des charges fixes : bouton 👥 sur la ligne',!!row.querySelector('[data-a=tshare]'));
   click(A,row.querySelector('[data-a=tshare]')); await wait(50);
+  selOpt(A,'f_how',/Même montant/);
   ok('Fenêtre : « 20,00 € chaque mois le 5 · virement vers « Revolut Joint » · Loisirs », avec Marion',/20,00\s€ chaque mois le 5 · virement vers « Revolut Joint » · Loisirs/.test(D(A))&&/Marion · marion@test.fr/.test(D(A)));
   sub(A); await wait(800);
   const sh=[...shared.store.entries()].filter(([k])=>k.startsWith('shfix/')).map(([k,v])=>({id:k.slice(6),...v}));
@@ -70,10 +71,10 @@ const selOpt=(w,id,re)=>{const s=w.document.getElementById(id);s.value=[...s.opt
   ev(A,"openPanel('expenses')"); ev(A,"P.d.amount='12';P.d.name='Spotify';P.d.cat='Loisirs';P.d.date='12';P.repeat=true"); click(A,'#panel [data-p=save]'); await wait(1000);
   const sid=ev(A,"month(nowK()).expenses.find(e=>e.name==='Spotify').id"); ev(A,`openPanel('expenses','${sid}')`); await wait(30);
   ok('Fiche de la charge fixe : « 👥 Partager cette charge fixe avec une personne »',/Partager cette charge fixe/.test(A.document.getElementById('panel').textContent));
-  click(A,'#panel [data-p=shfix]'); await wait(40); sub(A); await wait(800);
+  click(A,'#panel [data-p=shfix]'); await wait(40); selOpt(A,'f_how',/Même montant/); sub(A); await wait(800);
   ev(B,"go('messages')"); click(B,'#v-messages [data-a=shfix-no]'); await wait(800);
   ok('Marion refuse : rien chez elle, Robin peut la reproposer',!meta(bperso).templates.expenses.some(t=>t.name==='Spotify')&&ev(A,`shfixOf(active,'${ev(A,"S.templates.expenses.find(t=>t.name==='Spotify').tmplId")}').length`)===0);
-  ev(A,`shfixDialog(S.templates.expenses.find(t=>t.name==='Spotify').tmplId)`); await wait(30); sub(A); await wait(800);
+  ev(A,`shfixDialog(S.templates.expenses.find(t=>t.name==='Spotify').tmplId)`); await wait(30); selOpt(A,'f_how',/Même montant/); sub(A); await wait(800);
   ev(B,"go('messages')"); click(B,'#v-messages [data-a=shfix-yes]'); await wait(40);
   ok('Fenêtre : « Dans quel compte ? »',/Dans quel compte/.test(D(B))); sub(B); await wait(1500);
   const st=meta(bperso).templates.expenses.find(t=>t.name==='Spotify');
