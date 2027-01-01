@@ -38,7 +38,7 @@ const taYear = a => isPf(a) ? 0 : taGross(taTiersOf(a), aBal(a)), taAvg = a => {
 // Rejoue le placement jour par jour depuis le premier solde connu, jusqu'au prochain versement
 function taRun(a) {
   if (isPf(a) || !a.st || !a.st.length) return null; const now = todayISO(), L = a.st, z = L[L.length - 1], key = [now, taVer, L.length, z.id, z.v, a.type, a.rate, a.tax, js(a.tx || 0), js(a.prm || 0), js(a.rh || 0)].join('|'), m = taMemo.get(a); if (m && m.key === key) return m.R;
-  const C = taConf(a), on = taOn(a), D = s => { const [y, mo, d] = s.split('-').map(Number); return Date.UTC(y, mo - 1, d); }, R = { on, C, since: L[0].id, bal: num(z.v), acc: 0, day: 0, ytd: 0, months: {}, next: null };
+  const C = taConf(a), on = taOn(a), D = s => { const [y, mo, d] = s.split('-').map(Number); return Date.UTC(y, mo - 1, d); }, R = { on, C, since: L[0].id, bal: num(z.v), acc: 0, day: 0, ytd: 0, months: {}, paid: [], next: null };
   let bal = num(L[0].v), qb = bal, i = 1, pend = 0, q = 0, qn = 0, T = null, seen = false;
   if (on || L.length > 1) for (let t = D(L[0].id), n = 0; n < 8000; t += 864e5, n++) {
     const o = new Date(t), id = o.toISOString().slice(0, 10), y = o.getUTCFullYear(), dd = o.getUTCDate(), end = new Date(Date.UTC(y, o.getUTCMonth() + 1, 0)).getUTCDate(), nd = dd < 16 ? 15 : end - 15, k = taKeep(C, y), was = pend + q;
@@ -51,7 +51,7 @@ function taRun(a) {
     if (dd === 15 || dd === end) { pend += q; q = 0; qn = 0; }
     const pay = C.pay === 'd' ? bizDay(id) : (C.pay === 'w' ? o.getUTCDay() === 0 : dd === end && (C.pay === 'm' || o.getUTCMonth() === 11)), p = pay ? (C.pay === 'd' ? Math.floor(pend * 100 + 1e-7) / 100 : r2(pend)) : 0;
     if (pay && !n && C.pay !== 'd') { pend = 0; continue; }      // solde noté le jour même du versement : il le contient déjà
-    if (p > 0) { bal = r2(bal + p); pend = Math.max(0, pend - p); }
+    if (p > 0) { if (!seen) R.paid.push({ id, v: p }); bal = r2(bal + p); pend = Math.max(0, pend - p); }
     if (seen && pay && (p > 0 || C.pay === 'd')) { R.next = { id, v: p }; break; }
   }
   taMemo.set(a, { key, R }); return R;

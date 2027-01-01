@@ -58,12 +58,12 @@ const pxNote = i => !i.lines.length ? 'Tout est en espèces, rien n’est invest
 
 /* ---------- Valeur du jour (courbes) ---------- */
 const savTotal = () => { const SB = savCountIds(); return SB.some(id => !ACC[id].summary) ? null : r2(sum(accs().filter(a => savOn(a.id)), a => aBal(a)) + sum(SB, id => num(ACC[id].summary.current))); };
-const setDay = (L, v) => { const d = todayISO(); L = (Array.isArray(L) ? L : []).filter(x => x.id !== d); L.push({ id: d, v }); return L.sort((x, y) => x.id < y.id ? -1 : 1).slice(-SAV_DAYS); };
+const setDay = (L, v, k) => { const d = todayISO(); L = (Array.isArray(L) ? L : []).filter(x => x.id !== d); L.push(k == null ? { id: d, v } : { id: d, v, k }); return L.sort((x, y) => x.id < y.id ? -1 : 1).slice(-SAV_DAYS); };
 const lastV = L => { const x = Array.isArray(L) && L[L.length - 1]; return x && x.id === todayISO() ? num(x.v) : null; };
 function savRecord() {      // note les valeurs du jour dans U ; dit si quelque chose a changé
   let ch = false;
   accs().forEach(a => { if (!a.pf) { if (taNote(a)) ch = true; return; } const v = pfVal(a);
-    if (a.pf.lines.length || a.days) if (lastV(a.days) !== v) { a.days = setDay(a.days, v); ch = true; }
+    if (a.pf.lines.length || a.days) { const k = pfCap(a); if (lastV(a.days) !== v || num(a.days[a.days.length - 1].k) !== k) { a.days = setDay(a.days, v, k); ch = true; } }
     if (num((a.hist || {})[nowK()]) !== v || !(nowK() in (a.hist || {}))) { a.hist = a.hist || {}; a.hist[nowK()] = v; ch = true; }
     a.pf.lines.forEach(l => { const x = pxLive(l.code), o = a.px && a.px[l.code]; if (x && (!o || o.t < x.t)) { a.px = Object.assign({}, a.px, { [l.code]: { p: x.p, t: x.t } }); ch = true; } }); });
   if (pxwRecord()) ch = true;
@@ -101,7 +101,7 @@ function savMoveDialog(sign, id) {
       const ca = C[CN.indexOf(v.a)]; if (ca) { setTimeout(() => accMoveDialog(sign, ca, v.v), 30); return true; }
       const a = A[names.indexOf(v.a)], x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; }
       const have = a.pf ? pfOf(a).cash : aBal(a); if (sign < 0 && x > have) { toast('Il n’y a que ' + eur(have) + (isPf(a) ? ' d’espèces' : '') + ' sur ce placement'); return false; }
-      userMut(() => { const y = accs().find(z => z.id === a.id); if (y) setBal(y, r2(have + sign * x)); }, (sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x));
+      userMut(() => { const y = accs().find(z => z.id === a.id); if (y) { plFlow(y, sign * x); setBal(y, r2(have + sign * x)); } }, (sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x));
     } });
 }
 // Solde saisi : pour un PEA rempli, ce sont les espèces (la valeur des ETF se calcule toute seule)
@@ -122,7 +122,7 @@ function etfTrade(sign) {
       if (sign > 0 && c > pfOf(a).cash) { toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord sur le placement'); return false; }
       if (sign < 0 && q > num(l.qty)) { toast('Tu n’as que ' + parts_(l.qty)); return false; }
       const all = sign < 0 && q >= num(l.qty);
-      pfMut((pf, y) => { if (!y) return; pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = tiExact(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
+      pfMut((pf, y, z) => { if (!y) return; if (sign < 0) z.rg = r2(num(z.rg) + c - q * num(y.pru)); pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = tiExact(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
     } });
 }
 function etfEdit() {
@@ -140,6 +140,6 @@ function etfPrice() {
 }
 function peaCash() {
   const a = curPea(); if (!a) return;
-  formDialog({ title: 'Espèces', intro: 'L’argent pas encore investi, tel que ta banque l’affiche.', fields: [{ id: 'v', label: 'Espèces disponibles', type: 'num', value: pfOf(a).cash }],
-    onSave: v => { if (v.v == null || v.v < 0) { toast('Saisis un montant'); return false; } pfMut(pf => { pf.cash = r2(v.v); }, 'Espèces mises à jour'); } });
+  formDialog({ title: 'Espèces', intro: 'L’argent pas encore investi, tel que ta banque l’affiche.', fields: [{ id: 'v', label: 'Espèces disponibles', type: 'num', value: pfOf(a).cash }, { id: 'w', label: 'Si le montant change, c’est', type: 'select', options: ['Un versement ou un retrait', 'Un dividende ou des frais'], value: 'Un versement ou un retrait' }],
+    onSave: v => { if (v.v == null || v.v < 0) { toast('Saisis un montant'); return false; } pfMut((pf, l, z) => { if (v.w.startsWith('Un div')) z.rg = r2(num(z.rg) + v.v - num(pf.cash)); pf.cash = r2(v.v); }, 'Espèces mises à jour'); } });
 }

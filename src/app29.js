@@ -98,28 +98,30 @@ function crvDates(x0, x1) {                                 // [[position 0..1, 
   return out;
 }
 function curveHTML(pts, per, o) {                           // o = { id, act, fmt, five, empty, eur : pas de pourcentages (projets) }
-  const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
+  const all = pts.filter(p => p && num(p.v) >= 0).map(p => ({ x: +isoDay(p.id), v: num(p.v), ...(p.g != null ? { g: p.g } : {}) })), fmt = o.fmt || eur, last = all[all.length - 1] || { x: +isoDay(todayISO()), v: 0 };
   const long = all.length > 1 && last.x - all[0].x > 372 * 864e5, L4 = PERS.filter(x => x[0] === '5A' ? long && o.five : x[0] === 'T' ? long && !o.five : true), P = L4.find(x => x[0] === per) || L4[per === 'T' || per === '5A' ? L4.length - 1 : 1];
   const now = new Date(), from = P[2] ? +new Date(now.getFullYear(), now.getMonth() - P[2], now.getDate()) : -Infinity, inP = all.filter(p => p.x >= from), before = all.filter(p => p.x < from).pop();
-  let L = before && (!inP.length || inP[0].x > from) ? [{ x: from, v: before.v }, ...inP] : inP; const whole = !!before || !P[2], flat = L.length < 2 || L[0].x === L[L.length - 1].x;
-  const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ x: x0, v: last.v }, { x: x1, v: last.v }];
-  const b = L[0].v, vs = L.map(p => p.v), { T, s } = crvTicks(Math.min(...vs), Math.max(...vs)), y0 = T[0], y1 = T[T.length - 1], Y = v => (1 - (v - y0) / (y1 - y0)) * 100, X = x => (x - x0) / (x1 - x0) * 100;
+  let L = before && (!inP.length || inP[0].x > from) ? [{ ...before, x: from }, ...inP] : inP; const whole = !!before || !P[2], flat = L.length < 2 || L[0].x === L[L.length - 1].x;
+  const x1 = L.length ? L[L.length - 1].x : last.x, x0 = flat ? x1 - 864e5 : L[0].x; if (flat) L = [{ ...last, x: x0 }, { ...last, x: x1 }];
+  // Versements à part (app37.js) : la ligne en pointillés suit l'argent versé, le gain est l'écart entre les deux
+  const gp = !flat && L[0].g != null, put = gp && Math.abs(L[L.length - 1].v - L[0].v - L[L.length - 1].g + L[0].g) >= .015; L.forEach(p => { p.m = put ? p.v - p.g + L[0].g : L[0].v; });
+  const b = L[0].v, vs = put ? L.flatMap(p => [p.v, p.m]) : L.map(p => p.v), { T, s } = crvTicks(Math.min(...vs), Math.max(...vs)), y0 = T[0], y1 = T[T.length - 1], Y = v => (1 - (v - y0) / (y1 - y0)) * 100, X = x => (x - x0) / (x1 - x0) * 100;
   const line = 'M' + L.map(p => X(p.x).toFixed(2) + ' ' + Y(p.v).toFixed(2)).join(' L'), yb = Y(b), area = `${line} L100 ${yb.toFixed(2)} L0 ${yb.toFixed(2)} Z`, d = L[L.length - 1].v - b, id = o.id;
-  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat && !o.eur;
+  const dec = s >= 1 ? 0 : s >= .1 ? (Math.round(s * 100) % 10 ? 2 : 1) : 2, ylab = v => v.toLocaleString('fr-FR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' €', pc = b > 0 && !flat && !o.eur && !put, down = put && L[L.length - 1].v < L[L.length - 1].m - .005;
   const txt = pc ? ` (${pctLab((L[L.length - 1].v / b - 1) * 100)})` : '', since = whole ? P[3] : 'depuis le ' + dayTxt(new Date(L[0].x + 432e5).toISOString()), up = d >= 0;
-  CRV[id] = { L, x0, x1, b, fmt, y0, y1, since, d, flat, pc, last: L[L.length - 1].v };
+  CRV[id] = { put, down, gp, L, x0, x1, b, fmt, y0, y1, since, d, flat, pc, last: L[L.length - 1].v };
   const key = id + P[0] + L.length, anim = crvSeen !== key && !flat; crvSeen = key;
   const chips = flat && all.length < 2 ? '' : `<div class="cper" role="group" aria-label="Période de la courbe">${L4.map(([k, l]) => `<button class="${k === P[0] ? 'on' : ''}" aria-pressed="${k === P[0]}" data-a="${o.act}" data-v="${k}">${l}</button>`).join('')}</div>`;
   const plot = `<div class="crv${flat ? ' flat' : ''}${anim ? ' anim' : ''}" data-crv="${id}">
     <div class="crv-y" aria-hidden="true">${T.map(v => `<span class="num" style="top:${Y(v).toFixed(1)}%">${ylab(v)}</span>`).join('')}</div>
     <div class="crv-p" role="img" aria-label="Courbe ${esc(since)}${pc ? ' : ' + pctLab((L[L.length - 1].v / b - 1) * 100) : ''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="cu-${id}"><rect x="-2" y="-5" width="104" height="${(yb + 5).toFixed(2)}"/></clipPath><clipPath id="cd-${id}"><rect x="-2" y="${yb.toFixed(2)}" width="104" height="${(105 - yb).toFixed(2)}"/></clipPath>
       <linearGradient id="gu-${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${Math.max(1, yb).toFixed(2)}"><stop offset="0" class="su"/><stop offset="1" class="su0"/></linearGradient><linearGradient id="gd-${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Math.min(99, yb).toFixed(2)}" y2="100"><stop offset="0" class="sd0"/><stop offset="1" class="sd"/></linearGradient></defs>
-      ${T.map(v => `<path class="cg" d="M0 ${Y(v).toFixed(2)}H100"/>`).join('')}${flat ? '' : `<path d="${area}" fill="url(#gu-${id})" clip-path="url(#cu-${id})"/><path d="${area}" fill="url(#gd-${id})" clip-path="url(#cd-${id})"/><path class="cb" d="M0 ${yb.toFixed(2)}H100"/>`}
-      <path class="cl" pathLength="1" d="${line}" clip-path="url(#cu-${id})"${flat ? ' style="clip-path:none"' : ''}/>${flat ? '' : `<path class="cl dn" pathLength="1" d="${line}" clip-path="url(#cd-${id})"/>`}</svg>
+      ${T.map(v => `<path class="cg" d="M0 ${Y(v).toFixed(2)}H100"/>`).join('')}${flat ? '' : put ? `<path d="${line} ${L.slice().reverse().map(p => 'L' + X(p.x).toFixed(2) + ' ' + Y(p.m).toFixed(2)).join(' ')} Z" class="ga${down ? ' dn' : ''}"/><path class="cb" d="M${L.map(p => X(p.x).toFixed(2) + ' ' + Y(p.m).toFixed(2)).join(' L')}"/>` : `<path d="${area}" fill="url(#gu-${id})" clip-path="url(#cu-${id})"/><path d="${area}" fill="url(#gd-${id})" clip-path="url(#cd-${id})"/><path class="cb" d="M0 ${yb.toFixed(2)}H100"/>`}
+      <path class="cl" pathLength="1" d="${line}" clip-path="url(#cu-${id})"${flat || put ? ' style="clip-path:none"' : ''}/>${flat || put ? '' : `<path class="cl dn" pathLength="1" d="${line}" clip-path="url(#cd-${id})"/>`}</svg>
       <i class="crv-c" hidden></i><i class="crv-d${up ? '' : ' dn'}" style="left:100%;top:${Y(L[L.length - 1].v).toFixed(2)}%"></i></div>
-    <div class="crv-z" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctAx((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
-    <div class="crv-x" aria-hidden="true">${flat ? '<span style="left:100%;transform:translateX(-100%)">Aujourd’hui</span>' : crvDates(x0, x1).map(([p, t]) => `<span style="left:${(p * 100).toFixed(1)}%;transform:translateX(${p < .04 ? 0 : p > .96 ? -100 : -50}%)">${t}</span>`).join('')}</div></div>${chips}`;
-  return { flat, html: plot, head: `<span class="hdelta" data-cd="${id}">${flat ? (o.empty || 'Ta courbe démarre aujourd’hui') : crvDelta(CRV[id], CRV[id].last, since)}</span>` };
+    <div class="crv-z${put ? ' no' : ''}" aria-hidden="true">${pc ? T.filter(v => Math.abs(Y(v) - yb) > 11).map(v => `<span style="top:${Y(v).toFixed(1)}%">${pctAx((v / b - 1) * 100)}</span>`).join('') + `<span class="z0" style="top:${yb.toFixed(1)}%">0 %</span>` : ''}</div>
+    <div class="crv-x" aria-hidden="true">${flat ? '<span style="left:100%;transform:translateX(-100%)">Aujourd’hui</span>' : crvDates(x0, x1).map(([p, t]) => `<span style="left:${(p * 100).toFixed(1)}%;transform:translateX(${p < .04 ? 0 : p > .96 ? -100 : -50}%)">${t}</span>`).join('')}</div></div>${put ? '<div class="cleg"><span><i></i>Valeur</span><span><i class="p"></i>Argent versé, départ compris</span></div>' : ''}${chips}`;
+  return { flat, html: plot, head: `<span class="hdelta" data-cd="${id}">${flat ? (o.empty || 'Ta courbe démarre aujourd’hui') : gp ? gHead(CRV[id], L, since) : crvDelta(CRV[id], CRV[id].last, since)}</span>` };
 }
 const crvDelta = (c, v, when) => { const d = v - c.b, z = Math.abs(d) < .005; return `<b class="num${d < 0 && !z ? ' dn' : ''}">${z ? '' : d < 0 ? '▼ −' : '▲ +'}${c.fmt(Math.abs(d))}${c.pc ? ' (' + pctLab((v / c.b - 1) * 100) + ')' : ''}</b> ${esc(when)}`; };
 // Lecture d'un point au doigt ou à la souris
@@ -128,11 +130,11 @@ function crvMove(e) {
   const r = p.getBoundingClientRect(); if (!r.width) return; const x = c.x0 + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (c.x1 - c.x0);
   const q = c.L.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a), left = (q.x - c.x0) / (c.x1 - c.x0) * 100, dot = w.querySelector('.crv-d'), cur_ = w.querySelector('.crv-c'), H = w.closest('.hero');
   cur_.hidden = false; cur_.style.left = left + '%'; dot.style.left = left + '%'; dot.style.top = (1 - (q.v - c.y0) / (c.y1 - c.y0)) * 100 + '%'; dot.classList.toggle('dn', q.v < c.b);
-  const V = H?.querySelector('[data-cv]'), D = H?.querySelector('[data-cd]'); if (V) V.textContent = c.fmt(q.v); if (D) D.innerHTML = crvDelta(c, q.v, 'au ' + dayTxt(new Date(q.x + 432e5).toISOString()));
+  const V = H?.querySelector('[data-cv]'), D = H?.querySelector('[data-cd]'); if (V) V.textContent = c.fmt(q.v); if (D) D.innerHTML = (c.gp ? (k, v, w) => gHead(k, k.L.slice(0, k.L.indexOf(q) + 1), w) : crvDelta)(c, q.v, 'au ' + dayTxt(new Date(q.x + 432e5).toISOString()));
   w.dataset.on = 1;
 }
 function crvOut() { document.querySelectorAll('.crv[data-on]').forEach(w => { const c = CRV[w.dataset.crv], H = w.closest('.hero'), dot = w.querySelector('.crv-d'); delete w.dataset.on; w.querySelector('.crv-c').hidden = true; dot.style.left = '100%'; dot.style.top = (1 - (c.last - c.y0) / (c.y1 - c.y0)) * 100 + '%'; dot.classList.toggle('dn', c.d < 0);
-  const V = H?.querySelector('[data-cv]'), D = H?.querySelector('[data-cd]'); if (V) V.textContent = V.dataset.cv; if (D) D.innerHTML = crvDelta(c, c.last, c.since); }); }
+  const V = H?.querySelector('[data-cv]'), D = H?.querySelector('[data-cd]'); if (V) V.textContent = V.dataset.cv; if (D) D.innerHTML = c.gp ? gHead(c, c.L, c.since) : crvDelta(c, c.last, c.since); }); }
 document.addEventListener('pointermove', e => { if (e.target.closest?.('.crv-p')) crvMove(e); else crvOut(); }); document.addEventListener('pointerdown', crvMove);
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (e.pointerType !== 'mouse') crvOut(); })); document.addEventListener('pointerleave', crvOut);
 const heroVal = t => `<span class="v num" data-cv="${esc(t)}">${t}</span>`;
@@ -200,7 +202,7 @@ function savCondDialog() {
 
 /* ---------- Un placement avec des titres (PEA, compte-titres) ---------- */
 function vPea(a) {
-  const i = pfInfo(a), fav = favs().map(tiOf).filter(Boolean), c = curveHTML(basePts(a.id), UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
+  const i = pfInfo(a), fav = favs().map(tiOf).filter(Boolean), c = curveHTML(gPts(a.id), UI.savP || '6M', { id: 'pea', act: 'sav-per' }), inv = r2(i.val - i.cash), z = {};
   hiNeed([...i.lines, ...fav.map(x => ({ code: x.c }))].map(l => l.code)); i.lines.forEach(l => { const k = ZONES[l.zone] ? l.zone : 'Autre'; z[k] = (z[k] || 0) + lineVal(a, l); });
   const Z = Object.entries(z).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, v, tiCol(k)]).concat(i.cash > 0 ? [['Espèces', i.cash, '#8FA39D']] : []);
   const kp = (t, g, p) => `<div><span>${t}</span><b class="num">${sgn(g)}</b><small>${pctLab(p)}</small></div>`;

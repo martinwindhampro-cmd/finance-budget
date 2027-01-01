@@ -67,11 +67,11 @@ const accPts = id => inAcc(id, () => {
 });
 function vCompte(id) {
   const a = ACC[id], I = accInt(id), c = I?.c, D = I?.D, bal = accBal(id), K = `data-id="acc:${esc(id)}"`, P_ = accState(id) ? basePts('acc:' + id) : null;
-  const cv = P_ ? curveHTML(P_, UI.savP || '6M', { id: 'acc', act: 'sav-per' }) : null, res = goals().filter(g => g.src === 'acc:' + id), resv = gOn('acc:' + id), pl = c?.tx ? taPlanOf(c) : '', t = c?.tx ? TA.get(c.tx.id) : null;
+  const cv = P_ ? curveHTML(gPts('acc:' + id), UI.savP || '6M', { id: 'acc', act: 'sav-per' }) : null, res = goals().filter(g => g.src === 'acc:' + id), resv = gOn('acc:' + id), pl = c?.tx ? taPlanOf(c) : '', t = c?.tx ? TA.get(c.tx.id) : null;
   const k1 = D ? r2(sum(D.paid.filter(p => p.id.slice(0, 7) === nowK()), p => p.v)) : 0, paid = D ? D.paid.slice().reverse() : [], all = UI.accAll ? 60 : 4;
   return `<section class="hero sav bk" aria-label="${esc(a.name)}">${backBar(a.name, `<button class="ib" data-a="acc-rate" ${K} aria-label="Taux et versement">${svg('gear', 20)}</button>`)}
     <div class="hv"><span class="t">${esc(a.bank || 'Solde')}</span>${heroVal(eur(bal))}${I && bal > 0 ? `<span class="tday num">${taPlus(I.day)} aujourd’hui${c.tax === 'net' ? '' : ', après impôt'}</span>` : ''}</div>
-    ${I ? `<div class="bkk">${D ? `<div><span>Versé en ${MN[new Date().getMonth()].toLowerCase()}</span><b class="num">${eur(k1)}</b></div><div><span>Prochain versement</span><b class="num">${D.next.v > 0 ? '+' + eur(D.next.v) : 'moins de 0,01 €'}</b><small>${taWhen(D.next.id)}</small></div>` : `<div><span>Gagné en ${I.Y}, estimé</span><b class="num">${eur(I.ytd)}</b></div><div><span>Attendu sur ${I.Y}</span><b class="num">${eur(I.year)}</b></div>`}</div>` : ''}
+    ${I ? `<div class="bkk">${D ? `<div><span>Intérêts ${/^[AO]/.test(MN[new Date().getMonth()]) ? 'd’' : 'de '}${MN[new Date().getMonth()].toLowerCase()}</span><b class="num">${eur(k1)}</b></div><div><span>Prochains intérêts</span><b class="num">${D.next.v > 0 ? '+' + eur(D.next.v) : 'moins de 0,01 €'}</b><small>${taWhen(D.next.id)}</small></div>` : `<div><span>Gagné en ${I.Y}, estimé</span><b class="num">${eur(I.ytd)}</b></div><div><span>Attendu sur ${I.Y}</span><b class="num">${eur(I.year)}</b></div>`}</div>` : ''}
     ${cv ? (bal > 0 || P_.length > 1 ? `<div class="hv">${cv.head}</div>${cv.html}` : '') : '<p class="hshort">Lecture du compte…</p>'}
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', K, 1)}${actBtn('dn', 'Retirer', 'sav-out', K)}${actBtn('out', 'Ouvrir', 'link-go', `data-id="${esc(id)}"`)}</div></section>
   <div class="slg"><div class="slc">${D ? `<section class="card sl" aria-label="Derniers intérêts versés">${secH('Derniers intérêts versés', paid.length > 4 ? lnk(UI.accAll ? 'Réduire' : 'Tout voir', 'acc-all') : '')}${paid.length ? paid.slice(0, all).map(p => `<div class="trow"><span class="tbtn"><span class="tcode iv">${svg('plus', 18)}</span><span class="rt"><span class="rn">${esc(dayTxt(p.id))}</span><span class="rs">Après impôt</span></span><span class="pv"><b class="num gain pos">+${eur(p.v)}</b></span></span></div>`).join('') : `<p class="note">Le premier versement arrive ${taWhen(D.next.id) === 'ce soir' ? 'ce soir' : 'le ' + taWhen(D.next.id)}. Dans le compte, tout le mois tient sur une seule ligne « Intérêts ».</p>`}</section>` : ''}
@@ -147,7 +147,7 @@ function goalsAuto() {      // ajoute les versements arrivés à leur date ; ids
     for (let k = M.from, n = 0; k <= nowK() && n < 120; k = kAdd(k, 1), n++) {
       const id = 'm' + k, d = gDay(M, k); if (d > t) break; if (no.has(id) || gRaw(g).some(x => x.id === id)) continue;
       const v = r2(Math.min(num(M.a), left())); if (!(v > 0)) break; gPut(g, { id, d, v }); ch = true;
-      const a = srcPl(g); if (a && !isPf(a)) setBal(a, r2(aBal(a) + v));
+      const a = srcPl(g); if (a && !isPf(a)) { plFlow(a, v); setBal(a, r2(aBal(a) + v)); }
     }
   });
   return ch;
@@ -258,7 +258,7 @@ function goalAddDialog(id) {
     onSave: v => {
       const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) { toast('Indique un montant'); return false; }
       if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
-      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) setBal(p, r2(aBal(p) + x)); }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
+      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
       if (from) xferNow(from, A, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
     } });
   if (!isSavAcc() && !A) $('f_amt').closest('label').insertAdjacentHTML('afterend', `<label class="chk"><input type="checkbox" id="g-out">L'enlever aussi de « ${esc(accName())} » (ajoute une dépense)</label>`);
@@ -271,7 +271,7 @@ function prjUse(id) {
     onSave: v => {
       const x = r2(v.amt); if (!(x > 0)) { toast('Indique un montant'); return false; } if (x > num(g.saved) + .005) { toast('Ce projet n’a que ' + eur(g.saved)); return false; }
       const n = O.indexOf(v.how), to = A && L[n], out = to || (A && n === L.length);
-      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && n === 0 && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: -x }); if (p) setBal(p, r2(Math.max(0, aBal(p) - x))); }, 'Utilisé : ' + eur(x));
+      const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && n === 0 && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: -x }); if (p) { plFlow(p, -Math.min(x, aBal(p))); setBal(p, r2(Math.max(0, aBal(p) - x))); } }, 'Utilisé : ' + eur(x));
         const y = goals().find(z => z.id === id); if (y && !(num(y.saved) > 0)) setTimeout(() => ask('Ton projet « ' + y.name + ' » est-il terminé ? Si oui, il quitte la liste' + (gMon(y)?.acc ? ' et son virement automatique s’arrête' : '') + '.', { ok: 'Oui, terminé', no: 'Non, je continue' }).then(ok => { if (!ok) return; if (gMon(y)?.acc) monStop(monOf(y)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(z => z.id !== id); }, 'Projet terminé 🎉'); }), 60); };
       if (out) xferNow(A, to || null, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
     } });
