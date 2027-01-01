@@ -11,6 +11,28 @@ function alertSetHTML() {
 }
 document.addEventListener('toggle', e => { const t = e.target; if (t.id === 'al-set') UI.alSet = t.open; }, true);
 
+/* ---------- Compte commun : ce que chaque membre doit virer par mois (v71) ----------
+   Somme des parts acceptées des charges partagées (t.mb). Une charge non mensuelle est ramenée au mois. Lecture seule : rien n'est enregistré.
+   Renvoie [{ u, e, tot, wait, L: [{ n, a, every, d }] }], moi d'abord ; wait = ce qui s'ajoute (ou se retire) si la part demandée est acceptée. */
+function mbDue(E, k) {
+  const R = [];
+  E.forEach(t => (t.mb && !(t.until && k > t.until) ? t.mb.parts : []).forEach(p => {
+    const a = num(p.amt), q = num(p.ask), v = t.every > 1 ? t.every : 1; if (!(a > 0) && !(q > 0)) return;
+    let r = R.find(x => x.u === p.u); if (!r) R.push(r = { u: p.u, e: p.e, tot: 0, wait: 0, L: [] });
+    if (a > 0) { r.tot += a / v; r.L.push({ n: t.name, a, every: v, d: t.date }); } if (q > 0) r.wait += (q - a) / v;
+  }));
+  R.forEach(r => { r.tot = r2(r.tot); r.wait = r2(r.wait); r.L.sort((x, y) => (num(x.d) || 99) - (num(y.d) || 99)); });
+  return R.sort((x, y) => mine(y.u) - mine(x.u));
+}
+function mbDueHTML() {
+  const R = isShared() && !isSavAcc() ? mbDue(S.templates.expenses, ck()) : []; if (!R.length) return '';
+  return `<section class="card" id="mbdue"><div class="ch"><h2>À virer chaque mois</h2></div>
+    ${R.map(r => `<details class="mbd" data-u="${esc(r.u)}" ${UI.mbd?.[r.u] ? 'open' : ''}><summary><span class="mbn">${mine(r.u) ? 'Moi' : esc(shortName(r.e))}${r.wait ? `<small>⏳ ${r.wait > 0 ? '+ ' : '− '}${eur(Math.abs(r.wait))} à accepter</small>` : ''}</span><b class="num">${eur(r.tot)}</b>${svg('down', 16)}</summary>
+      ${r.L.map(x => `<div class="mbl"><span>${esc(x.n)}${x.every > 1 ? `<small>${eur(x.a)} ${freqLabel(x.every).toLowerCase()}</small>` : ''}</span><span class="num">${eur(x.a / x.every)}</span></div>`).join('') || '<p class="note">Rien d’accepté pour l’instant.</p>'}</details>`).join('')}
+    <p class="note">Le montant à programmer à ta banque vers « ${esc(ACC[active].name)} » pour les charges partagées.${R.some(r => r.L.some(x => x.every > 1)) ? ' Les charges non mensuelles sont étalées sur l’année.' : ''} Tes autres virements vers ce compte ne sont pas inclus.</p></section>`;
+}
+document.addEventListener('toggle', e => { const t = e.target; if (t.classList?.contains('mbd')) (UI.mbd = UI.mbd || {})[t.dataset.u] = t.open; }, true);
+
 /* ---------- Onglet « Fixes » : les mêmes tableaux qu'avant la v68 dans Paramètres, sans les budgets (ils se règlent dans Budgets) ---------- */
 function vFixes() {
   const T = S.templates, k = ck(), catSel = sel => (S.categories.includes(sel) || !sel ? S.categories : [sel, ...S.categories]).map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
@@ -21,6 +43,7 @@ function vFixes() {
   const tbl = (ty, h2, add, more, H, cells, none) => `<section class="card fxc"><div class="ch"><h2>${h2}</h2><span class="fxa">${more}<button class="btn sm" data-a="tadd" data-t="${ty}">${svg('plus', 16)} ${add}</button></span></div>
     <div class="tw"><table class="tpl fxt ${ty === 'incomes' ? 'fxi' : 'fxe'}"><thead><tr>${H.map(h => `<th class="${h[1]}">${h[0]}</th>`).join('')}</tr></thead><tbody>${T[ty].map(t => { const C = cells(t); return `<tr data-tpl="${ty}" data-id="${esc(t.tmplId)}">${C.map((c, i) => `<td class="${H[i][1]}">${c}</td>`).join('')}</tr>`; }).join('') || `<tr><td colspan="${H.length}" class="empty">${none}</td></tr>`}</tbody></table></div>${!T[ty].length ? '' : `<div class="fxs"><span>Total par mois</span><b class="num">${eur(tot[ty])}</b></div>`}</section>`;
   $('v-fixes').innerHTML = `<p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
+  ${mbDueHTML()}
   ${tbl('incomes', 'Recettes fixes', 'Recette fixe', '', [['Jour', 'cj'], ['Libellé', 'cl'], ['Montant', 'cm'], ...(sav ? [] : [['Catégorie', 'cc']]), ['', 'cx']],
     t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${xtag(t, 'incomes')}`, amt(t),
       ...(sav ? [] : [`<select data-f="icat" aria-label="Catégorie"><option value="">${incXfer(t) ? 'Simple transfert' : INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`]), del], 'Aucune recette fixe (salaire, aides…).')}
