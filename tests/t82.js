@@ -53,6 +53,14 @@ run(async () => {
   await accept(B, /Taxe/); ok('B : « chaque année »', /chaque année/.test(text(B, '#dlg'))); sub(B); await wait(2000); ok('C couvert par les deux', tpl(C, 'Taxe')[0].share === 0 && n(C, K(1), 'incomes', 'Taxe') === 2);
   A.eval(`cur=keyDate('${K(2)}');render()`); ok('Pas deux mois après', !J(A, 'month().expenses.some(e=>e.name==="Taxe")') && !J(A, 'month().incomes.some(e=>e.name==="Taxe")'));
 
+  console.log('— 4 bis. À virer chaque mois');
+  A.eval(`cur=keyDate(nowK());go('fixes')`); const E = tpl => tpl.filter(t => t.mb), due = (w, u) => w.eval(`mbDue(S.templates.expenses,nowK())`).find(r => r.u === u);
+  const want = u => Math.round(E(meta(C).expenses).reduce((s, t) => s + (t.mb.parts.find(p => p.u === u)?.amt || 0) / (t.every || 1), 0) * 100) / 100;
+  ok('Mon total : MAIF 20 + Internet 35 + Gaz 25 + Taxe 60 par an', due(A, 'uA').tot === 85 && want("uA") === 85, due(A, 'uA').tot + ' / ' + want('uA'));
+  ok('Affiché en tête de Fixes, moi d’abord', /^Moi/.test(text(A, '#mbdue .mbd')) && /85,00/.test(text(A, '#mbdue .mbd summary')) && /60,00\s€ chaque année/.test(text(A, '#mbdue .mbd')) && /étalées/.test(text(A, '#mbdue')));
+  ok('B : Gaz (25) et hausse d’Internet (5) pas encore acceptés, montrés à part', due(A, 'uB').tot === 55 && due(A, 'uB').wait === 30 && /\+ 30,00\s€ à accepter/.test(text(A, '#mbdue')), JSON.stringify(due(A, 'uB')));
+  await open(B, C); B.eval("go('fixes')"); ok('B voit les mêmes chiffres, lui d’abord', /^Moi/.test(text(B, '#mbdue .mbd')) && due(B, "uA").tot === 85 && due(B, 'uB').tot === 55); await open(B, pb); B.eval("go('fixes')"); ok('Rien sur un compte simple', !$q(B, '#mbdue'));
+
   console.log('— 5. Depuis un autre compte, et refus');
   await open(A, pa); A.eval("go('fixes')"); await click(A, '#v-fixes [data-a=tadd][data-t=expenses]'); ok('Compte simple : pas de parts, une aide', !$q(A, '#f_p0') && /Invite d’abord/.test(text(A, '#dlg'))); pick(A, 'f_acc', /Commun/); await wait(60);
   ok('Compte commun choisi : les parts arrivent', !!$q(A, '#f_p0')); sub(A); ok('Sans nom : refusé', $q(A, '#dlg').open); await type(A, '#f_nom', 'Loyer'); await type(A, '#f_tot', '750'); $q(A, '#f_p0').value = '800'; sub(A); ok('Parts trop grandes : refusé', $q(A, '#dlg').open); $q(A, '#f_p0').value = '375'; sub(A); await wait(2000);

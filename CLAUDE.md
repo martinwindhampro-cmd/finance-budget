@@ -1,7 +1,8 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v70`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v71`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v71 — à virer chaque mois sur un compte commun** (`app36.js` `mbDue`, `mbDueHTML`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; `t82` complété) : carte `#mbdue` en tête de « Fixes » d'un compte partagé. Par membre, somme des parts **acceptées** (`t.mb`), charge non mensuelle ramenée au mois ; part demandée montrée à part (`wait`). Lecture seule, les autres virements vers le compte ne sont pas inclus.
 > **v70 — un seul formulaire pour les charges fixes, partage d'un compte commun** (`app38.js` nouveau, juste après `app37.js` ; `app1/2/3/4/7/15/16/17/33/36.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t82`, `t6/t41/t78` adaptés) :
 > • **`cfForm({name, amount, … } | {tid})`** (fenêtre `#dlg`, état `F`) : ouvert par « + Charge fixe », par « Répéter chaque mois » d'une nouvelle dépense (pas en mode simple, ni en devise, ni en voyage) et par 👥 / `mbDialog`. Compte prélevé au choix, parts, compte qui paie, virement auto ou non, résumé avant d'enregistrer. Toute création passe par `fixCreate`.
 > • **Cause du bug « vu sur C, pas chez A ni B »** : « ½ » et « Partagée » sur un compte commun ne notaient rien ailleurs. Ces choix n'y sont plus proposés pour une charge fixe ; les anciennes sont signalées (`mbHalf`), jamais changées seules. Deuxième défaut : un modèle ajouté à un compte non affiché manquait dans les mois suivants déjà ouverts → **après tout `txMonth` qui ajoute un modèle, appeler `tplLate`**.
