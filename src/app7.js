@@ -424,7 +424,8 @@ function paintXfer() {
 }
 async function saveXfer() {
   const d = P.d, amt = Math.round(parseAmt(d.amount) * 100) / 100;
-  if (!(amt > 0)) { $('pn-a').focus(); return toast('Saisis un montant'); }
+  const ea = panelErr(); if (ea) return bad(...ea);
+  if (!(amt > 0)) return bad('pn-a', 'Saisis un montant');
   const k = ck(), src = active, srcName = accName(), dd = day(d.date), xid = uid(), label = d.name.trim();
   const cat = d.cat && (d.cat === 'Virement' || S.categories.includes(d.cat)) ? d.cat : 'Virement';
   const site = P.icon === 'site' ? cleanSite(d.site) : '', img = P.icon === 'img' ? (d.img || '') : '', deco = Object.assign({}, site ? { site } : {}, img ? { img } : {});
@@ -433,15 +434,16 @@ async function saveXfer() {
     const dn = ACC[dest].name, repeat = P.repeat, rid = repeat ? uid() : null, stid = uid(), dtid = uid(), lid = uid();
     const c = P.tri === 'acc:' + dest ? triChoice() : null;                               // « compter dans nos comptes » coché
     const tri = c && triNew(c, { xid, label, fa: { acc: src, name: srcName }, ta: { acc: dest, name: dn }, toAcc: dest, toAccName: dn, toName: dn });
+    const later = !tri && isLater(k, dd);      // date à venir : noté des deux côtés, compté dans les soldes une fois coché
     closePanel();
     const link = repeat ? { rid } : {};
     mutate(() => {
-      month(k).expenses.unshift(Object.assign({ id: lid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, status: 'Payé', cat, isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: dest, accName: dn }, link) }, repeat ? { tmplId: stid } : {}, tri ? { tri } : {}, deco));
+      month(k).expenses.unshift(Object.assign({ id: lid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, status: later ? 'Prévu' : 'Payé', cat, isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: dest, accName: dn }, link) }, repeat ? { tmplId: stid } : {}, tri ? { tri } : {}, deco));
       if (repeat) tplAdd('expenses', Object.assign({ tmplId: stid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, cat, isDivided: false, xfer: { kind: 'acc', acc: dest, accName: dn, auto: true, rid } }, deco), shiftK(k, 1));
     }, tri ? false : (label || 'Virement') + ' → ' + dn + ' · ' + eur(amt) + (cat !== 'Virement' ? ' (' + cat + ')' : ''));
     if (tri) logActivity((label || 'Virement') + ' → ' + dn + ' · ' + eur(amt));
     try {
-      await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
+      await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: later ? 'En attente' : 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
         repeat ? o => o.templates.incomes.push(Object.assign({ tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, auto: true, rid } }, deco)) : null);
       if (repeat) await tplLate(dest, 'incomes', { tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, rid }, ...deco }, k);
       if (isShared(dest)) accDoc(dest).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: 'Virement reçu de « ' + srcName + ' » · ' + eur(amt), at: Date.now(), month: k }).catch(() => {});
@@ -449,8 +451,8 @@ async function saveXfer() {
     if (tri) await triSync(src, k, lid);
   } else {
     const to = String(d.email || '').trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { $('pn-e')?.focus(); return toast('Email du destinataire invalide'); }
-    if (to === myEmail()) return toast('Pour toi-même, choisis « Vers un de mes comptes »');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return bad('pn-e', 'Email du destinataire invalide');
+    if (to === myEmail()) return bad('pn-e', 'Pour toi-même, choisis « Vers un de mes comptes »');
     const D = DIR[to], ta = D && (D.accounts || []).find(a => a.id === P.toAcc), taN = ta ? ta.name : '';
     const c0 = P.tri === to ? triChoice() : null, lid = uid();                            // « compter dans nos comptes » coché
     const tri = c0 && c0.F && triNew(c0, { xid, label, fa: { acc: src, name: srcName }, ta: Object.assign({ acc: ta ? ta.id : '', name: taN }), toAcc: ta ? ta.id : '', toAccName: taN, toName: c0.T.t === 'j' ? taN : shortName(to) });
@@ -520,7 +522,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v72';
+const APP_VERSION = '1 janv. · v73';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */

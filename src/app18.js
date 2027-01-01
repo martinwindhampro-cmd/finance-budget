@@ -77,14 +77,14 @@ function tripDialog(id) {
     onSave: r => {
       const names = [...new Map(String(r.people).split(',').map(s => s.trim().slice(0, 30)).filter(Boolean).map(s => [norm(s), s])).values()];
       const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
-      if (!String(r.name).trim()) { toast('Donne un nom au voyage'); return false; }
-      if (!okDate(r.from) || !okDate(r.to) || r.to < r.from) { toast('Dates à écrire comme 2026-12-24, la fin après le début'); return false; }
-      if (!names.length) { toast('Indique au moins une personne'); return false; }
+      if (!String(r.name).trim()) return bad('name', 'Donne un nom au voyage');
+      if (!okDate(r.from) || !okDate(r.to) || r.to < r.from) return bad(okDate(r.from) ? 'to' : 'from', 'Dates à écrire comme 2026-12-24, la fin après le début');
+      if (!names.length) return bad('people', 'Indique au moins une personne');
       if (t) {
         const used = new Set(tripItems(t).flatMap(i => [i.by, ...(i.for || [])]));
         const kept = names.map(n => t.people.find(p => norm(p.name) === norm(n)) || { id: uid(), name: n });
         const missing = t.people.filter(p => used.has(p.id) && !kept.some(k => k.id === p.id));
-        if (missing.length) { toast(missing[0].name + ' a des dépenses dans ce voyage : garde son prénom'); return false; }
+        if (missing.length) return bad('people', missing[0].name + ' a des dépenses dans ce voyage : garde son prénom');
         tripEdit(t.id, x => Object.assign(x, { name: r.name.trim().slice(0, 60), from: r.from, to: r.to, cur: r.cur.slice(0, 3), budget: num(r.budget), people: kept, self: kept.some(p => p.id === x.self) ? x.self : kept[0].id }), 'Voyage mis à jour');
       } else {
         const people = names.map(n => ({ id: uid(), name: n })), nid = uid();
@@ -104,11 +104,11 @@ function tripExtDialog(id) {
       { id: 'who', label: 'Pour qui ? (laisser vide = tout le monde)', value: '', ph: t.people.map(p => p.name).join(', ') }],
     onSave: r => {
       const raw = parseAmt($('f_amt').value), rate = r.cur === 'EUR' ? 1 : fxRate(r.cur);
-      if (!(raw > 0)) { toast('Indique un montant'); return false; }
-      if (!rate) { toast('Taux indisponible : vérifie la connexion'); return false; }
+      if (!(raw > 0)) return bad('amt', 'Indique un montant');
+      if (!rate) return bad('cur', 'Taux indisponible : vérifie la connexion');
       const by = t.people.find(p => p.name === r.by) || other;
       const names = String(r.who).split(',').map(norm).map(s => s.trim()).filter(Boolean), pour = t.people.filter(p => names.includes(norm(p.name))).map(p => p.id);
-      if (names.length !== pour.length) { toast('Un prénom dans « Pour qui » n\'est pas dans le voyage'); return false; }
+      if (names.length !== pour.length) return bad('who', 'Un prénom dans « Pour qui » n\'est pas dans le voyage');
       const x = { label: String(r.label).trim().slice(0, 80) || 'Dépense', amount: Math.round(raw / rate * 100) / 100, by: by.id };
       if (r.cur !== 'EUR') x.fx = { cur: r.cur.slice(0, 3), amt: raw, rate: Math.round(1 / rate * 1e6) / 1e6, date: FX.date };
       if (pour.length && pour.length < t.people.length) x.for = pour;

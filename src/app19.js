@@ -91,7 +91,7 @@ function forecastHTML() {
 const CAT_COLORS = [['Indigo', '#6366F1'], ['Bleu', '#0EA5E9'], ['Vert', '#10B981'], ['Sapin', '#0F766E'], ['Jaune', '#F59E0B'], ['Orange', '#F97316'], ['Rouge', '#EF4444'], ['Rose', '#EC4899'], ['Violet', '#8B5CF6'], ['Gris', '#64748B']];
 function renameCategory(from, to) {
   to = String(to || '').trim().slice(0, 40);
-  if (!to || to.includes('<') || to.includes('"') || to === 'Virement' || from === 'Virement' || (to !== from && S.categories.some(c => norm(c) === norm(to) && c !== from))) { toast('Nom vide ou déjà utilisé'); return false; }
+  if (!to || to.includes('<') || to.includes('"') || to === 'Virement' || from === 'Virement' || (to !== from && S.categories.some(c => norm(c) === norm(to) && c !== from))) return bad('name', 'Nom vide ou déjà utilisé');
   if (to === from) return true;
   mutate(() => {
     const swap = x => { if (x && x.cat === from) x.cat = to; };
@@ -131,6 +131,7 @@ function categoryDialog(i) {
 const MONEY = /[+\u2212-]?\d[\d\s.,]*\s?(?:€|(?:RON|USD|GBP|CHF|CAD|JPY|PLN|HUF|CZK|SEK|NOK|DKK|TRY)(?![A-Z])|\$US|£)/g;
 function maskAmounts(root) {
   if (!root || root.nodeType !== 1 && root.nodeType !== 3) return;
+  if (root.nodeType === 1) maskSelects(root);
   const list = [], skip = n => { const p = n.parentElement; return !p || p.closest('.masq,script,style,textarea,option,svg'); };
   if (root.nodeType === 3) list.push(root);
   else { const tw = document.createTreeWalker(root, 4); let n; while ((n = tw.nextNode())) list.push(n); }

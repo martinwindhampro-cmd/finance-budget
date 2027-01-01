@@ -81,7 +81,15 @@ const shown = e => e.share != null ? num(e.amount) : eff(e);      // montant à 
 const cash = e => e.nc ? 0 : e.share != null ? num(e.amount) : eff(e);
 const sum = (a, f = x => num(x.amount)) => a.reduce((s, x) => s + f(x), 0);
 const day = v => { const n = parseInt(v); return n >= 1 && n <= 31 ? String(n) : ''; };
-const parseAmt = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+// Montant écrit à la française ou à l'anglaise : « 1 234,56 », « 1.234,56 », « 1,234.56 ». Tout autre texte (« 12+5 », « 12abc ») vaut 0 ; la raison est donnée par amtErr (app40)
+const amtText = v => String(v ?? '').replace(/[\s\u00a0\u202f\u2009€]/g, '').replace(/^[−–]/, '-');
+function amtNorm(t) {
+  const c = t.lastIndexOf(','), p = t.lastIndexOf('.'), g = c > p ? '.' : ',', d = c > p ? ',' : '.';
+  if (c >= 0 && p >= 0) { if (!new RegExp(`^-?\\d{1,3}(\\${g}\\d{3})+\\${d}\\d*$`).test(t)) return null; t = t.split(g).join(''); }
+  else if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(t)) t = t.split('.').join('');
+  t = t.replace(',', '.'); return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? t : null;
+}
+const parseAmt = v => { const n = +(amtNorm(amtText(v)) ?? 0); return isFinite(n) ? n : 0; };
 const fmtIn = v => (v === '' || v == null) ? '' : String(Math.round(num(v) * 100) / 100).replace('.', ',');
 const pct = (a, b) => b > 0 ? a / b * 100 : 0;
 const MN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];

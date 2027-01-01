@@ -28,7 +28,7 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   ok('Virement : choix du logo aussi vers mes comptes',!!A.document.querySelector('#panel [data-p=icon][data-v=site]'));
   const n=A.document.getElementById('pn-n'); n.value='Super U'; n.dispatchEvent(new A.Event('input',{bubbles:true}));
   ok('Libellé connu → catégorie devinée (Alimentation)',ev(A,'P.d.cat')==='Alimentation');
-  click(A,'#panel [data-p=icon][data-v=site]'); ev(A,"P.d.site='magasins-u.com';P.d.amount='150';P.d.date='3';P.repeat=true");
+  click(A,'#panel [data-p=icon][data-v=site]'); ev(A,"P.d.site='magasins-u.com';P.d.amount='150';P.d.date='1';P.repeat=true");
   click(A,'#panel [data-p=save]'); await wait(1300);
   const x=JSON.parse(ev(A,"JSON.stringify(month().expenses.find(e=>e.xfer&&e.name==='Super U'))"));
   ok('Côté perso : dépense « Super U », catégorie Alimentation, logo',x&&x.cat==='Alimentation'&&x.site==='magasins-u.com'&&x.amount===150);

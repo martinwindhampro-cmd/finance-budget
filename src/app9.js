@@ -84,7 +84,8 @@ function loanCalc(l, atK = nowK()) {
   const C = num(l.capital), n = Math.max(1, Math.round(num(l.months))), r = num(l.rate) / 1200, ins = num(l.ins);
   const M = num(l.pay) > 0 ? num(l.pay) : r ? C * r / (1 - Math.pow(1 + r, -n)) : C / n;
   const rem = k => { if (k <= 0) return C; if (k >= n) return 0; return r ? Math.max(0, C * Math.pow(1 + r, k) - M * (Math.pow(1 + r, k) - 1) / r) : Math.max(0, C - M * k); };
-  const paid = Math.min(n, Math.max(0, kDiff(l.start, atK) + 1)), left = rem(paid);
+  const due = atK === nowK() && num(l.day) > 0 && today() < Math.min(num(l.day), dim(atK)) ? 0 : 1;      // l'échéance du mois compte à partir de son jour
+  const paid = Math.min(n, Math.max(0, kDiff(l.start, atK) + due)), left = rem(paid);
   const interest = Math.max(0, M * n - C), interestPaid = Math.max(0, M * paid - (C - left));
   return { C, n, r, M, ins, total: M + ins, rem, paid, left, interest, interestPaid, insTotal: ins * n, cost: interest + ins * n, end: kAdd(l.start, n - 1), p: C > 0 ? (C - left) / C * 100 : 0 };
 }
@@ -129,9 +130,15 @@ function loanDialog(id) {
       { id: 'pay', label: 'Mensualité hors assurance (si tu la connais)', type: 'num', value: l?.pay, ph: 'calculée automatiquement', hint: 'Laisse vide : l\'app la calcule. Remplis-la si ton contrat indique un montant un peu différent.' }],
     onDelete: l ? () => { ask('Supprimer ce crédit ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
     onSave: v => {
-      if (!v.name) { toast('Donne un nom au crédit'); return false; }
-      if (!(v.capital > 0) || !(v.months >= 1)) { toast('Montant et durée obligatoires'); return false; }
-      if (!/^\d{4}-\d{2}$/.test(v.start)) { toast('Choisis le mois de la première échéance'); return false; }
+      if (!v.name) return bad('name', 'Donne un nom au crédit');
+      if (!(v.capital > 0)) return bad('capital', 'Indique le montant emprunté');
+      if (!(v.months >= 1)) return bad('months', 'Indique la durée en mois');
+      if (v.months > 600) return bad('months', 'Durée en mois : 600 au maximum');
+      if (num(v.rate) > 100) return bad('rate', 'Le taux doit être entre 0 et 100 %');
+      const mj = dayErr(v.day); if (mj) return bad('day', mj);
+      const nM = Math.round(v.months), lo = v.pay > 0 && (v.pay <= v.capital * num(v.rate) / 1200 || v.pay * nM < v.capital - nM * .01);
+      if (lo) return bad('pay', 'Cette mensualité ne rembourse pas le crédit. Calculée : ' + eur(loanCalc({ ...v, start: nowK(), pay: 0 }).M));
+      if (!/^\d{4}-\d{2}$/.test(v.start)) return bad('start', 'Choisis le mois de la première échéance');
       const kind = Object.keys(LOAN_KINDS).find(k => LOAN_KINDS[k][0] === v.kind) || 'autre', dd = parseInt(v.day);
       const o = { name: v.name, kind, bank: v.bank, site: v.bank ? guessSite(v.bank) || '' : '', capital: v.capital, rate: num(v.rate), months: Math.round(v.months), start: v.start, day: dd >= 1 && dd <= 31 ? dd : '', ins: num(v.ins), pay: num(v.pay) || 0, fixed: $('l-fix') ? $('l-fix').checked : true };
       mutate(() => { let x = l; if (x) Object.assign(x, o); else { x = Object.assign({ id: uid() }, o); loans().push(x); } loanTplSync(x); }, l ? 'Crédit modifié' : 'Crédit ajouté : ' + v.name);

@@ -98,9 +98,9 @@ function compDialog(id, pid) {
       ...(p0 ? [] : [{ id: 'mk', label: 'Ajouter la dépense dans les comptes ?', type: 'select', options: MK, value: MK[0] }])],
     onDelete: p0 ? () => payDelete(id, pid).then(() => setTimeout(() => findDebt(id) && debtView(id), 400)) : null,
     onSave: v => {
-      const tot = Math.round(num(v.tot) * 100) / 100; if (!(tot > 0)) { toast('Indique le montant payé'); return false; }
-      const half = !(v.part > 0), part = half ? Math.round(tot * 50) / 100 : Math.round(v.part * 100) / 100; if (part > tot) { toast('La part ne peut pas dépasser le montant'); return false; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis une date'); return false; }
+      const tot = Math.round(num(v.tot) * 100) / 100; if (!(tot > 0)) return bad('tot', 'Indique le montant payé');
+      const half = !(v.part > 0), part = half ? Math.round(tot * 50) / 100 : Math.round(v.part * 100) / 100; if (part > tot) return bad('part', 'La part ne peut pas dépasser le montant');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return bad('date', 'Choisis une date');
       const side = v.who === O[0] ? 'B' : 'L', payer = side === 'B' ? Bn : Ln, label = v.label || 'Dépense commune';
       const over = side === 'B' && part > i.left + 0.001;
       const doAdd = () => {
@@ -125,8 +125,8 @@ function payEditDialog(id, pid) {
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: p.amount }, { id: 'date', label: 'Date', value: p.date }, { id: 'label', label: 'Libellé', value: p.label || '' }],
     onDelete: () => payDelete(id, pid).then(() => setTimeout(() => findDebt(id) && debtView(id), 400)),
     onSave: v => {
-      const amt = Math.round(num(v.amt) * 100) / 100; if (!(amt > 0)) { toast('Indique un montant'); return false; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis une date'); return false; }
+      const amt = Math.round(num(v.amt) * 100) / 100; if (!(amt > 0)) return bad('amt', 'Indique un montant');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return bad('date', 'Choisis une date');
       payEdit(e, p, { amount: amt, date: v.date, label: v.label.trim() || p.label || 'Remboursement' }).then(() => { toast('Remboursement modifié'); render(); setTimeout(() => debtView(id), 300); })
         .catch(er => toast('⚠ ' + (er.code || er.message)));
     } });
@@ -189,7 +189,7 @@ function compPanelHTML() {
     ${M === 'debt' ? (C.length ? `<div class="chips">${C.map(c => `<button class="chip${P.comp === c.e.d.id ? ' on' : ''}" data-p="comp" data-v="${esc(c.e.d.id)}">↔ ${esc(c.who)} · ${esc(c.e.d.name)} · tu lui dois ${eur0(c.left)}</button>`).join('')}</div>` : '<small>Aucune dette en cours depuis ce compte. Choisis « Avance » si l\'autre doit te rembourser.</small>') : ''}
     ${M === 'new' ? `<label class="fl" style="margin:0">Qui te doit sa part ?<select class="in" data-pf="cmWho">${W.map(w => `<option value="${w[0]}" ${d.cmWho === w[0] ? 'selected' : ''}>${esc(w[1])}</option>`).join('')}</select></label>${d.cmWho === 'txt' ? `<input class="in" data-pf="cmName" placeholder="Son nom" value="${esc(d.cmName || '')}">` : ''}` : ''}
     ${P.cmDefOn ? `<small>↺ Ton choix habituel pour ${esc(d.cat)} · <button class="lnk" data-p="cmforget">ne plus le proposer</button></small>` : ''}
-    ${M !== 'none' ? `<label class="fl" style="margin:0">Part de l'autre<input class="in" inputmode="decimal" data-pf="cmPart" placeholder="la moitié" value="${esc(d.cmPart ?? '')}"></label><small id="cminfo">${cmInfo()}</small>` : ''}</div>`;
+    ${M !== 'none' ? `<label class="fl" style="margin:0">Part de l'autre<input class="in" id="pn-cmp" inputmode="decimal" data-pf="cmPart" placeholder="la moitié" value="${esc(d.cmPart ?? '')}"></label><small id="cminfo">${cmInfo()}</small>` : ''}</div>`;
 }
 const cmInfoPaint = () => { const el = $('cminfo'); if (el && P) el.innerHTML = cmInfo(); };
 // Détacher une dette « déduite » (la ligne de l'autre suit la suppression, avec son accord si l'avance est partagée)

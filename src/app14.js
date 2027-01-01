@@ -40,7 +40,7 @@ function savDialogOpen(acc) {
       if (of) { const [, t, p] = of, old = c.tx?.id === t.id && c.tx.pl?.length ? c.tx.pl : null;
         n = { type: 'Livret bancaire / compte rémunéré', rate: taAt(t, p, d).t[0].p, calc: t.calc, pay: { d: 'day', m: 'month', w: 'month', y: 'year' }[t.pay], tax: t.tax === 'exo' ? 'net' : 'pfu', cap: t.cap || 0, tx: { id: t.id, pl: !old ? [{ id: TA_OLD, p }] : lastAt(old, d).p === p ? old : [...old.filter(y => y.id !== d), { id: d, p }] } };
       } else {
-        if (!(num(v.rate) > 0) || num(v.rate) > 30) { toast('Indique le taux (ex. 1,5)'); return false; }
+        if (!(num(v.rate) > 0) || num(v.rate) > 30) return bad('rate', 'Indique le taux (ex. 1,5)');
         n = { type: v.type, rate: Math.round(num(v.rate) * 1000) / 1000, calc: key(SCALC, v.calc), pay: key(SPAY, v.pay), tax: key(STAX, v.tax), cap: num(v.cap) > 0 ? num(v.cap) : 0 };
         if (n.pay === 'day' && c.pay === 'day' && !c.tx && num(c.rate) > 0 && num(c.rate) !== n.rate) n.rh = [...(c.rh || [{ id: TA_OLD, r: num(c.rate) }]).filter(y => y.id !== d), { id: d, r: n.rate }]; else if (n.pay === 'day' && c.rh) n.rh = c.rh;
       }

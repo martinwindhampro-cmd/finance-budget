@@ -132,7 +132,7 @@ function newAccountDialog(kind) {
       { id: 'email', label: 'Partager avec (facultatif)', ph: 'email de l\'autre personne', hint: 'Pour un compte joint. Tu pourras aussi inviter plus tard.' }],
     ok: 'Créer',
     onSave: v => {
-      if (!v.name) { toast('Donne un nom au compte'); return false; }
+      if (!v.name) return bad('name', 'Donne un nom au compte');
       createAccount({ name: v.name, bank: v.bank, site: cleanSite(v.site) || guessSite(v.bank, v.name), color: (ACOL.find(c => c[0] === v.color) || ACOL[0])[1], kind: v.kind === 'Épargne' ? 'epargne' : 'courant' }).then(id => {
         if (v.email) inviteMember(v.email, id, v.name).then(() => toast('Compte créé · invitation envoyée à ' + v.email)).catch(e => toast(e.message));
         else toast('Compte « ' + v.name + ' » créé');

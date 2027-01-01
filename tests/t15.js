@@ -83,7 +83,7 @@ const close=w=>w.eval("$('dlg').open&&$('dlg').close()");
   console.log('— 5. Objectif → avance, et ancien format');
   ev(A,`openAccount('${joint}')`); await wait(300);
   ev(A,"U.goals=[{id:'g1',name:'Remboursé BlaBlaCar',target:22,saved:5,emo:'🎯'}];saveUser()"); ev(A,"goalDialog('g1')"); A.document.getElementById('g-todebt').click(); await wait(30);
-  ok('Pré-rempli BlaBlaCar 22 €, avancé par le joint',A.document.getElementById('f_name').value==='BlaBlaCar'&&A.document.getElementById('f_lend').value.startsWith('Joint')); sub(A); await wait(800); close(A);
+  ok('Pré-rempli BlaBlaCar 22 €, avancé par le joint',A.document.getElementById('f_name').value==='BlaBlaCar'&&A.document.getElementById('f_lend').value.startsWith('Joint')); A.document.getElementById('f_who').value='Julie'; sub(A); await wait(800); close(A);
   ok('Converti : reste 17 €, objectif retiré',ev(A,"allDebts().some(e=>e.d.name==='BlaBlaCar'&&debtInfo(e.d).left===17)")&&ev(A,'U.goals.length')===0);
   ev(A,"mutate(()=>S.debts.push({id:'old1',name:'Ancien',amount:50,to:active,who:'Robin',payments:[{id:'op',amount:10,date:'2026-10-01',label:'x',from:'',fromName:'',k:'2026-10',inc:'',xid:''}]}),false);go('budgets')");
   ok('Ancien format (v11-v12) : affiché en « À recevoir », reste 40 €',/Ancien/.test(A.document.getElementById('v-budgets').textContent)&&ev(A,"debtInfo(findDebt('old1').d).left")===40);

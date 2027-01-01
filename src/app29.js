@@ -272,8 +272,8 @@ function buyDialog(t) {
   calc_(); q('[data-x]').onclick = () => d.close(); ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_; if (q('#etf-a')) q('#etf-a').onchange = e => { a = A.find(y => y.id === e.target.value) || a; calc_(); };
   q('form').onsubmit = e => {
     e.preventDefault(); const qty = val('#etf-qt'), pru = val('#etf-pr'), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
-    if (!y.name) return toast('Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
-    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
+    if (!y.name) return bad('etf-n', 'Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return bad(qty > 0 ? 'etf-pr' : 'etf-qt', 'Indique le nombre de parts et le prix d’achat');
+    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return bad('etf-qt', 'Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
     d.close(); UI.pea = a.id; UI.titres = false; UI.ti = UI.etf = null;
     pfMut(p => { const l = y.c && p.lines.find(z => z.code === y.c); if (pay) p.cash = r2(p.cash - cost); if (l) { addTo(l, qty, pru); lid = l.id; } else p.lines.push({ id, code: y.c, name: y.name, zone: y.zone, qty, pru }); }, y.name + ' ajouté'); scrollTo({ top: 0 });
   };

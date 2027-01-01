@@ -21,7 +21,7 @@ function linkListen() {
 }
 async function linkRequest(email) {
   const e = String(email || '').trim().toLowerCase();
-  if (!okEmail(e)) return toast('Email invalide'), false;
+  if (!okEmail(e)) return bad(P ? 'pn-e' : 'link-email', 'Email invalide');
   if (e === myEmail()) return toast('C\'est ton propre email 🙂'), false;
   const ex = linkWith(e);
   if (ex?.status === 'accepted') return toast('Vous êtes déjà connectés'), true;
@@ -247,12 +247,13 @@ function debtDialog(id, preset) {
       { id: 'who', label: 'Son nom (si « quelqu\'un d\'autre »)', value: B0.kind === 'text' ? B0.who : '', ph: 'ex. Julie, nous deux…' }],
     onDelete: d ? () => removeDebt(e) : null,
     onSave: r => {
-      if (!r.name) { toast('Indique pour quoi'); return false; }
-      if (!(r.amount > 0)) { toast('Indique le montant avancé'); return false; }
+      if (!r.name) return bad('name', 'Indique pour quoi');
+      if (!(r.amount > 0)) return bad('amount', 'Indique le montant avancé');
       let lender = (O.find(o => o[0] === r.lend) || [])[1]; if (lender?.kind === 'user') lender = Object.assign({}, lender, pickedAcc('f_lend'));
       const borrower = r.borr === TXT ? { kind: 'text', who: r.who } : (O.find(o => o[0] === r.borr) || [])[1];
-      if (!lender) { toast('Choisis qui a avancé'); return false; }
-      if (sameParty(lender, borrower)) { toast('Ce ne peut pas être la même personne / le même compte'); return false; }
+      if (r.borr === TXT && !r.who) return bad('who', 'Indique le nom de la personne');
+      if (!lender) return bad('lend', 'Choisis qui a avancé');
+      if (sameParty(lender, borrower)) return bad('borr', 'Ce ne peut pas être la même personne / le même compte');
       const base = { name: r.name, amount: r.amount, lender, borrower, emo: v.emo || '💸' };
       if (d) { updateDebt(e, x => Object.assign(x, base)).then(() => toast('Avance modifiée')).catch(er => toast('⚠ ' + (er.code || er.message))); return; }
       createDebt(Object.assign(base, { id: uid(), at: Date.now(), payments: (preset && preset.payments) || [] }), preset?.fromGoal);
@@ -409,7 +410,7 @@ function sharedEditDialog(e) {
       { id: 'acc', label: iL ? 'Sur quel compte je reçois les remboursements ?' : 'Depuis quel compte je rembourse ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[me.acc]?.name || ACC[recvAccount()]?.name }],
     onDelete: () => removeDebt(e),
     onSave: r => {
-      if (!r.name || !(r.amount > 0)) { toast('Nom et montant obligatoires'); return false; }
+      if (!r.name || !(r.amount > 0)) return bad(r.name ? 'amount' : 'name', 'Nom et montant obligatoires');
       const acc = A.find(a => ACC[a].name === r.acc);
       const her = !iL ? pickedAcc('f_acc') : {};
       updateDebt(e, x => { x.name = r.name; x.amount = r.amount; const s = iL ? x.lender : x.borrower; s.acc = acc; s.accName = ACC[acc]?.name || ''; if (her.acc) Object.assign(x.lender, her); }).then(() => toast('Avance modifiée'));
@@ -503,12 +504,12 @@ async function payDialog(id) {
       { id: 'label', label: 'Libellé', value: 'Remboursement ' + d.name, ph: 'Remboursement…' }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100;
-      if (!(amt > 0)) { toast('Indique un montant'); return false; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) { toast('Choisis une date'); return false; }
+      if (!(amt > 0)) return bad('amt', 'Indique un montant');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return bad('date', 'Choisis une date');
       const f = A.find(a => nm(a) === r.from) || null, t = (TO.find(x => x[0] === r.to) || [])[1];
-      if (!t) { toast('Choisis le compte qui reçoit'); return false; }
-      if (!t.user && f === t.acc) { toast('Choisis deux comptes différents'); return false; }
-      if (t.user && !f) { toast('Choisis le compte d\'où part le virement'); return false; }
+      if (!t) return bad('to', 'Choisis le compte qui reçoit');
+      if (!t.user && f === t.acc) return bad('to', 'Choisis deux comptes différents');
+      if (t.user && !f) return bad('from', 'Choisis le compte d\'où part le virement');
       const p = { amount: amt, date: r.date, from: f, to: t, label: r.label.trim() || 'Remboursement ' + d.name };
       const over = amt > i.left + 0.001, plan = over ? overPlan(e, f, t) : null;
       const run = () => { try { localStorage.setItem('payFrom', f || ''); } catch (er) {}
@@ -587,12 +588,12 @@ async function autoDialog(id) {
       { id: 'to', label: 'Vers quel compte ?', type: 'select', options: T.TO.map(t => t[0]), value: a ? (T.TO.find(t => t[1].acc === (a.to?.acc ?? a.to)) || T.TO[0])[0] : T.toLab }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100, day = parseInt(r.day);
-      if (!(amt > 0)) { toast('Indique le montant mensuel'); return false; }
-      if (!(day >= 1 && day <= 31)) { toast('Jour entre 1 et 31'); return false; }
-      if (!/^\d{4}-\d{2}$/.test(r.start)) { toast('Choisis le mois de départ'); return false; }
+      if (!(amt > 0)) return bad('amt', 'Indique le montant mensuel');
+      if (!(day >= 1 && day <= 31)) return bad('day', 'Jour entre 1 et 31');
+      if (!/^\d{4}-\d{2}$/.test(r.start)) return bad('start', 'Choisis le mois de départ');
       const f = T.A.find(x => T.nm(x) === r.from) || null, to = (T.TO.find(x => x[0] === r.to) || [])[1];
-      if (!to || (!to.user && f === to.acc)) { toast('Choisis deux comptes différents'); return false; }
-      if (to.user && !f) { toast('Choisis le compte d\'où part le virement'); return false; }
+      if (!to || (!to.user && f === to.acc)) return bad('to', 'Choisis deux comptes différents');
+      if (to.user && !f) return bad('from', 'Choisis le compte d\'où part le virement');
       const auto = { amount: amt, day, next: r.start, from: f || '', to: to.user ? { user: to.user, acc: to.acc, accName: to.accName || '' } : { acc: to.acc }, by: currentUser.uid, label: 'Remboursement ' + d.name };
       updateDebt(e, x => { x.auto = auto; }).then(() => { toast('🔁 ' + eur(amt) + ' le ' + day + ' de chaque mois'); render(); setTimeout(() => autoRun(true), 1200); setTimeout(() => debtView(id), 600); });
     } });
@@ -639,9 +640,9 @@ function remindDialog(id) {
       { id: 'before', label: 'Prévenir combien de jours avant ?', value: r.before ?? 7, ph: 'ex. 7' }],
     onSave: v => {
       const type = Object.keys(RM).find(k => RM[k] === v.type); let rem = null;
-      if (type === 'idle') { const n = parseInt(v.days); if (!(n >= 1)) { toast('Nombre de jours ?'); return false; } rem = { type, days: n }; }
-      if (type === 'monthly') { const n = parseInt(v.day); if (!(n >= 1 && n <= 31)) { toast('Jour entre 1 et 31'); return false; } rem = { type, day: n }; }
-      if (type === 'deadline') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis la date limite'); return false; } rem = { type, date: v.date, before: Math.max(0, parseInt(v.before) || 0) }; }
+      if (type === 'idle') { const n = parseInt(v.days); if (!(n >= 1)) return bad('days', 'Nombre de jours ?'); rem = { type, days: n }; }
+      if (type === 'monthly') { const n = parseInt(v.day); if (!(n >= 1 && n <= 31)) return bad('day', 'Jour entre 1 et 31'); rem = { type, day: n }; }
+      if (type === 'deadline') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return bad('date', 'Choisis la date limite'); rem = { type, date: v.date, before: Math.max(0, parseInt(v.before) || 0) }; }
       updateDebt(e, x => { if (rem) x.remind = rem; else delete x.remind; }).then(() => { toast(rem ? '🔔 Rappel : ' + remindText(rem) : 'Rappel retiré'); render(); setTimeout(() => debtView(id), 300); });
     } });
   $('f_date').type = 'date';

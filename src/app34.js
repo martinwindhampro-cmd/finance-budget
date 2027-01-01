@@ -97,7 +97,7 @@ function accMoveDialog(sign, id, amt) {
   const L = accIds.filter(x => ACC[x] && x !== id).sort((a, b) => (b === active) - (a === active)), N = [...accNames(L), OUTSIDE];
   formDialog({ title: (sign > 0 ? 'Verser sur ' : 'Retirer de ') + accName(id), ok: sign > 0 ? 'Verser' : 'Retirer', intro: 'Le virement est noté aujourd’hui dans les deux comptes. Fais le même dans ta banque.',
     fields: [{ id: 'v', label: 'Montant', type: 'num', value: amt, ph: 'ex. 50' }, { id: 'o', label: sign > 0 ? 'Depuis' : 'Vers', type: 'select', options: N, value: N[0] }],
-    onSave: v => { const x = r2(v.v), o = L[N.indexOf(v.o)] || null; if (!(x > 0)) { toast('Saisis un montant'); return false; } if (sign < 0 && x > accBal(id) + .005) { toast('Il n’y a que ' + eur(accBal(id)) + ' sur ce compte'); return false; }
+    onSave: v => { const x = r2(v.v), o = L[N.indexOf(v.o)] || null; if (!(x > 0)) return bad('v', 'Saisis un montant'); if (sign < 0 && x > accBal(id) + .005) return bad('v', 'Il n’y a que ' + eur(accBal(id)) + ' sur ce compte');
       (sign > 0 ? xferNow(o, id, x) : xferNow(id, o, x)).then(() => { toast((sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x)); render(); }).catch(xferErr); } });
 }
 
@@ -208,11 +208,11 @@ function goalDialog(id) {
       { id: 'date', label: 'Pour quand ? (facultatif)', value: g?.date || '', ph: 'mois' }],
     onDelete: g ? () => ask('Supprimer le projet « ' + g.name + ' » ?' + (g.src && num(g.saved) > 0 ? ' L’argent ne bouge pas : il redevient de l’épargne.' : '') + (M?.acc ? ' Son virement automatique sera arrêté.' : ''), { ok: 'Supprimer', danger: 1 }).then(y => { if (!y) return; if (M?.acc) monStop(monOf(g)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(x => x.id !== id); }, 'Projet supprimé'); }) : null,
     onSave: v => {
-      if (!v.name) { toast('Donne un nom à ton projet'); return false; }
-      if (!(v.target > 0)) { toast('Indique le montant à atteindre'); return false; }
+      if (!v.name) return bad('name', 'Donne un nom à ton projet');
+      if (!(v.target > 0)) return bad('target', 'Indique le montant à atteindre');
       const mon = r2(v.mon), day_ = Math.round(num(v.day)) || 5, src = (Q.find(x => x[1] === v.src) || Q[0])[0], to = src.startsWith('acc:') ? src.slice(4) : null, acc = mon > 0 && to ? L[N.indexOf(v.from) - 1] || null : null, t = todayISO();
-      if (mon > 0 && (day_ < 1 || day_ > 31)) { toast('Indique un jour entre 1 et 31'); return false; }
-      if (acc && acc === to) { toast('Le virement doit partir d’un autre compte'); return false; }
+      if (mon > 0 && (day_ < 1 || day_ > 31)) return bad('day', 'Indique un jour entre 1 et 31');
+      if (acc && acc === to) return bad('acc', 'Le virement doit partir d’un autre compte');
       const o = { name: v.name, target: r2(v.target), date: v.date || '', emo, src }, sv = Math.max(0, r2(v.saved)), k0 = gDay({ d: day_ }, nowK()) >= t ? nowK() : kAdd(nowK(), 1); let x = g;
       const k1 = g && gRaw(g).some(y => y.id === 'm' + nowK()) ? kAdd(nowK(), 1) : k0, same = was && acc === was.acc && to === was.to, mine_ = f => userMut(() => { const y = goals().find(z => z.id === x.id); if (y) f(y); });
       userMut(() => {
@@ -257,7 +257,7 @@ function goalAddDialog(id) {
   formDialog({ title: (g.emo || '🎯') + ' ' + g.name, intro: `Déjà ${eur(i.s)} sur ${eur(i.t)}. Combien mets-tu de côté ?`, ok: 'Ajouter',
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.M ? i.M.a : i.per ? Math.ceil(i.per) : null, ph: '0,00' }, ...(O.length ? [{ id: 'how', label: 'D’où vient cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
-      const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) { toast('Indique un montant'); return false; }
+      const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) return bad('amt', 'Indique un montant');
       if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
       const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
       if (from) xferNow(from, A, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
@@ -270,7 +270,7 @@ function prjUse(id) {
   const keep = 'Il reste sur ' + nm + ' (mon épargne)', O = A ? [...accNames(L, 'Virement vers '), 'Payé directement depuis ' + accName(A), keep] : a ? ['Je le retire du solde de ' + a.name, keep] : [];
   formDialog({ title: 'Utiliser · ' + g.name, intro: `Tu as mis de côté <b class="num">${eur(g.saved)}</b>.`, ok: 'Utiliser', fields: [{ id: 'amt', label: 'Montant', type: 'num', value: g.saved }, ...(O.length ? [{ id: 'how', label: 'Où va cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
-      const x = r2(v.amt); if (!(x > 0)) { toast('Indique un montant'); return false; } if (x > num(g.saved) + .005) { toast('Ce projet n’a que ' + eur(g.saved)); return false; }
+      const x = r2(v.amt); if (!(x > 0)) return bad('amt', 'Indique un montant'); if (x > num(g.saved) + .005) return bad('amt', 'Ce projet n’a que ' + eur(g.saved));
       const n = O.indexOf(v.how), to = A && L[n], out = to || (A && n === L.length);
       const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && n === 0 && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: -x }); if (p) { plFlow(p, -Math.min(x, aBal(p))); setBal(p, r2(Math.max(0, aBal(p) - x))); } }, 'Utilisé : ' + eur(x));
         const y = goals().find(z => z.id === id); if (y && !(num(y.saved) > 0)) setTimeout(() => ask('Ton projet « ' + y.name + ' » est-il terminé ? Si oui, il quitte la liste' + (gMon(y)?.acc ? ' et son virement automatique s’arrête' : '') + '.', { ok: 'Oui, terminé', no: 'Non, je continue' }).then(ok => { if (!ok) return; if (gMon(y)?.acc) monStop(monOf(y)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(z => z.id !== id); }, 'Projet terminé 🎉'); }), 60); };

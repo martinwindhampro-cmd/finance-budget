@@ -54,5 +54,5 @@ function putDialog(key) {
   const e = gEnd(key), c0 = num(savOpt(key).adj);
   formDialog({ title: 'Versé depuis le départ', intro: 'Tes versements moins tes retraits, sans le solde de départ. Le reste de l’évolution est compté comme un gain. Ton solde ne change pas.',
     fields: [{ id: 'v', label: 'Total versé', value: String(e.put).replace('.', ',') }], delLabel: 'Automatique', onDelete: c0 ? () => cfgSet(key, { adj: null }, 'Versements calculés automatiquement') : null,
-    onSave: v => { const t = String(v.v).trim().replace(/^[−–]/, '-'), x = t.startsWith('-') ? -parseAmt(t.slice(1)) : parseAmt(t); if (t === '' || !isFinite(x)) { toast('Saisis un montant'); return false; } cfgSet(key, { adj: r2(c0 + x - e.put) || null }, 'Versements corrigés'); } });
+    onSave: v => { const t = String(v.v).trim().replace(/^[−–]/, '-'), x = t.startsWith('-') ? -parseAmt(t.slice(1)) : parseAmt(t); const er = t === '' ? 'Saisis un montant' : amtErr(t, { neg: 1 }); if (er) return bad('v', er); cfgSet(key, { adj: r2(c0 + x - e.put) || null }, 'Versements corrigés'); } });
 }

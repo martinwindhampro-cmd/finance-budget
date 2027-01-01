@@ -3,7 +3,7 @@
 document.addEventListener('click', ev => {
   const pb = ev.target.closest('#panel [data-p]');
   if (pb && P) return panelClick(pb);
-  if (ev.target.id === 'scrim') return closePanel();
+  if (ev.target.id === 'scrim') return leavePanel();
   const b = ev.target.closest('[data-view],[data-a]'); if (!b || !loaded) return;
   if (b.dataset.view) { if (b.dataset.pt) UI.pt = b.dataset.pt; return go(b.dataset.view); }
   const a = b.dataset.a, k = ck(), m = month(k), t = b.dataset.t, id = b.dataset.id;
@@ -132,12 +132,10 @@ document.addEventListener('click', ev => {
     case 'import': return $('file').click();
     case 'reset': return ask('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n’est pas supprimé.', { ok: 'Tout effacer', danger: 1 }).then(yes => { if (!yes) return;
       backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
-    case 'addcat': { const v = $('newcat').value.trim(); if (!v || S.categories.includes(v)) return toast('Catégorie vide ou déjà existante'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
+    case 'addcat': { const v = $('newcat').value.trim(); const has = S.categories.find(c => norm(c) === norm(v)); if (!v || has) return toast(v ? 'La catégorie « ' + has + ' » existe déjà' : 'Écris le nom de la catégorie'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
     case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
-    case 'tadd': { if (t === 'expenses' && !isSavAcc()) return cfForm(); const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
-        : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
-      return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
-    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
+    case 'tadd': return t === 'expenses' && !isSavAcc() ? cfForm() : fixNew(t, k);
+    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), x.name + ' : compté en entier, ' + eur(x.amount)); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, x.name + (x.isDivided ? ' : compté en entier, ' : ' : moitié seulement, ') + eur(x.isDivided ? x.amount : num(x.amount) / 2)); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
     case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
@@ -153,6 +151,7 @@ document.addEventListener('input', ev => {
     if (el.dataset.pf === 'name' && (P.type === 'expenses' || P.type === 'xfer')) { const c = autoCat(el.value); if (c && c !== P.d.cat) { P.d.cat = c; $$('#panel [data-p=cat]').forEach(b => b.classList.toggle('on', b.dataset.v === c)); } }
     if (el.dataset.pf === 'name' && P.type === 'incomes') incNameTyped(el.value);
     if (el.dataset.pf === 'name' && P.type === 'expenses' && cmApplyDef()) cmBoxPaint();
+    if (el.dataset.pf === 'date') autoStatus();
     if (el.dataset.pf === 'email') xfLookupSoon();
     if (el.dataset.pf === 'amount') fxPaint();
     if (el.dataset.pf === 'amount' && P.type === 'xfer') triPaint();
@@ -184,8 +183,8 @@ document.addEventListener('change', ev => {
   const tr = el.closest('[data-tpl]'), f = el.dataset.f;
   if (tr && (f === 'every' || f === 'anchor')) { const t0 = S.templates.expenses.find(y => y.tmplId === tr.dataset.id), n = f === 'every' ? +el.value : t0.every, an = f === 'anchor' ? el.value : t0.anchor; return setTimeout(() => setFrequency(tr.dataset.id, n, an), 0); }
   if (tr && f) {
-    let v = el.value; if (f === 'amount') v = Math.max(0, parseAmt(v)); if (f === 'date') v = day(v); if (f === 'site') v = cleanSite(v);
-    const ty = tr.dataset.tpl, x = S.templates[ty].find(y => y.tmplId === tr.dataset.id);
+    const ty = tr.dataset.tpl, x = S.templates[ty].find(y => y.tmplId === tr.dataset.id); if (fixRefuse(el, f, x)) return;
+    let v = el.value; if (f === 'amount') v = parseAmt(v); if (f === 'date') v = day(v); if (f === 'name') v = v.trim(); if (f === 'site') v = cleanSite(v);
     const c = f === 'name' && ty === 'expenses' ? autoCat(v) : null;
     const ic = f === 'name' && ty === 'incomes' && !x.icat && !incXfer(x) && !isSavAcc() ? incAuto(v) : '';
     const old = { name: x.name, amount: x.amount, isDivided: x.isDivided };
@@ -208,7 +207,7 @@ function importFile(f) {
 document.addEventListener('keydown', e => {
   if (!loaded) return;
   if (e.key === 'Escape' && $('accmenu')) return $('accmenu').remove();
-  if (e.key === 'Escape' && P) return closePanel();
+  if (e.key === 'Escape' && P && !document.querySelector('dialog[open]')) return leavePanel();
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing && undoSnap) { e.preventDefault(); return undo(); }
   if (typing || P || $('dlg').open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -222,3 +221,4 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { 
 /* ---------- Démarrage ---------- */
 try { const v = localStorage.getItem('bt'); if (VIEWS.some(x => x[0] === v)) UI.view = v; } catch (e) {}
 showScreen('loading');
+navStart();

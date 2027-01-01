@@ -93,9 +93,9 @@ function savProductDialog(id) {
   f.onsubmit = e => {
     e.preventDefault(); const g = s => $$f(s).value.trim();
     const bal = g('#f_bal') === '' ? 0 : parseAmt(g('#f_bal')), rate = g('#f_rate') === '' ? 0 : parseAmt(g('#f_rate'));
-    if (rate < 0 || rate > 100) { toast('Le taux doit être entre 0 et 100 %'); return; }
+    if (rate < 0 || rate > 100) return bad('f_rate', 'Le taux doit être entre 0 et 100 %');
     const pr = g('#f_pr') === '' ? 0 : parseAmt(g('#f_pr')), pu = g('#f_pu'), pm = g('#f_pm') === '' ? 0 : parseAmt(g('#f_pm'));
-    if (pr < 0 || pr > 30) { toast('Le taux promo doit être entre 0 et 30 %'); return; } if (pr > 0 && !/^\d{4}-\d\d-\d\d$/.test(pu)) { toast('Indique la date de fin du taux promo'); return; }
+    if (pr < 0 || pr > 30) return bad('f_pr', 'Le taux promo doit être entre 0 et 30 %'); if (pr > 0 && !/^\d{4}-\d\d-\d\d$/.test(pu)) return bad('f_pu', 'Indique la date de fin du taux promo');
     const acc = g('#f_access'), until = g('#f_until'), opened = g('#f_opened'), cap = g('#f_cap') === '' ? 0 : parseAmt(g('#f_cap')), notice_ = g('#f_notice') === '' ? 0 : Math.round(parseAmt(g('#f_notice')));
     userMut(() => {
       const x = a ? accs().find(y => y.id === id) : (accs().push({ id: uid(), hist: {} }), accs()[accs().length - 1]);

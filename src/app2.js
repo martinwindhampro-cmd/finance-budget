@@ -98,8 +98,10 @@ function eq(rows, tot, note) {
 function toast(msg, opt = {}) {
   const e = $('toast'); e.innerHTML = '<span>' + esc(msg) + '</span>';
   if (opt.undo && undoSnap) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = undo; e.append(b); }
+  // Au-dessus des fenêtres ouvertes quand le navigateur le permet ; sinon le message est aussi écrit dans la fenêtre
+  if (e.showPopover) { e.popover = 'manual'; try { e.hidePopover(); e.showPopover(); } catch (er) {} } else { const d = topDlg(); if (d?.querySelector('.dact') && d.id !== 'ask-dlg') bad('', msg); }
   e.classList.add('on'); e.classList.toggle('act', !!e.querySelector('button'));
-  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on', 'act'), e.querySelector('button') ? 5000 : 2400);
+  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on', 'act'), e.querySelector('button') ? 5000 : Math.max(2400, String(msg).length * 55));
 }
 /* Boîte de confirmation de l'application (remplace confirm / prompt / alert du navigateur : même allure partout, boutons nommés).
    ask(texte, { ok, no, title, danger, type, info }) → Promise<true|false>.  type : mot à retaper pour valider.  info : un seul bouton.
@@ -191,7 +193,7 @@ function go(v, opt = {}) {
   render(); scrollTo({ top: 0 });
 }
 function render() {
-  if (!loaded) return;
+  navSoon(); if (!loaded) return;
   logoMap = null;
   keepFocus(() => {
     renderChrome();

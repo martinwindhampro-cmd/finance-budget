@@ -81,14 +81,15 @@ function cfRecap() {
 }
 function cfSave() {
   cfRead(); const f = F, tot = r2(parseAmt(f.amount)), K = cfKind(), mb = K === 'mb' && f.share, d = $('dlg');
-  f.name = f.name.trim(); if (!f.name) { $('f_nom')?.focus(); return toast('Donne un nom à la charge'); } if (!(tot > 0)) { $('f_tot')?.focus(); return toast('Indique le montant de la charge'); }
+  f.name = f.name.trim(); if (!f.tid && !f.name) return bad('nom', 'Donne un nom à la charge'); if (!(tot > 0)) return bad('tot', 'Indique le montant de la charge');
+  const mj = $('f_jour') && dayErr($('f_jour')); if (mj) return bad('jour', mj);
   const s = f.list.find(x => x.l === f.src);
   if (mb) {
-    if (f.parts.some(a => a < 0)) return toast('Une part ne peut pas être négative'); if (sum(f.parts, a => a) > tot + .005) return toast('Les parts dépassent ' + eur(tot)); if (!sum(f.parts, a => a)) return toast('Indique au moins une part');
-    if (f.parts[0] > 0 && !s) return toast('Ajoute d’abord un compte à toi, d’où partira ta part');
+    if (f.parts.some(a => a < 0)) return bad('p0', 'Une part ne peut pas être négative'); if (sum(f.parts, a => a) > tot + .005) return bad('p0', 'Les parts dépassent ' + eur(tot)); if (!sum(f.parts, a => a)) return bad('p0', 'Indique au moins une part');
+    if (f.parts[0] > 0 && !s) return bad('p0', 'Ajoute d’abord un compte à toi, d’où partira ta part');
   }
   const p = K === 'who' && f.share && linkedPeople().find(x => x.uid && x.email === f.who), had = cfTpl(), new_ = !f.tid;
-  if (new_ && !mb && !p && K && f.share) return toast('Choisis une personne');
+  if (new_ && !mb && !p && K && f.share) return bad('who', 'Choisis une personne');
   if (!new_ && !mb) { d.close(); return had?.mb ? mbEnd(f.acc, had) : undefined; }
   const t = { ...cfLike(), amount: tot, mb: had?.mb }; if (!(f.every > 1)) { delete t.every; delete t.anchor; }
   const dup = mbDupOf(f.D, f.dup), W = f.W && f.rep === FX_YES ? f.W : null, A = f.parts;

@@ -11,7 +11,8 @@ run(async () => {
   await type(w, '#pn-a', '15,50'); await type(w, '#pn-n', 'Marché'); await click(w, '#panel [data-p=save]'); await wait(300);
   ok('La dépense enregistrée vaut 15,50 €', J(w, "month().expenses.find(e=>e.name==='Marché')?.amount") === 15.5);
   w.eval("openPanel('expenses')"); await wait(80); await type(w, '#pn-a', '12+3'); await type(w, '#pn-n', 'Test plus'); await click(w, '#panel [data-p=save]'); await wait(300);
-  ok('Un « + » dans le montant n’additionne plus rien', J(w, "month().expenses.find(e=>e.name==='Test plus')?.amount") !== 15);
+  ok('Un « + » dans le montant est refusé, avec la raison sous le champ', J(w, "month().expenses.filter(e=>e.name==='Test plus').length") === 0 && /Écris seulement un nombre/.test(text(w, '#panel .ferr')));
+  w.eval('closePanel()');
 
   console.log('— Dépenses fréquentes');
   w.eval(`mutate(()=>{ for(const i of [0,1,2]){ const k=shiftK(nowK(),-i); const m=month(k); m.expenses.push({id:'c'+i,name:'Café',amount:2.4,date:'2',status:'Payé',cat:'Loisirs',isFixed:false,isDivided:false,site:'cafe.fr'});

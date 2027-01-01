@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-r1tUqhglUl+SABUmYo4qJoMlGudaNPY6P9Tjcs8DrbI=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-LcS1POhjDBSte8fbHEmKjDD0lBNop015kz/46IQYyYo=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -341,8 +341,8 @@ dialog::backdrop{background:rgba(13,16,32,.5);backdrop-filter:blur(2px)}
 .dact .btn.p{flex:1}
 
 /* Toast */
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-weight:600;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:90;max-width:calc(100% - 32px)}
-#toast.on{opacity:1;transform:translateX(-50%)}
+#toast{position:fixed;inset:auto 0 24px;margin:0 auto;border:0;width:fit-content;transform:translateY(20px);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-weight:600;display:flex;gap:16px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:90;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:none}
 #toast.act{pointer-events:auto}
 #toast button{background:none;border:0;color:var(--acc-l);font-weight:800}
 
@@ -684,8 +684,14 @@ details.card summary{cursor:pointer;line-height:1.7}
 details.card summary.sumrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .uptag{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad);font-size:calc(12*var(--u));font-weight:700}
 .catname{font:inherit;color:inherit;text-decoration:none;padding:0}
+/* erreur sous le champ (app40, bad) */
+.ferr{display:block;color:var(--bad);font-size:calc(13*var(--u));font-weight:700;line-height:1.35;text-align:left}
+.in.ko{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 25%,transparent)}
+.amt:has(.ko){color:var(--bad)}.amt + .ferr{text-align:center}
 body.discret .masq{filter:blur(7px);user-select:none}
 body.discret canvas{filter:blur(10px)}
+/* champs de montant : floutés jusqu'à ce qu'on écrive dedans ; un champ vide « 0,00 » ou « ex. … » reste lisible */
+body.discret :is(input[inputmode=decimal],input[data-f=amount],input[data-al=thr]):not(.seen):not([placeholder="0,00"]:placeholder-shown):not([placeholder^="ex."]:placeholder-shown){filter:blur(7px)}
 .tripcard{display:flex;align-items:center;gap:12px;text-align:left;border:0;cursor:pointer;font:inherit;color:var(--ink);width:100%}
 </style>
 </head>
@@ -847,7 +853,15 @@ const shown = e => e.share != null ? num(e.amount) : eff(e);      // montant à 
 const cash = e => e.nc ? 0 : e.share != null ? num(e.amount) : eff(e);
 const sum = (a, f = x => num(x.amount)) => a.reduce((s, x) => s + f(x), 0);
 const day = v => { const n = parseInt(v); return n >= 1 && n <= 31 ? String(n) : ''; };
-const parseAmt = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+// Montant écrit à la française ou à l'anglaise : « 1 234,56 », « 1.234,56 », « 1,234.56 ». Tout autre texte (« 12+5 », « 12abc ») vaut 0 ; la raison est donnée par amtErr (app40)
+const amtText = v => String(v ?? '').replace(/[\s\u00a0\u202f\u2009€]/g, '').replace(/^[−–]/, '-');
+function amtNorm(t) {
+  const c = t.lastIndexOf(','), p = t.lastIndexOf('.'), g = c > p ? '.' : ',', d = c > p ? ',' : '.';
+  if (c >= 0 && p >= 0) { if (!new RegExp(`^-?\\d{1,3}(\\${g}\\d{3})+\\${d}\\d*$`).test(t)) return null; t = t.split(g).join(''); }
+  else if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(t)) t = t.split('.').join('');
+  t = t.replace(',', '.'); return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? t : null;
+}
+const parseAmt = v => { const n = +(amtNorm(amtText(v)) ?? 0); return isFinite(n) ? n : 0; };
 const fmtIn = v => (v === '' || v == null) ? '' : String(Math.round(num(v) * 100) / 100).replace('.', ',');
 const pct = (a, b) => b > 0 ? a / b * 100 : 0;
 const MN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
@@ -2043,8 +2057,10 @@ function eq(rows, tot, note) {
 function toast(msg, opt = {}) {
   const e = $('toast'); e.innerHTML = '<span>' + esc(msg) + '</span>';
   if (opt.undo && undoSnap) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = undo; e.append(b); }
+  // Au-dessus des fenêtres ouvertes quand le navigateur le permet ; sinon le message est aussi écrit dans la fenêtre
+  if (e.showPopover) { e.popover = 'manual'; try { e.hidePopover(); e.showPopover(); } catch (er) {} } else { const d = topDlg(); if (d?.querySelector('.dact') && d.id !== 'ask-dlg') bad('', msg); }
   e.classList.add('on'); e.classList.toggle('act', !!e.querySelector('button'));
-  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on', 'act'), e.querySelector('button') ? 5000 : 2400);
+  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on', 'act'), e.querySelector('button') ? 5000 : Math.max(2400, String(msg).length * 55));
 }
 /* Boîte de confirmation de l'application (remplace confirm / prompt / alert du navigateur : même allure partout, boutons nommés).
    ask(texte, { ok, no, title, danger, type, info }) → Promise<true|false>.  type : mot à retaper pour valider.  info : un seul bouton.
@@ -2136,7 +2152,7 @@ function go(v, opt = {}) {
   render(); scrollTo({ top: 0 });
 }
 function render() {
-  if (!loaded) return;
+  navSoon(); if (!loaded) return;
   logoMap = null;
   keepFocus(() => {
     renderChrome();
@@ -2636,12 +2652,13 @@ function openPanel(type, id, opt = {}) {
   P.cur = x ? (x.fx?.cur || 'EUR') : (isSavAcc() ? 'EUR' : lc); if (x?.fx) P.d.amount = x.fx.amt;
   P.trip = x?.trip || null; P.tripFor = x?.tripFor || null;
   P.d.amount = fmtIn(P.d.amount);
+  P.st0 = !x && !opt.repeat ? true : isPaid(P.d, type); if (!x) autoStatus(); P.key0 = pKey(); navSoon();
   paintPanel(); if (P.cur !== 'EUR' || !FX) fxLoad().then(fxPaint);
   $('scrim').classList.add('on'); $('panel').classList.add('on'); $('panel').setAttribute('aria-hidden', 'false');
   setTimeout(() => { if (P) (P.isNew ? $('pn-a') : $('pn-n'))?.focus(); }, 230);
 }
 function closePanel(silent) {
-  P = null; $('scrim').classList.remove('on'); $('panel').classList.remove('on'); $('panel').setAttribute('aria-hidden', 'true');
+  P = null; navSoon(); $('scrim').classList.remove('on'); $('panel').classList.remove('on'); $('panel').setAttribute('aria-hidden', 'true');
   if (!silent) setTimeout(() => { if (!P) $('panel').innerHTML = ''; }, 250);
 }
 function paintPanel() {
@@ -2688,7 +2705,7 @@ function panelClick(b) {
   if (quickAction(b)) return;
   const a = b.dataset.p, d = P.d;
   switch (a) {
-    case 'close': return closePanel();
+    case 'close': return leavePanel();
     case 'shfix': { const tid = d.tmplId; closePanel(); return shfixDialog(tid); }
     case 'type': if (b.dataset.v === 'xfer') { P.type = 'xfer'; P.xk = P.xk || 'acc'; d.cat = 'Virement'; P.icon = d.site ? 'site' : d.img ? 'img' : 'cat'; break; } P.type = b.dataset.v; d.status = P.type === 'incomes' ? (d.status === 'Payé' ? 'Reçu' : 'En attente') : (d.status === 'Reçu' ? 'Payé' : 'Prévu'); break;
     case 'half': d.isDivided = !d.isDivided; if (d.isDivided) { P.comp = null; P.cm = 'none'; } break;
@@ -2700,14 +2717,14 @@ function panelClick(b) {
     case 'cat': d.cat = b.dataset.v; cmApplyDef(); break;
     case 'icat': P.icT = true; d.icat = d.icat === b.dataset.v ? '' : b.dataset.v; break;
     case 'addcat': P.addCat = !P.addCat; paintPanel(); return $('pn-nc')?.focus();
-    case 'addcat-ok': { const v = $('pn-nc').value.trim(); if (!v) return; if (P.type === 'incomes') { const have = incCats().find(c => norm(c) === norm(v)); if (!have && !incCatAdd(v)) return; P.icT = true; d.icat = have || v.slice(0, 40).trim(); P.addCat = false; break; } if (!S.categories.includes(v)) S.categories.push(v); d.cat = v; P.addCat = false; break; }
+    case 'addcat-ok': { const v = $('pn-nc').value.trim(); if (!v) return; if (P.type === 'incomes') { const have = incCats().find(c => norm(c) === norm(v)); if (!have && !incCatAdd(v)) return; P.icT = true; d.icat = have || v.slice(0, 40).trim(); P.addCat = false; break; } const has = S.categories.find(c => norm(c) === norm(v)); if (!has) S.categories.push(v); d.cat = has || v; P.addCat = false; break; }
     case 'icon': P.icon = b.dataset.v; break;
     case 'pickimg': return $('imgfile').click();
-    case 'status': d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
+    case 'status': P.stT = true; d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
     case 'repeat': if (b.checked && P.isNew && P.type === 'expenses' && !isSavAcc() && !SIMPLE() && (P.cur || 'EUR') === 'EUR' && !P.trip) { const q = { name: d.name, amount: d.amount, date: d.date, cat: d.cat, site: P.icon === 'site' ? cleanSite(d.site) : '', img: P.icon === 'img' ? d.img : '', paid: d.status === 'Payé' }; closePanel(); return cfForm(q); } P.repeat = b.checked; break;      // charge fixe : un seul formulaire (app38)
     case 'future': P.future = b.checked; return;
     case 'save': return P.type === 'xfer' ? saveXfer() : savePanel();
-    case 'spaid': d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
+    case 'spaid': P.stT = true; d.status = b.dataset.v === '1' ? (P.type === 'incomes' ? 'Reçu' : 'Payé') : (P.type === 'incomes' ? 'En attente' : 'Prévu'); break;
     case 'full': P.full = true; break;
     case 'xk': P.xk = b.dataset.v; if (P.xk === 'person') Object.keys(DIR_T).forEach(e => delete DIR_T[e]); break;
     case 'dest': P.dest = b.dataset.v; break;
@@ -2742,9 +2759,15 @@ function panelDel(what) {
       mutate(() => { const x = month()[t].find(e => e.id === id); tplDel(t, x.tmplId, shiftK(ck(), 1)); x.isFixed = false; delete x.tmplId; }, 'Récurrence arrêtée'); return closePanel(); }
   }
 }
+// Montant, part et jour de la fiche : [champ, raison] si l'un d'eux est refusé
+function panelErr() {
+  const a = amtErr(P.d.amount), p = $('pn-cmp') && amtErr(P.d.cmPart), j = dayErr($('pn-d'));
+  return a ? ['pn-a', a] : p ? ['pn-cmp', p] : j ? ['pn-d', j] : null;
+}
 function savePanel() {
   const d = P.d, t = P.type, cur = P.cur || 'EUR', raw = parseAmt(d.amount);
-  if (!(raw > 0)) { $('pn-a').focus(); return toast('Saisis un montant'); }
+  const ea = panelErr(); if (ea) return bad(...ea);
+  if (!(raw > 0)) return bad('pn-a', 'Saisis un montant');
   const fr = fxRate(cur); if (!fr) return toast('Taux de change indisponible : vérifie ta connexion');
   if (!isSavAcc()) try { localStorage.setItem('lastCur', cur); } catch (e) {}
   const amt = cur === 'EUR' ? raw : Math.round(raw / fr * 100) / 100, fx = cur === 'EUR' ? null : { cur, amt: Math.round(raw * 100) / 100, rate: Math.round(1 / fr * 1e6) / 1e6, date: FX.date };
@@ -2816,7 +2839,7 @@ function bankDialog() {
   const k = ck(), m = month(k), c = calc(m, k);
   if (SIMPLE() && k === nowK()) return formDialog({ title: 'Combien as-tu sur ton compte ?', intro: 'Regarde le solde affiché par ta banque aujourd\'hui et recopie-le ici. L\'application se recale dessus.',
     fields: [{ id: 'b', label: 'Solde aujourd\'hui', type: 'num', value: Math.round(c.current * 100) / 100, ph: '0,00' }],
-    onSave: v => { if (v.b == null) { toast('Indique un montant'); return false; } mutate(() => { month(k).bankBalance = Math.round((v.b - (c.incIn - c.outPaid)) * 100) / 100; }, 'Solde mis à jour : ' + eur(v.b)); } });
+    onSave: v => { if (v.b == null) return bad('b', 'Indique un montant'); mutate(() => { month(k).bankBalance = Math.round((v.b - (c.incIn - c.outPaid)) * 100) / 100; }, 'Solde mis à jour : ' + eur(v.b)); } });
   formDialog({ title: 'Solde au 1er ' + MN[cur.getMonth()].toLowerCase(), intro: 'Le solde de ton compte bancaire au 1er du mois. Laisse vide pour reprendre le calcul automatique à partir du mois précédent' + (c.bankSet ? '' : ` (actuellement ${eur(c.init)})`) + '.',
     fields: [{ id: 'b', label: 'Solde réel', type: 'num', value: m.bankBalance, ph: eur(chainBalanceAuto(k)) }],
     onSave: v => mutate(() => { month(k).bankBalance = v.b; }, v.b == null ? 'Solde calculé automatiquement' : 'Solde du 1er enregistré') });
@@ -2831,10 +2854,15 @@ function savingDialog() {
 function budgetDialog(id, cat) {
   const k = ck(), m = month(k), b = id ? m.budgets.find(x => x.id === id) : null;
   formDialog({ title: b ? 'Budget ' + b.cat : 'Nouveau budget',
-    fields: [{ id: 'cat', label: 'Catégorie', type: 'select', options: S.categories, value: b ? b.cat : cat || S.categories[0] }, { id: 'amount', label: 'Montant par mois', type: 'num', value: b ? b.amount : '' },
+    fields: [{ id: 'cat', label: 'Catégorie', type: 'select', options: b && !S.categories.includes(b.cat) ? [b.cat, ...S.categories] : S.categories, value: b ? b.cat : cat || S.categories[0] }, { id: 'amount', label: 'Montant par mois', type: 'num', value: b ? b.amount : '' },
       { id: 'all', label: 'Appliquer', type: 'select', options: ['Ce mois et les suivants', 'Ce mois seulement'], value: 'Ce mois et les suivants' }],
     onSave: v => {
-      if (!(v.amount > 0)) { toast('Saisis un montant'); return false; }
+      if (!(v.amount > 0)) return bad('amount', 'Saisis un montant');
+      if (!b || v.cat !== b.cat) {       // un seul budget par catégorie (les doublons d'avant la v73 restent modifiables)
+        const o = month(k).budgets.find(y => y.cat === v.cat && y.id !== id), T = v.all.startsWith('Ce mois et') && S.templates.budgets.find(y => y.cat === v.cat && y.tmplId !== b?.tmplId);
+        if (o) return bad('cat', '« ' + v.cat + ' » a déjà un budget de ' + eur(o.amount) + ' : modifie-le plutôt');
+        if (T) return bad('cat', '« ' + v.cat + ' » a déjà un budget de ' + eur(T.amount) + ' les mois suivants : choisis « Ce mois seulement »');
+      }
       mutate(() => {
         const mm = month(k), all = v.all.startsWith('Ce mois et');
         if (b) { const x = mm.budgets.find(y => y.id === id); x.cat = v.cat; x.amount = v.amount;
@@ -2871,7 +2899,7 @@ function alertNewDialog() {
 function alertDialog(t, id) {
   const ex = id ? AL().custom.find(a => a.id === id) : null; if (ex) t = ex.t;
   const v = ex || {}, F = {
-    cat: [{ id: 'cat', label: 'Catégorie', type: 'select', options: S.categories, value: v.cat }, { id: 'amt', label: 'Montant maximum dans le mois', type: 'num', value: v.amt, ph: 'ex. 300' }],
+    cat: [{ id: 'cat', label: 'Catégorie', type: 'select', options: v.cat && !S.categories.includes(v.cat) ? [v.cat, ...S.categories] : S.categories, value: v.cat }, { id: 'amt', label: 'Montant maximum dans le mois', type: 'num', value: v.amt, ph: 'ex. 300' }],
     bal: [{ id: 'amt', label: 'Seuil du solde actuel', type: 'num', value: v.amt, ph: 'ex. 200' }],
     big: [{ id: 'amt', label: 'Montant d\'une seule dépense', type: 'num', value: v.amt, ph: 'ex. 100' }],
     inc: [{ id: 'name', label: 'Nom de la recette (ou une partie)', value: v.name, ph: 'ex. Salaire' }, { id: 'day', label: 'Attendue au plus tard le (jour du mois)', value: v.day, ph: 'ex. 5' }],
@@ -2881,9 +2909,9 @@ function alertDialog(t, id) {
     fields: F, ok: ex ? 'Enregistrer' : 'Créer l\'alerte',
     onDelete: ex ? () => mutate(() => { AL().custom = AL().custom.filter(a => a.id !== id); }, 'Alerte supprimée') : null,
     onSave: r => {
-      if ('amt' in r && !(r.amt > 0)) { toast('Indique un montant'); return false; }
-      if ('day' in r) { const dd = parseInt(r.day); if (!(dd >= 1 && dd <= 31)) { toast('Jour entre 1 et 31'); return false; } r.day = dd; }
-      if (('name' in r && !r.name) || ('text' in r && !r.text)) { toast('Complète le texte'); return false; }
+      if ('amt' in r && !(r.amt > 0)) return bad('amt', 'Indique un montant');
+      if ('day' in r) { const dd = parseInt(r.day); if (!(dd >= 1 && dd <= 31)) return bad('day', 'Jour entre 1 et 31'); r.day = dd; }
+      if (('name' in r && !r.name) || ('text' in r && !r.text)) return bad('name' in r ? 'name' : 'text', 'Complète le texte');
       mutate(() => { const L = AL().custom; if (ex) Object.assign(L.find(a => a.id === id), r); else L.push(Object.assign({ id: uid(), t, on: true }, r)); }, ex ? 'Alerte modifiée' : 'Alerte créée');
     } });
 }
@@ -3371,7 +3399,8 @@ function paintXfer() {
 }
 async function saveXfer() {
   const d = P.d, amt = Math.round(parseAmt(d.amount) * 100) / 100;
-  if (!(amt > 0)) { $('pn-a').focus(); return toast('Saisis un montant'); }
+  const ea = panelErr(); if (ea) return bad(...ea);
+  if (!(amt > 0)) return bad('pn-a', 'Saisis un montant');
   const k = ck(), src = active, srcName = accName(), dd = day(d.date), xid = uid(), label = d.name.trim();
   const cat = d.cat && (d.cat === 'Virement' || S.categories.includes(d.cat)) ? d.cat : 'Virement';
   const site = P.icon === 'site' ? cleanSite(d.site) : '', img = P.icon === 'img' ? (d.img || '') : '', deco = Object.assign({}, site ? { site } : {}, img ? { img } : {});
@@ -3380,15 +3409,16 @@ async function saveXfer() {
     const dn = ACC[dest].name, repeat = P.repeat, rid = repeat ? uid() : null, stid = uid(), dtid = uid(), lid = uid();
     const c = P.tri === 'acc:' + dest ? triChoice() : null;                               // « compter dans nos comptes » coché
     const tri = c && triNew(c, { xid, label, fa: { acc: src, name: srcName }, ta: { acc: dest, name: dn }, toAcc: dest, toAccName: dn, toName: dn });
+    const later = !tri && isLater(k, dd);      // date à venir : noté des deux côtés, compté dans les soldes une fois coché
     closePanel();
     const link = repeat ? { rid } : {};
     mutate(() => {
-      month(k).expenses.unshift(Object.assign({ id: lid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, status: 'Payé', cat, isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: dest, accName: dn }, link) }, repeat ? { tmplId: stid } : {}, tri ? { tri } : {}, deco));
+      month(k).expenses.unshift(Object.assign({ id: lid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, status: later ? 'Prévu' : 'Payé', cat, isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: dest, accName: dn }, link) }, repeat ? { tmplId: stid } : {}, tri ? { tri } : {}, deco));
       if (repeat) tplAdd('expenses', Object.assign({ tmplId: stid, name: label || 'Virement vers ' + dn, amount: amt, date: dd, cat, isDivided: false, xfer: { kind: 'acc', acc: dest, accName: dn, auto: true, rid } }, deco), shiftK(k, 1));
     }, tri ? false : (label || 'Virement') + ' → ' + dn + ' · ' + eur(amt) + (cat !== 'Virement' ? ' (' + cat + ')' : ''));
     if (tri) logActivity((label || 'Virement') + ' → ' + dn + ' · ' + eur(amt));
     try {
-      await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
+      await txMonth(dest, k, m => m.incomes.unshift(Object.assign({ id: uid(), name: label || 'Virement de ' + srcName, amount: amt, date: dd, status: later ? 'En attente' : 'Reçu', isFixed: !!repeat, xfer: Object.assign({ id: xid, kind: 'acc', acc: src, accName: srcName }, link) }, repeat ? { tmplId: dtid } : {}, tri ? { triSrc: src } : {}, deco, isShared(dest) ? { by: currentUser.email } : {})),
         repeat ? o => o.templates.incomes.push(Object.assign({ tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, auto: true, rid } }, deco)) : null);
       if (repeat) await tplLate(dest, 'incomes', { tmplId: dtid, name: label || 'Virement de ' + srcName, amount: amt, date: dd, isDivided: false, xfer: { kind: 'acc', acc: src, accName: srcName, rid }, ...deco }, k);
       if (isShared(dest)) accDoc(dest).collection('activity').add({ by: currentUser.uid, byEmail: currentUser.email, text: 'Virement reçu de « ' + srcName + ' » · ' + eur(amt), at: Date.now(), month: k }).catch(() => {});
@@ -3396,8 +3426,8 @@ async function saveXfer() {
     if (tri) await triSync(src, k, lid);
   } else {
     const to = String(d.email || '').trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { $('pn-e')?.focus(); return toast('Email du destinataire invalide'); }
-    if (to === myEmail()) return toast('Pour toi-même, choisis « Vers un de mes comptes »');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return bad('pn-e', 'Email du destinataire invalide');
+    if (to === myEmail()) return bad('pn-e', 'Pour toi-même, choisis « Vers un de mes comptes »');
     const D = DIR[to], ta = D && (D.accounts || []).find(a => a.id === P.toAcc), taN = ta ? ta.name : '';
     const c0 = P.tri === to ? triChoice() : null, lid = uid();                            // « compter dans nos comptes » coché
     const tri = c0 && c0.F && triNew(c0, { xid, label, fa: { acc: src, name: srcName }, ta: Object.assign({ acc: ta ? ta.id : '', name: taN }), toAcc: ta ? ta.id : '', toAccName: taN, toName: c0.T.t === 'j' ? taN : shortName(to) });
@@ -3467,7 +3497,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v72';
+const APP_VERSION = '1 janv. · v73';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -3744,7 +3774,8 @@ function loanCalc(l, atK = nowK()) {
   const C = num(l.capital), n = Math.max(1, Math.round(num(l.months))), r = num(l.rate) / 1200, ins = num(l.ins);
   const M = num(l.pay) > 0 ? num(l.pay) : r ? C * r / (1 - Math.pow(1 + r, -n)) : C / n;
   const rem = k => { if (k <= 0) return C; if (k >= n) return 0; return r ? Math.max(0, C * Math.pow(1 + r, k) - M * (Math.pow(1 + r, k) - 1) / r) : Math.max(0, C - M * k); };
-  const paid = Math.min(n, Math.max(0, kDiff(l.start, atK) + 1)), left = rem(paid);
+  const due = atK === nowK() && num(l.day) > 0 && today() < Math.min(num(l.day), dim(atK)) ? 0 : 1;      // l'échéance du mois compte à partir de son jour
+  const paid = Math.min(n, Math.max(0, kDiff(l.start, atK) + due)), left = rem(paid);
   const interest = Math.max(0, M * n - C), interestPaid = Math.max(0, M * paid - (C - left));
   return { C, n, r, M, ins, total: M + ins, rem, paid, left, interest, interestPaid, insTotal: ins * n, cost: interest + ins * n, end: kAdd(l.start, n - 1), p: C > 0 ? (C - left) / C * 100 : 0 };
 }
@@ -3789,9 +3820,15 @@ function loanDialog(id) {
       { id: 'pay', label: 'Mensualité hors assurance (si tu la connais)', type: 'num', value: l?.pay, ph: 'calculée automatiquement', hint: 'Laisse vide : l\'app la calcule. Remplis-la si ton contrat indique un montant un peu différent.' }],
     onDelete: l ? () => { ask('Supprimer ce crédit ? Sa mensualité sera retirée des charges fixes à partir de ce mois.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return; mutate(() => { if (l.tmplId) tplDel('expenses', l.tmplId, nowK()); S.loans = loans().filter(x => x.id !== id); }, 'Crédit supprimé'); }); } : null,
     onSave: v => {
-      if (!v.name) { toast('Donne un nom au crédit'); return false; }
-      if (!(v.capital > 0) || !(v.months >= 1)) { toast('Montant et durée obligatoires'); return false; }
-      if (!/^\d{4}-\d{2}$/.test(v.start)) { toast('Choisis le mois de la première échéance'); return false; }
+      if (!v.name) return bad('name', 'Donne un nom au crédit');
+      if (!(v.capital > 0)) return bad('capital', 'Indique le montant emprunté');
+      if (!(v.months >= 1)) return bad('months', 'Indique la durée en mois');
+      if (v.months > 600) return bad('months', 'Durée en mois : 600 au maximum');
+      if (num(v.rate) > 100) return bad('rate', 'Le taux doit être entre 0 et 100 %');
+      const mj = dayErr(v.day); if (mj) return bad('day', mj);
+      const nM = Math.round(v.months), lo = v.pay > 0 && (v.pay <= v.capital * num(v.rate) / 1200 || v.pay * nM < v.capital - nM * .01);
+      if (lo) return bad('pay', 'Cette mensualité ne rembourse pas le crédit. Calculée : ' + eur(loanCalc({ ...v, start: nowK(), pay: 0 }).M));
+      if (!/^\d{4}-\d{2}$/.test(v.start)) return bad('start', 'Choisis le mois de la première échéance');
       const kind = Object.keys(LOAN_KINDS).find(k => LOAN_KINDS[k][0] === v.kind) || 'autre', dd = parseInt(v.day);
       const o = { name: v.name, kind, bank: v.bank, site: v.bank ? guessSite(v.bank) || '' : '', capital: v.capital, rate: num(v.rate), months: Math.round(v.months), start: v.start, day: dd >= 1 && dd <= 31 ? dd : '', ins: num(v.ins), pay: num(v.pay) || 0, fixed: $('l-fix') ? $('l-fix').checked : true };
       mutate(() => { let x = l; if (x) Object.assign(x, o); else { x = Object.assign({ id: uid() }, o); loans().push(x); } loanTplSync(x); }, l ? 'Crédit modifié' : 'Crédit ajouté : ' + v.name);
@@ -3844,7 +3881,7 @@ function linkListen() {
 }
 async function linkRequest(email) {
   const e = String(email || '').trim().toLowerCase();
-  if (!okEmail(e)) return toast('Email invalide'), false;
+  if (!okEmail(e)) return bad(P ? 'pn-e' : 'link-email', 'Email invalide');
   if (e === myEmail()) return toast('C\'est ton propre email 🙂'), false;
   const ex = linkWith(e);
   if (ex?.status === 'accepted') return toast('Vous êtes déjà connectés'), true;
@@ -4070,12 +4107,13 @@ function debtDialog(id, preset) {
       { id: 'who', label: 'Son nom (si « quelqu\'un d\'autre »)', value: B0.kind === 'text' ? B0.who : '', ph: 'ex. Julie, nous deux…' }],
     onDelete: d ? () => removeDebt(e) : null,
     onSave: r => {
-      if (!r.name) { toast('Indique pour quoi'); return false; }
-      if (!(r.amount > 0)) { toast('Indique le montant avancé'); return false; }
+      if (!r.name) return bad('name', 'Indique pour quoi');
+      if (!(r.amount > 0)) return bad('amount', 'Indique le montant avancé');
       let lender = (O.find(o => o[0] === r.lend) || [])[1]; if (lender?.kind === 'user') lender = Object.assign({}, lender, pickedAcc('f_lend'));
       const borrower = r.borr === TXT ? { kind: 'text', who: r.who } : (O.find(o => o[0] === r.borr) || [])[1];
-      if (!lender) { toast('Choisis qui a avancé'); return false; }
-      if (sameParty(lender, borrower)) { toast('Ce ne peut pas être la même personne / le même compte'); return false; }
+      if (r.borr === TXT && !r.who) return bad('who', 'Indique le nom de la personne');
+      if (!lender) return bad('lend', 'Choisis qui a avancé');
+      if (sameParty(lender, borrower)) return bad('borr', 'Ce ne peut pas être la même personne / le même compte');
       const base = { name: r.name, amount: r.amount, lender, borrower, emo: v.emo || '💸' };
       if (d) { updateDebt(e, x => Object.assign(x, base)).then(() => toast('Avance modifiée')).catch(er => toast('⚠ ' + (er.code || er.message))); return; }
       createDebt(Object.assign(base, { id: uid(), at: Date.now(), payments: (preset && preset.payments) || [] }), preset?.fromGoal);
@@ -4232,7 +4270,7 @@ function sharedEditDialog(e) {
       { id: 'acc', label: iL ? 'Sur quel compte je reçois les remboursements ?' : 'Depuis quel compte je rembourse ?', type: 'select', options: A.map(a => ACC[a].name), value: ACC[me.acc]?.name || ACC[recvAccount()]?.name }],
     onDelete: () => removeDebt(e),
     onSave: r => {
-      if (!r.name || !(r.amount > 0)) { toast('Nom et montant obligatoires'); return false; }
+      if (!r.name || !(r.amount > 0)) return bad(r.name ? 'amount' : 'name', 'Nom et montant obligatoires');
       const acc = A.find(a => ACC[a].name === r.acc);
       const her = !iL ? pickedAcc('f_acc') : {};
       updateDebt(e, x => { x.name = r.name; x.amount = r.amount; const s = iL ? x.lender : x.borrower; s.acc = acc; s.accName = ACC[acc]?.name || ''; if (her.acc) Object.assign(x.lender, her); }).then(() => toast('Avance modifiée'));
@@ -4326,12 +4364,12 @@ async function payDialog(id) {
       { id: 'label', label: 'Libellé', value: 'Remboursement ' + d.name, ph: 'Remboursement…' }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100;
-      if (!(amt > 0)) { toast('Indique un montant'); return false; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) { toast('Choisis une date'); return false; }
+      if (!(amt > 0)) return bad('amt', 'Indique un montant');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return bad('date', 'Choisis une date');
       const f = A.find(a => nm(a) === r.from) || null, t = (TO.find(x => x[0] === r.to) || [])[1];
-      if (!t) { toast('Choisis le compte qui reçoit'); return false; }
-      if (!t.user && f === t.acc) { toast('Choisis deux comptes différents'); return false; }
-      if (t.user && !f) { toast('Choisis le compte d\'où part le virement'); return false; }
+      if (!t) return bad('to', 'Choisis le compte qui reçoit');
+      if (!t.user && f === t.acc) return bad('to', 'Choisis deux comptes différents');
+      if (t.user && !f) return bad('from', 'Choisis le compte d\'où part le virement');
       const p = { amount: amt, date: r.date, from: f, to: t, label: r.label.trim() || 'Remboursement ' + d.name };
       const over = amt > i.left + 0.001, plan = over ? overPlan(e, f, t) : null;
       const run = () => { try { localStorage.setItem('payFrom', f || ''); } catch (er) {}
@@ -4410,12 +4448,12 @@ async function autoDialog(id) {
       { id: 'to', label: 'Vers quel compte ?', type: 'select', options: T.TO.map(t => t[0]), value: a ? (T.TO.find(t => t[1].acc === (a.to?.acc ?? a.to)) || T.TO[0])[0] : T.toLab }],
     onSave: r => {
       const amt = Math.round(num(r.amt) * 100) / 100, day = parseInt(r.day);
-      if (!(amt > 0)) { toast('Indique le montant mensuel'); return false; }
-      if (!(day >= 1 && day <= 31)) { toast('Jour entre 1 et 31'); return false; }
-      if (!/^\d{4}-\d{2}$/.test(r.start)) { toast('Choisis le mois de départ'); return false; }
+      if (!(amt > 0)) return bad('amt', 'Indique le montant mensuel');
+      if (!(day >= 1 && day <= 31)) return bad('day', 'Jour entre 1 et 31');
+      if (!/^\d{4}-\d{2}$/.test(r.start)) return bad('start', 'Choisis le mois de départ');
       const f = T.A.find(x => T.nm(x) === r.from) || null, to = (T.TO.find(x => x[0] === r.to) || [])[1];
-      if (!to || (!to.user && f === to.acc)) { toast('Choisis deux comptes différents'); return false; }
-      if (to.user && !f) { toast('Choisis le compte d\'où part le virement'); return false; }
+      if (!to || (!to.user && f === to.acc)) return bad('to', 'Choisis deux comptes différents');
+      if (to.user && !f) return bad('from', 'Choisis le compte d\'où part le virement');
       const auto = { amount: amt, day, next: r.start, from: f || '', to: to.user ? { user: to.user, acc: to.acc, accName: to.accName || '' } : { acc: to.acc }, by: currentUser.uid, label: 'Remboursement ' + d.name };
       updateDebt(e, x => { x.auto = auto; }).then(() => { toast('🔁 ' + eur(amt) + ' le ' + day + ' de chaque mois'); render(); setTimeout(() => autoRun(true), 1200); setTimeout(() => debtView(id), 600); });
     } });
@@ -4462,9 +4500,9 @@ function remindDialog(id) {
       { id: 'before', label: 'Prévenir combien de jours avant ?', value: r.before ?? 7, ph: 'ex. 7' }],
     onSave: v => {
       const type = Object.keys(RM).find(k => RM[k] === v.type); let rem = null;
-      if (type === 'idle') { const n = parseInt(v.days); if (!(n >= 1)) { toast('Nombre de jours ?'); return false; } rem = { type, days: n }; }
-      if (type === 'monthly') { const n = parseInt(v.day); if (!(n >= 1 && n <= 31)) { toast('Jour entre 1 et 31'); return false; } rem = { type, day: n }; }
-      if (type === 'deadline') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis la date limite'); return false; } rem = { type, date: v.date, before: Math.max(0, parseInt(v.before) || 0) }; }
+      if (type === 'idle') { const n = parseInt(v.days); if (!(n >= 1)) return bad('days', 'Nombre de jours ?'); rem = { type, days: n }; }
+      if (type === 'monthly') { const n = parseInt(v.day); if (!(n >= 1 && n <= 31)) return bad('day', 'Jour entre 1 et 31'); rem = { type, day: n }; }
+      if (type === 'deadline') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return bad('date', 'Choisis la date limite'); rem = { type, date: v.date, before: Math.max(0, parseInt(v.before) || 0) }; }
       updateDebt(e, x => { if (rem) x.remind = rem; else delete x.remind; }).then(() => { toast(rem ? '🔔 Rappel : ' + remindText(rem) : 'Rappel retiré'); render(); setTimeout(() => debtView(id), 300); });
     } });
   $('f_date').type = 'date';
@@ -4583,14 +4621,14 @@ function splitSum() {
 }
 async function splitSave() {
   const name = $('sp-name').value.trim(), acc = $('sp-acc').value, s = splitShares();
-  if (!name) return toast('Indique pour quoi');
-  if (!(s.T > 0)) return toast('Indique le total payé');
-  if (!s.ok) return toast(s.rest > 0 ? 'Il reste ' + eur(s.rest / 100) + ' à répartir' : 'Les parts dépassent le total');
+  if (!name) return bad('sp-name', 'Indique pour quoi');
+  if (!(s.T > 0)) return bad('sp-tot', 'Indique le total payé');
+  if (!s.ok) return bad('', s.rest > 0 ? 'Il reste ' + eur(s.rest / 100) + ' à répartir' : 'Les parts dépassent le total');
   // un nom qui est celui d'un de mes comptes → ce compte
   SP.rows.forEach(r => { if (r.p === 'txt') { const a = allAccs().find(x => ACC[x].name.trim().toLowerCase() === r.who.trim().toLowerCase()); if (a && a !== acc) r.p = 'a:' + a; } });
-  if (SP.rows.some(r => r.p === 'txt' && !r.who.trim())) return toast('Indique le nom de chaque personne');
-  if (SP.rows.some(r => r.p === 'a:' + acc)) return toast('Le compte qui a payé ne peut pas se rembourser lui-même');
-  if (s.parts.some(x => x <= 0)) return toast('Chaque part doit être supérieure à 0');
+  if (SP.rows.some(r => r.p === 'txt' && !r.who.trim())) return bad([...$('sp-rows').querySelectorAll('[data-who]')].find(i => !i.value.trim()), 'Indique le nom de chaque personne');
+  if (SP.rows.some(r => r.p === 'a:' + acc)) return bad('sp-acc', 'Le compte qui a payé ne peut pas se rembourser lui-même');
+  if (s.parts.some(x => x <= 0)) return bad('', 'Chaque part doit être supérieure à 0');
   const gid = uid(), P0 = SP.preset, k = P0.k || nowK(), now = Date.now(), full = s.parts.slice();
   // compensation avec les avances en cours (façon Tricount)
   const comps = [];
@@ -5086,7 +5124,7 @@ function bkView() {
   const rec = m0.rec || {}, todo = gap == null ? I.length : TODO.length + (restH ? 1 : 0);
   if (rec.gap !== gap || rec.todo !== todo || rec.done !== done || !rec.at || Date.now() - rec.at > 60000) mutate(() => { const mm = month(BK.k); mm.rec = Object.assign({}, mm.rec, { at: Date.now(), gap, todo, done, n: R.B.length }); }, false);
   const re = () => setTimeout(bkView, 30), setVal = fn => { mutate(() => { const mm = month(BK.k); mm.rec = Object.assign({}, mm.rec); mm.rec.val = fn(mm.rec.val || []); }, false); re(); };
-  d.onchange = e => { if (e.target.id === 'bk-k') { BK.k = e.target.value; UI.bkBal = null; re(); } if (e.target.id === 'bk-bal') { const v = e.target.value.trim(); UI.bkBal = v ? Math.round(parseAmt(v) * 100) : null; if (UI.bkBal != null) mutate(() => { month(BK.k).rec = Object.assign({}, month(BK.k).rec, { bank: { k: BK.k, amt: UI.bkBal } }); }, false); re(); } };
+  d.onchange = e => { if (e.target.id === 'bk-k') { BK.k = e.target.value; UI.bkBal = null; re(); } if (e.target.id === 'bk-bal') { const v = e.target.value.trim(), er = amtErr(v, { neg: 1 }); if (er) return bad('bk-bal', er); UI.bkBal = v ? Math.round(parseAmt(v) * 100) : null; if (UI.bkBal != null) mutate(() => { month(BK.k).rec = Object.assign({}, month(BK.k).rec, { bank: { k: BK.k, amt: UI.bkBal } }); }, false); re(); } };
   d.onclick = e => {
     const b = e.target.closest('button,[data-x]'); if (!b) return; const k = BK.k;
     if (b.dataset.x !== undefined) { d.close(); BK = null; UI.bkBal = null; if (STM[active]) STM[active].at = 0; return render(); }
@@ -5292,7 +5330,7 @@ function savDialogOpen(acc) {
       if (of) { const [, t, p] = of, old = c.tx?.id === t.id && c.tx.pl?.length ? c.tx.pl : null;
         n = { type: 'Livret bancaire / compte rémunéré', rate: taAt(t, p, d).t[0].p, calc: t.calc, pay: { d: 'day', m: 'month', w: 'month', y: 'year' }[t.pay], tax: t.tax === 'exo' ? 'net' : 'pfu', cap: t.cap || 0, tx: { id: t.id, pl: !old ? [{ id: TA_OLD, p }] : lastAt(old, d).p === p ? old : [...old.filter(y => y.id !== d), { id: d, p }] } };
       } else {
-        if (!(num(v.rate) > 0) || num(v.rate) > 30) { toast('Indique le taux (ex. 1,5)'); return false; }
+        if (!(num(v.rate) > 0) || num(v.rate) > 30) return bad('rate', 'Indique le taux (ex. 1,5)');
         n = { type: v.type, rate: Math.round(num(v.rate) * 1000) / 1000, calc: key(SCALC, v.calc), pay: key(SPAY, v.pay), tax: key(STAX, v.tax), cap: num(v.cap) > 0 ? num(v.cap) : 0 };
         if (n.pay === 'day' && c.pay === 'day' && !c.tx && num(c.rate) > 0 && num(c.rate) !== n.rate) n.rh = [...(c.rh || [{ id: TA_OLD, r: num(c.rate) }]).filter(y => y.id !== d), { id: d, r: n.rate }]; else if (n.pay === 'day' && c.rh) n.rh = c.rh;
       }
@@ -5508,9 +5546,9 @@ function compDialog(id, pid) {
       ...(p0 ? [] : [{ id: 'mk', label: 'Ajouter la dépense dans les comptes ?', type: 'select', options: MK, value: MK[0] }])],
     onDelete: p0 ? () => payDelete(id, pid).then(() => setTimeout(() => findDebt(id) && debtView(id), 400)) : null,
     onSave: v => {
-      const tot = Math.round(num(v.tot) * 100) / 100; if (!(tot > 0)) { toast('Indique le montant payé'); return false; }
-      const half = !(v.part > 0), part = half ? Math.round(tot * 50) / 100 : Math.round(v.part * 100) / 100; if (part > tot) { toast('La part ne peut pas dépasser le montant'); return false; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis une date'); return false; }
+      const tot = Math.round(num(v.tot) * 100) / 100; if (!(tot > 0)) return bad('tot', 'Indique le montant payé');
+      const half = !(v.part > 0), part = half ? Math.round(tot * 50) / 100 : Math.round(v.part * 100) / 100; if (part > tot) return bad('part', 'La part ne peut pas dépasser le montant');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return bad('date', 'Choisis une date');
       const side = v.who === O[0] ? 'B' : 'L', payer = side === 'B' ? Bn : Ln, label = v.label || 'Dépense commune';
       const over = side === 'B' && part > i.left + 0.001;
       const doAdd = () => {
@@ -5535,8 +5573,8 @@ function payEditDialog(id, pid) {
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: p.amount }, { id: 'date', label: 'Date', value: p.date }, { id: 'label', label: 'Libellé', value: p.label || '' }],
     onDelete: () => payDelete(id, pid).then(() => setTimeout(() => findDebt(id) && debtView(id), 400)),
     onSave: v => {
-      const amt = Math.round(num(v.amt) * 100) / 100; if (!(amt > 0)) { toast('Indique un montant'); return false; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) { toast('Choisis une date'); return false; }
+      const amt = Math.round(num(v.amt) * 100) / 100; if (!(amt > 0)) return bad('amt', 'Indique un montant');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return bad('date', 'Choisis une date');
       payEdit(e, p, { amount: amt, date: v.date, label: v.label.trim() || p.label || 'Remboursement' }).then(() => { toast('Remboursement modifié'); render(); setTimeout(() => debtView(id), 300); })
         .catch(er => toast('⚠ ' + (er.code || er.message)));
     } });
@@ -5599,7 +5637,7 @@ function compPanelHTML() {
     ${M === 'debt' ? (C.length ? `<div class="chips">${C.map(c => `<button class="chip${P.comp === c.e.d.id ? ' on' : ''}" data-p="comp" data-v="${esc(c.e.d.id)}">↔ ${esc(c.who)} · ${esc(c.e.d.name)} · tu lui dois ${eur0(c.left)}</button>`).join('')}</div>` : '<small>Aucune dette en cours depuis ce compte. Choisis « Avance » si l\'autre doit te rembourser.</small>') : ''}
     ${M === 'new' ? `<label class="fl" style="margin:0">Qui te doit sa part ?<select class="in" data-pf="cmWho">${W.map(w => `<option value="${w[0]}" ${d.cmWho === w[0] ? 'selected' : ''}>${esc(w[1])}</option>`).join('')}</select></label>${d.cmWho === 'txt' ? `<input class="in" data-pf="cmName" placeholder="Son nom" value="${esc(d.cmName || '')}">` : ''}` : ''}
     ${P.cmDefOn ? `<small>↺ Ton choix habituel pour ${esc(d.cat)} · <button class="lnk" data-p="cmforget">ne plus le proposer</button></small>` : ''}
-    ${M !== 'none' ? `<label class="fl" style="margin:0">Part de l'autre<input class="in" inputmode="decimal" data-pf="cmPart" placeholder="la moitié" value="${esc(d.cmPart ?? '')}"></label><small id="cminfo">${cmInfo()}</small>` : ''}</div>`;
+    ${M !== 'none' ? `<label class="fl" style="margin:0">Part de l'autre<input class="in" id="pn-cmp" inputmode="decimal" data-pf="cmPart" placeholder="la moitié" value="${esc(d.cmPart ?? '')}"></label><small id="cminfo">${cmInfo()}</small>` : ''}</div>`;
 }
 const cmInfoPaint = () => { const el = $('cminfo'); if (el && P) el.innerHTML = cmInfo(); };
 // Détacher une dette « déduite » (la ligne de l'autre suit la suppression, avec son accord si l'avance est partagée)
@@ -6294,14 +6332,14 @@ function tripDialog(id) {
     onSave: r => {
       const names = [...new Map(String(r.people).split(',').map(s => s.trim().slice(0, 30)).filter(Boolean).map(s => [norm(s), s])).values()];
       const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
-      if (!String(r.name).trim()) { toast('Donne un nom au voyage'); return false; }
-      if (!okDate(r.from) || !okDate(r.to) || r.to < r.from) { toast('Dates à écrire comme 2026-12-24, la fin après le début'); return false; }
-      if (!names.length) { toast('Indique au moins une personne'); return false; }
+      if (!String(r.name).trim()) return bad('name', 'Donne un nom au voyage');
+      if (!okDate(r.from) || !okDate(r.to) || r.to < r.from) return bad(okDate(r.from) ? 'to' : 'from', 'Dates à écrire comme 2026-12-24, la fin après le début');
+      if (!names.length) return bad('people', 'Indique au moins une personne');
       if (t) {
         const used = new Set(tripItems(t).flatMap(i => [i.by, ...(i.for || [])]));
         const kept = names.map(n => t.people.find(p => norm(p.name) === norm(n)) || { id: uid(), name: n });
         const missing = t.people.filter(p => used.has(p.id) && !kept.some(k => k.id === p.id));
-        if (missing.length) { toast(missing[0].name + ' a des dépenses dans ce voyage : garde son prénom'); return false; }
+        if (missing.length) return bad('people', missing[0].name + ' a des dépenses dans ce voyage : garde son prénom');
         tripEdit(t.id, x => Object.assign(x, { name: r.name.trim().slice(0, 60), from: r.from, to: r.to, cur: r.cur.slice(0, 3), budget: num(r.budget), people: kept, self: kept.some(p => p.id === x.self) ? x.self : kept[0].id }), 'Voyage mis à jour');
       } else {
         const people = names.map(n => ({ id: uid(), name: n })), nid = uid();
@@ -6321,11 +6359,11 @@ function tripExtDialog(id) {
       { id: 'who', label: 'Pour qui ? (laisser vide = tout le monde)', value: '', ph: t.people.map(p => p.name).join(', ') }],
     onSave: r => {
       const raw = parseAmt($('f_amt').value), rate = r.cur === 'EUR' ? 1 : fxRate(r.cur);
-      if (!(raw > 0)) { toast('Indique un montant'); return false; }
-      if (!rate) { toast('Taux indisponible : vérifie la connexion'); return false; }
+      if (!(raw > 0)) return bad('amt', 'Indique un montant');
+      if (!rate) return bad('cur', 'Taux indisponible : vérifie la connexion');
       const by = t.people.find(p => p.name === r.by) || other;
       const names = String(r.who).split(',').map(norm).map(s => s.trim()).filter(Boolean), pour = t.people.filter(p => names.includes(norm(p.name))).map(p => p.id);
-      if (names.length !== pour.length) { toast('Un prénom dans « Pour qui » n\'est pas dans le voyage'); return false; }
+      if (names.length !== pour.length) return bad('who', 'Un prénom dans « Pour qui » n\'est pas dans le voyage');
       const x = { label: String(r.label).trim().slice(0, 80) || 'Dépense', amount: Math.round(raw / rate * 100) / 100, by: by.id };
       if (r.cur !== 'EUR') x.fx = { cur: r.cur.slice(0, 3), amt: raw, rate: Math.round(1 / rate * 1e6) / 1e6, date: FX.date };
       if (pour.length && pour.length < t.people.length) x.for = pour;
@@ -6557,7 +6595,7 @@ function forecastHTML() {
 const CAT_COLORS = [['Indigo', '#6366F1'], ['Bleu', '#0EA5E9'], ['Vert', '#10B981'], ['Sapin', '#0F766E'], ['Jaune', '#F59E0B'], ['Orange', '#F97316'], ['Rouge', '#EF4444'], ['Rose', '#EC4899'], ['Violet', '#8B5CF6'], ['Gris', '#64748B']];
 function renameCategory(from, to) {
   to = String(to || '').trim().slice(0, 40);
-  if (!to || to.includes('<') || to.includes('"') || to === 'Virement' || from === 'Virement' || (to !== from && S.categories.some(c => norm(c) === norm(to) && c !== from))) { toast('Nom vide ou déjà utilisé'); return false; }
+  if (!to || to.includes('<') || to.includes('"') || to === 'Virement' || from === 'Virement' || (to !== from && S.categories.some(c => norm(c) === norm(to) && c !== from))) return bad('name', 'Nom vide ou déjà utilisé');
   if (to === from) return true;
   mutate(() => {
     const swap = x => { if (x && x.cat === from) x.cat = to; };
@@ -6597,6 +6635,7 @@ function categoryDialog(i) {
 const MONEY = /[+\u2212-]?\d[\d\s.,]*\s?(?:€|(?:RON|USD|GBP|CHF|CAD|JPY|PLN|HUF|CZK|SEK|NOK|DKK|TRY)(?![A-Z])|\$US|£)/g;
 function maskAmounts(root) {
   if (!root || root.nodeType !== 1 && root.nodeType !== 3) return;
+  if (root.nodeType === 1) maskSelects(root);
   const list = [], skip = n => { const p = n.parentElement; return !p || p.closest('.masq,script,style,textarea,option,svg'); };
   if (root.nodeType === 3) list.push(root);
   else { const tw = document.createTreeWalker(root, 4); let n; while ((n = tw.nextNode())) list.push(n); }
@@ -6715,9 +6754,9 @@ function savProductDialog(id) {
   f.onsubmit = e => {
     e.preventDefault(); const g = s => $$f(s).value.trim();
     const bal = g('#f_bal') === '' ? 0 : parseAmt(g('#f_bal')), rate = g('#f_rate') === '' ? 0 : parseAmt(g('#f_rate'));
-    if (rate < 0 || rate > 100) { toast('Le taux doit être entre 0 et 100 %'); return; }
+    if (rate < 0 || rate > 100) return bad('f_rate', 'Le taux doit être entre 0 et 100 %');
     const pr = g('#f_pr') === '' ? 0 : parseAmt(g('#f_pr')), pu = g('#f_pu'), pm = g('#f_pm') === '' ? 0 : parseAmt(g('#f_pm'));
-    if (pr < 0 || pr > 30) { toast('Le taux promo doit être entre 0 et 30 %'); return; } if (pr > 0 && !/^\d{4}-\d\d-\d\d$/.test(pu)) { toast('Indique la date de fin du taux promo'); return; }
+    if (pr < 0 || pr > 30) return bad('f_pr', 'Le taux promo doit être entre 0 et 30 %'); if (pr > 0 && !/^\d{4}-\d\d-\d\d$/.test(pu)) return bad('f_pu', 'Indique la date de fin du taux promo');
     const acc = g('#f_access'), until = g('#f_until'), opened = g('#f_opened'), cap = g('#f_cap') === '' ? 0 : parseAmt(g('#f_cap')), notice_ = g('#f_notice') === '' ? 0 : Math.round(parseAmt(g('#f_notice')));
     userMut(() => {
       const x = a ? accs().find(y => y.id === id) : (accs().push({ id: uid(), hist: {} }), accs()[accs().length - 1]);
@@ -7273,7 +7312,7 @@ function catAdd(id) {
     fields: [{ id: 'amount', label: 'Montant (€)', type: 'num', value: e.price || null, ph: e.price ? '' : 'ex. 9,99' }, { id: 'day', label: 'Jour du prélèvement', value: String(today()), ph: '1 à 28', hint: 'Si ce jour est déjà passé ce mois-ci, la charge commence le mois prochain.' }],
     ok: 'Ajouter', onSave: v => {
       const a = num(v.amount), d = Math.min(28, Math.max(1, parseInt(v.day) || today()));
-      if (!(a > 0)) { toast('Écris le montant'); return false; }
+      if (!(a > 0)) return bad('amount', 'Écris le montant');
       const t = { tmplId: uid(), name: e.name, amount: Math.round(a * 100) / 100, date: String(d), cat: catCatOk(e.cat), isDivided: false };
       if (e.site) t.site = e.site;
       if (e.every > 1) { t.every = e.every; t.anchor = nowK(); }
@@ -7487,7 +7526,7 @@ function incCatAdd(v) {
 }
 function incCatRename(from, to) {
   to = String(to || '').trim().slice(0, 40); if (to === from) return true;
-  if (!incNameOk(to, from)) { toast('Nom vide ou déjà utilisé'); return false; }
+  if (!incNameOk(to, from)) return bad('name', 'Nom vide ou déjà utilisé');
   mutate(() => {
     Object.keys(S.months).forEach(k => { const m = S.months[k]; if (isDraft(m)) { delete S.months[k]; return; } m.incomes.forEach(x => { if (incOf(x) === from) x.icat = to; }); });
     S.templates.incomes.forEach(x => { if (x.icat === from) x.icat = to; });
@@ -7689,8 +7728,8 @@ function savMoveDialog(sign, id) {
     fields: [{ id: 'a', label: 'Placement', type: 'select', options: one >= 0 ? [names[one]] : names, value: names[Math.max(0, one)] }, { id: 'v', label: 'Montant', type: 'num', ph: 'ex. 50' }],
     onSave: v => {
       const ca = C[CN.indexOf(v.a)]; if (ca) { setTimeout(() => accMoveDialog(sign, ca, v.v), 30); return true; }
-      const a = A[names.indexOf(v.a)], x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; }
-      const have = a.pf ? pfOf(a).cash : aBal(a); if (sign < 0 && x > have) { toast('Il n’y a que ' + eur(have) + (isPf(a) ? ' d’espèces' : '') + ' sur ce placement'); return false; }
+      const a = A[names.indexOf(v.a)], x = r2(v.v); if (!(x > 0)) return bad('v', 'Saisis un montant');
+      const have = a.pf ? pfOf(a).cash : aBal(a); if (sign < 0 && x > have) return bad('v', 'Il n’y a que ' + eur(have) + (isPf(a) ? ' d’espèces' : '') + ' sur ce placement');
       userMut(() => { const y = accs().find(z => z.id === a.id); if (y) { plFlow(y, sign * x); setBal(y, r2(have + sign * x)); } }, (sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x));
     } });
 }
@@ -7708,9 +7747,9 @@ function etfTrade(sign) {
   formDialog({ title: (sign > 0 ? 'Achat · ' : 'Vente · ') + l.name, intro: sign > 0 ? `Espèces disponibles : <b class="num">${eur(pfOf(a).cash)}</b>` : `Tu as ${parts_(l.qty)}. L’argent de la vente va dans les espèces.`,
     fields: [{ id: 'q', label: 'Nombre de parts', type: 'num', ph: 'ex. 2' }, { id: 'p', label: 'Prix par part', value: String(x.p).replace('.', ','), hint: sign > 0 ? 'Le prix réellement payé, frais compris si tu veux un gain exact.' : '' }], ok: sign > 0 ? 'Enregistrer l’achat' : 'Enregistrer la vente',
     onSave: v => {
-      const q = num(v.q), p = parseAmt(v.p), c = r2(q * p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; }
-      if (sign > 0 && c > pfOf(a).cash) { toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord sur le placement'); return false; }
-      if (sign < 0 && q > num(l.qty)) { toast('Tu n’as que ' + parts_(l.qty)); return false; }
+      const q = num(v.q), p = parseAmt(v.p), c = r2(q * p); if (!(q > 0) || !(p > 0)) return bad(q > 0 ? 'p' : 'q', 'Indique le nombre de parts et le prix');
+      if (sign > 0 && c > pfOf(a).cash) return bad('q', 'Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord sur le placement');
+      if (sign < 0 && q > num(l.qty)) return bad('q', 'Tu n’as que ' + parts_(l.qty));
       const all = sign < 0 && q >= num(l.qty);
       pfMut((pf, y, z) => { if (!y) return; if (sign < 0) z.rg = r2(num(z.rg) + c - q * num(y.pru)); pf.cash = r2(pf.cash - sign * c); if (sign > 0) addTo(y, q, p); else if (all) pf.lines = pf.lines.filter(z => z !== y); else y.qty = tiExact(num(y.qty) - q); if (all) UI.etf = null; }, sign > 0 ? 'Achat enregistré' : 'Vente enregistrée : ' + eur(c));
     } });
@@ -7720,18 +7759,18 @@ function etfEdit() {
   formDialog({ title: 'Corriger · ' + l.name, intro: 'Pour réparer une erreur de saisie. Les espèces ne changent pas.',
     fields: [{ id: 'q', label: 'Nombre de parts', value: String(num(l.qty)).replace('.', ',') }, { id: 'p', label: 'Prix moyen d’achat', value: String(num(l.pru)).replace('.', ',') }],
     onDelete: () => ask('Retirer ' + l.name + ' de la liste ? Les espèces ne changent pas. Si tu l’as vendu, utilise plutôt « J’ai vendu ».', { ok: 'Retirer', danger: 1 }).then(y => y && pfMut((pf, z) => { pf.lines = pf.lines.filter(w => w !== z); UI.etf = null; }, 'Titre retiré')),
-    onSave: v => { const q = parseAmt(v.q), p = parseAmt(v.p); if (!(q > 0) || !(p > 0)) { toast('Indique le nombre de parts et le prix'); return false; } pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
+    onSave: v => { const q = parseAmt(v.q), p = parseAmt(v.p); if (!(q > 0) || !(p > 0)) return bad(q > 0 ? 'p' : 'q', 'Indique le nombre de parts et le prix'); pfMut((pf, z) => { if (z) { z.qty = q; z.pru = p; } }, 'Corrigé'); } });
 }
 function etfPrice() {
   const a = curPea(), l = curEtf(); if (!l) return;
   formDialog({ title: 'Cours de ' + l.name, intro: l.code && tiOf(l.code) ? 'Il sera remplacé dès qu’un cours automatique plus récent arrive.' : 'Ce titre n’a pas de cours automatique : mets-le à jour de temps en temps.',
     fields: [{ id: 'p', label: 'Prix d’une part', value: String(pxOf(a, l).p).replace('.', ',') }],
-    onSave: v => { const p = parseAmt(v.p); if (!(p > 0)) { toast('Saisis un prix'); return false; } pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
+    onSave: v => { const p = parseAmt(v.p); if (!(p > 0)) return bad('p', 'Saisis un prix'); pfMut((pf, z) => { if (z) z.man = { p, t: nowISO() }; }, 'Cours enregistré'); } });
 }
 function peaCash() {
   const a = curPea(); if (!a) return;
   formDialog({ title: 'Espèces', intro: 'L’argent pas encore investi, tel que ta banque l’affiche.', fields: [{ id: 'v', label: 'Espèces disponibles', type: 'num', value: pfOf(a).cash }, { id: 'w', label: 'Si le montant change, c’est', type: 'select', options: ['Un versement ou un retrait', 'Un dividende ou des frais'], value: 'Un versement ou un retrait' }],
-    onSave: v => { if (v.v == null || v.v < 0) { toast('Saisis un montant'); return false; } pfMut((pf, l, z) => { if (v.w.startsWith('Un div')) z.rg = r2(num(z.rg) + v.v - num(pf.cash)); pf.cash = r2(v.v); }, 'Espèces mises à jour'); } });
+    onSave: v => { if (v.v == null || v.v < 0) return bad('v', 'Saisis un montant'); pfMut((pf, l, z) => { if (v.w.startsWith('Un div')) z.rg = r2(num(z.rg) + v.v - num(pf.cash)); pf.cash = r2(v.v); }, 'Espèces mises à jour'); } });
 }
 
 /* ============================== ÉPARGNE : TITRES, COURBES ET ÉCRANS ==============================
@@ -8008,8 +8047,8 @@ function buyDialog(t) {
   calc_(); q('[data-x]').onclick = () => d.close(); ['#etf-qt', '#etf-pr'].forEach(s => q(s).oninput = calc_); q('#etf-c').onchange = calc_; if (q('#etf-a')) q('#etf-a').onchange = e => { a = A.find(y => y.id === e.target.value) || a; calc_(); };
   q('form').onsubmit = e => {
     e.preventDefault(); const qty = val('#etf-qt'), pru = val('#etf-pr'), y = t || { c: '', name: q('#etf-n').value.trim(), zone: 'Autre' }, pay = q('#etf-c').checked, id = uid(); let lid = id;
-    if (!y.name) return toast('Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return toast('Indique le nombre de parts et le prix d’achat');
-    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return toast('Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
+    if (!y.name) return bad('etf-n', 'Donne un nom à ce titre'); if (!(qty > 0) || !(pru > 0)) return bad(qty > 0 ? 'etf-pr' : 'etf-qt', 'Indique le nombre de parts et le prix d’achat');
+    const cost = r2(qty * pru); if (pay && cost > pfOf(a).cash) return bad('etf-qt', 'Il n’y a que ' + eur(pfOf(a).cash) + ' d’espèces : verse d’abord, ou décoche « Payé avec les espèces »');
     d.close(); UI.pea = a.id; UI.titres = false; UI.ti = UI.etf = null;
     pfMut(p => { const l = y.c && p.lines.find(z => z.code === y.c); if (pay) p.cash = r2(p.cash - cost); if (l) { addTo(l, qty, pru); lid = l.id; } else p.lines.push({ id, code: y.c, name: y.name, zone: y.zone, qty, pru }); }, y.name + ' ajouté'); scrollTo({ top: 0 });
   };
@@ -8249,11 +8288,11 @@ function palDialog(c) {
     fields: [{ id: 'lo', label: 'S’il descend à (€)', value: f(x.lo), ph: 'ex. ' + f(tiExact(p > 0 ? Math.floor(p * 95) / 100 : 10)) }, { id: 'hi', label: 'S’il monte à (€)', value: f(x.hi), ph: 'ex. ' + f(tiExact(p > 0 ? Math.ceil(p * 105) / 100 : 12)) }],
     onSave: v => {
       const lo = v.lo ? parseAmt(v.lo) : 0, hi = v.hi ? parseAmt(v.hi) : 0;
-      if ((v.lo && !(lo > 0)) || (v.hi && !(hi > 0))) { toast('Saisis un prix'); return false; }
-      if (!lo && !hi && !palOn(x)) { toast('Saisis au moins un prix'); return false; }
-      if (p > 0 && lo >= p && lo) { toast('Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus bas'); return false; }
-      if (p > 0 && hi && hi <= p) { toast('Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus haut'); return false; }
-      if (!palOf(c) && pals().length >= PAL_MAX) { toast(PAL_MAX + ' alertes au maximum'); return false; }
+      if ((v.lo && !(lo > 0)) || (v.hi && !(hi > 0))) return bad(v.lo && !(lo > 0) ? 'lo' : 'hi', 'Saisis un prix');
+      if (!lo && !hi && !palOn(x)) return bad('lo', 'Saisis au moins un prix');
+      if (p > 0 && lo >= p && lo) return bad('lo', 'Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus bas');
+      if (p > 0 && hi && hi <= p) return bad('hi', 'Le cours est déjà à ' + pxTxt(p) + ' : choisis un prix plus haut');
+      if (!palOf(c) && pals().length >= PAL_MAX) return bad('', PAL_MAX + ' alertes au maximum');
       userMut(() => { const hit = palOf(c)?.hit, y = { id: c, ...(lo ? { lo } : {}), ...(hi ? { hi } : {}), ...(hit ? { hit } : {}) }; U.pal = pals().filter(z => z.id !== c).concat(lo || hi || hit ? [y] : []); }, lo || hi ? 'Alerte enregistrée' : 'Alerte supprimée');
     }, ...(palOn(x) ? { onDelete: () => userMut(() => { const y = palOf(c); if (!y) return; delete y.lo; delete y.hi; if (!y.hit) U.pal = pals().filter(z => z.id !== c); }, 'Alerte supprimée') } : {}) });
 }
@@ -8512,7 +8551,7 @@ function accMoveDialog(sign, id, amt) {
   const L = accIds.filter(x => ACC[x] && x !== id).sort((a, b) => (b === active) - (a === active)), N = [...accNames(L), OUTSIDE];
   formDialog({ title: (sign > 0 ? 'Verser sur ' : 'Retirer de ') + accName(id), ok: sign > 0 ? 'Verser' : 'Retirer', intro: 'Le virement est noté aujourd’hui dans les deux comptes. Fais le même dans ta banque.',
     fields: [{ id: 'v', label: 'Montant', type: 'num', value: amt, ph: 'ex. 50' }, { id: 'o', label: sign > 0 ? 'Depuis' : 'Vers', type: 'select', options: N, value: N[0] }],
-    onSave: v => { const x = r2(v.v), o = L[N.indexOf(v.o)] || null; if (!(x > 0)) { toast('Saisis un montant'); return false; } if (sign < 0 && x > accBal(id) + .005) { toast('Il n’y a que ' + eur(accBal(id)) + ' sur ce compte'); return false; }
+    onSave: v => { const x = r2(v.v), o = L[N.indexOf(v.o)] || null; if (!(x > 0)) return bad('v', 'Saisis un montant'); if (sign < 0 && x > accBal(id) + .005) return bad('v', 'Il n’y a que ' + eur(accBal(id)) + ' sur ce compte');
       (sign > 0 ? xferNow(o, id, x) : xferNow(id, o, x)).then(() => { toast((sign > 0 ? 'Versé : ' : 'Retiré : ') + eur(x)); render(); }).catch(xferErr); } });
 }
 
@@ -8623,11 +8662,11 @@ function goalDialog(id) {
       { id: 'date', label: 'Pour quand ? (facultatif)', value: g?.date || '', ph: 'mois' }],
     onDelete: g ? () => ask('Supprimer le projet « ' + g.name + ' » ?' + (g.src && num(g.saved) > 0 ? ' L’argent ne bouge pas : il redevient de l’épargne.' : '') + (M?.acc ? ' Son virement automatique sera arrêté.' : ''), { ok: 'Supprimer', danger: 1 }).then(y => { if (!y) return; if (M?.acc) monStop(monOf(g)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(x => x.id !== id); }, 'Projet supprimé'); }) : null,
     onSave: v => {
-      if (!v.name) { toast('Donne un nom à ton projet'); return false; }
-      if (!(v.target > 0)) { toast('Indique le montant à atteindre'); return false; }
+      if (!v.name) return bad('name', 'Donne un nom à ton projet');
+      if (!(v.target > 0)) return bad('target', 'Indique le montant à atteindre');
       const mon = r2(v.mon), day_ = Math.round(num(v.day)) || 5, src = (Q.find(x => x[1] === v.src) || Q[0])[0], to = src.startsWith('acc:') ? src.slice(4) : null, acc = mon > 0 && to ? L[N.indexOf(v.from) - 1] || null : null, t = todayISO();
-      if (mon > 0 && (day_ < 1 || day_ > 31)) { toast('Indique un jour entre 1 et 31'); return false; }
-      if (acc && acc === to) { toast('Le virement doit partir d’un autre compte'); return false; }
+      if (mon > 0 && (day_ < 1 || day_ > 31)) return bad('day', 'Indique un jour entre 1 et 31');
+      if (acc && acc === to) return bad('acc', 'Le virement doit partir d’un autre compte');
       const o = { name: v.name, target: r2(v.target), date: v.date || '', emo, src }, sv = Math.max(0, r2(v.saved)), k0 = gDay({ d: day_ }, nowK()) >= t ? nowK() : kAdd(nowK(), 1); let x = g;
       const k1 = g && gRaw(g).some(y => y.id === 'm' + nowK()) ? kAdd(nowK(), 1) : k0, same = was && acc === was.acc && to === was.to, mine_ = f => userMut(() => { const y = goals().find(z => z.id === x.id); if (y) f(y); });
       userMut(() => {
@@ -8672,7 +8711,7 @@ function goalAddDialog(id) {
   formDialog({ title: (g.emo || '🎯') + ' ' + g.name, intro: `Déjà ${eur(i.s)} sur ${eur(i.t)}. Combien mets-tu de côté ?`, ok: 'Ajouter',
     fields: [{ id: 'amt', label: 'Montant', type: 'num', value: i.M ? i.M.a : i.per ? Math.ceil(i.per) : null, ph: '0,00' }, ...(O.length ? [{ id: 'how', label: 'D’où vient cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
-      const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) { toast('Indique un montant'); return false; }
+      const x = r2(v.amt), from = A && L[O.indexOf(v.how)]; if (!(x > 0)) return bad('amt', 'Indique un montant');
       if ($('g-out')?.checked) mutate(() => month(nowK()).expenses.unshift({ id: uid(), name: 'Objectif : ' + g.name, cat: S.categories.includes('Épargne') ? 'Épargne' : 'Autre', amount: x, date: String(today()), status: 'Payé', isFixed: false, isDivided: false }), false);
       const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && v.how === O[0] && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: x }); if (p) { plFlow(p, x); setBal(p, r2(aBal(p) + x)); } }); const y = goals().find(z => z.id === id); toast(y && goalInfo(y).done ? '🎉 Bravo, objectif « ' + g.name + ' » atteint !' : '+' + eur(x) + ' pour ' + g.name); };
       if (from) xferNow(from, A, x, 'Projet ' + g.name).then(put).catch(xferErr); else put();
@@ -8685,7 +8724,7 @@ function prjUse(id) {
   const keep = 'Il reste sur ' + nm + ' (mon épargne)', O = A ? [...accNames(L, 'Virement vers '), 'Payé directement depuis ' + accName(A), keep] : a ? ['Je le retire du solde de ' + a.name, keep] : [];
   formDialog({ title: 'Utiliser · ' + g.name, intro: `Tu as mis de côté <b class="num">${eur(g.saved)}</b>.`, ok: 'Utiliser', fields: [{ id: 'amt', label: 'Montant', type: 'num', value: g.saved }, ...(O.length ? [{ id: 'how', label: 'Où va cet argent ?', type: 'select', options: O, value: O[0] }] : [])],
     onSave: v => {
-      const x = r2(v.amt); if (!(x > 0)) { toast('Indique un montant'); return false; } if (x > num(g.saved) + .005) { toast('Ce projet n’a que ' + eur(g.saved)); return false; }
+      const x = r2(v.amt); if (!(x > 0)) return bad('amt', 'Indique un montant'); if (x > num(g.saved) + .005) return bad('amt', 'Ce projet n’a que ' + eur(g.saved));
       const n = O.indexOf(v.how), to = A && L[n], out = to || (A && n === L.length);
       const put = () => { userMut(() => { const y = goals().find(z => z.id === id), p = a && n === 0 && accs().find(z => z.id === a.id); if (y) gPut(y, { id: uid(), d: todayISO(), v: -x }); if (p) { plFlow(p, -Math.min(x, aBal(p))); setBal(p, r2(Math.max(0, aBal(p) - x))); } }, 'Utilisé : ' + eur(x));
         const y = goals().find(z => z.id === id); if (y && !(num(y.saved) > 0)) setTimeout(() => ask('Ton projet « ' + y.name + ' » est-il terminé ? Si oui, il quitte la liste' + (gMon(y)?.acc ? ' et son virement automatique s’arrête' : '') + '.', { ok: 'Oui, terminé', no: 'Non, je continue' }).then(ok => { if (!ok) return; if (gMon(y)?.acc) monStop(monOf(y)).catch(xferErr); UI.prj = null; userMut(() => { U.goals = goals().filter(z => z.id !== id); }, 'Projet terminé 🎉'); }), 60); };
@@ -8765,7 +8804,7 @@ function startDialog(key) {
   formDialog({ title: 'Solde de départ', intro: 'Ce que tu avais déjà au début. Ce n’est pas un gain : l’évolution en € et en % se calcule à partir de lui. Ton solde actuel ne change pas.',
     fields: [{ id: 'v', label: 'Solde de départ', type: 'num', value: startBal(key), ph: 'ex. 50' }], delLabel: 'Automatique',
     onDelete: own ? () => cfgSet(key, { s0: null }, 'Solde de départ automatique') : null,
-    onSave: v => { const x = r2(v.v); if (!(x > 0)) { toast('Saisis un montant'); return false; } cfgSet(key, { s0: x }, 'Solde de départ : ' + eur(x)); } });
+    onSave: v => { const x = r2(v.v); if (!(x > 0)) return bad('v', 'Saisis un montant'); cfgSet(key, { s0: x }, 'Solde de départ : ' + eur(x)); } });
 }
 
 /* ============================== ALERTES, CHARGES ET RECETTES FIXES (v68) ==============================
@@ -8880,7 +8919,7 @@ function putDialog(key) {
   const e = gEnd(key), c0 = num(savOpt(key).adj);
   formDialog({ title: 'Versé depuis le départ', intro: 'Tes versements moins tes retraits, sans le solde de départ. Le reste de l’évolution est compté comme un gain. Ton solde ne change pas.',
     fields: [{ id: 'v', label: 'Total versé', value: String(e.put).replace('.', ',') }], delLabel: 'Automatique', onDelete: c0 ? () => cfgSet(key, { adj: null }, 'Versements calculés automatiquement') : null,
-    onSave: v => { const t = String(v.v).trim().replace(/^[−–]/, '-'), x = t.startsWith('-') ? -parseAmt(t.slice(1)) : parseAmt(t); if (t === '' || !isFinite(x)) { toast('Saisis un montant'); return false; } cfgSet(key, { adj: r2(c0 + x - e.put) || null }, 'Versements corrigés'); } });
+    onSave: v => { const t = String(v.v).trim().replace(/^[−–]/, '-'), x = t.startsWith('-') ? -parseAmt(t.slice(1)) : parseAmt(t); const er = t === '' ? 'Saisis un montant' : amtErr(t, { neg: 1 }); if (er) return bad('v', er); cfgSet(key, { adj: r2(c0 + x - e.put) || null }, 'Versements corrigés'); } });
 }
 
 /* ---------- Un seul formulaire pour les charges fixes (v70) ----------
@@ -8966,14 +9005,15 @@ function cfRecap() {
 }
 function cfSave() {
   cfRead(); const f = F, tot = r2(parseAmt(f.amount)), K = cfKind(), mb = K === 'mb' && f.share, d = $('dlg');
-  f.name = f.name.trim(); if (!f.name) { $('f_nom')?.focus(); return toast('Donne un nom à la charge'); } if (!(tot > 0)) { $('f_tot')?.focus(); return toast('Indique le montant de la charge'); }
+  f.name = f.name.trim(); if (!f.tid && !f.name) return bad('nom', 'Donne un nom à la charge'); if (!(tot > 0)) return bad('tot', 'Indique le montant de la charge');
+  const mj = $('f_jour') && dayErr($('f_jour')); if (mj) return bad('jour', mj);
   const s = f.list.find(x => x.l === f.src);
   if (mb) {
-    if (f.parts.some(a => a < 0)) return toast('Une part ne peut pas être négative'); if (sum(f.parts, a => a) > tot + .005) return toast('Les parts dépassent ' + eur(tot)); if (!sum(f.parts, a => a)) return toast('Indique au moins une part');
-    if (f.parts[0] > 0 && !s) return toast('Ajoute d’abord un compte à toi, d’où partira ta part');
+    if (f.parts.some(a => a < 0)) return bad('p0', 'Une part ne peut pas être négative'); if (sum(f.parts, a => a) > tot + .005) return bad('p0', 'Les parts dépassent ' + eur(tot)); if (!sum(f.parts, a => a)) return bad('p0', 'Indique au moins une part');
+    if (f.parts[0] > 0 && !s) return bad('p0', 'Ajoute d’abord un compte à toi, d’où partira ta part');
   }
   const p = K === 'who' && f.share && linkedPeople().find(x => x.uid && x.email === f.who), had = cfTpl(), new_ = !f.tid;
-  if (new_ && !mb && !p && K && f.share) return toast('Choisis une personne');
+  if (new_ && !mb && !p && K && f.share) return bad('who', 'Choisis une personne');
   if (!new_ && !mb) { d.close(); return had?.mb ? mbEnd(f.acc, had) : undefined; }
   const t = { ...cfLike(), amount: tot, mb: had?.mb }; if (!(f.every > 1)) { delete t.every; delete t.anchor; }
   const dup = mbDupOf(f.D, f.dup), W = f.W && f.rep === FX_YES ? f.W : null, A = f.parts;
@@ -9074,6 +9114,155 @@ async function mbTidy() {
       M.forEach((m, n) => m.incomes.forEach(e => { if (e.tmplId !== x.tmplId) return; if (e.xfer) Object.assign(e.xfer, X); delete e.mbp; if (paid.includes(K[n])) e.status = 'Reçu'; })); });
   }
 }
+
+
+/* ============================== SAISIES, RETOUR, MONTANTS MASQUÉS (v73) ==============================
+   1. Erreurs : bad(champ, message) les affiche sous le champ, dans toutes les fenêtres et dans la fiche. Ne plus écrire toast(...) + return false pour une saisie refusée.
+   2. Montants : parseAmt lit, amtErr dit pourquoi un texte n'est pas un montant. Le contrôle est fait à l'envoi de TOUT formulaire d'une fenêtre (champs inputmode="decimal").
+   3. Saisie en cours : question avant de la perdre (✕, Échap, retour, toucher à côté).
+   4. Retour du navigateur ou du téléphone : ferme ce qui est ouvert, sinon revient à l'écran précédent (navSync). */
+
+/* ---------- 1. Erreur sous le champ ---------- */
+function bad(id, msg) {
+  const d = topDlg(), el = !id ? null : typeof id === 'string' ? $('f_' + id) || $(id) : id, box = d || (P || !el ? $('panel') : el.closest('section') || $('panel'));
+  badClear(box);
+  const s = document.createElement('small'); s.className = 'ferr'; s.id = 'ferr'; s.setAttribute('role', 'alert'); s.textContent = msg;
+  if (el && box.contains(el)) {
+    const dt = el.closest('details'); if (dt) dt.open = true;
+    el.classList.add('ko'); el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'ferr');
+    (el.closest('.amt') || (el.parentElement.style.display === 'flex' ? el.parentElement : el)).after(s); el.focus(); s.scrollIntoView?.({ block: 'nearest' });
+  } else { const a = box.querySelector('.dact'); if (!a) { toast(msg); return false; } a.before(s); s.scrollIntoView?.({ block: 'nearest' }); }
+  return false;
+}
+function badClear(box) {
+  box.querySelectorAll('.ferr').forEach(x => x.remove());
+  box.querySelectorAll('.ko').forEach(x => { x.classList.remove('ko'); x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
+}
+
+/* ---------- 2. Montants et jours ---------- */
+const AMT_MAX = 1e9, LAX = /^(f_(rate|q|p|lo|hi|pr)|etf-(qt|pr))$/, NEG = /^(f_b|f_v)$/;      // LAX : taux, prix et nombres de parts gardent toutes leurs décimales ; NEG : un solde peut être négatif
+// Pourquoi ce texte n'est pas un montant ('' = c'est bon, ou vide)
+function amtErr(v, { lax, neg } = {}) {
+  const t = amtText(v); if (!t) return '';
+  const n = amtNorm(t); if (n == null) return 'Écris seulement un nombre, ex. 1234,56';
+  if (!neg && n[0] === '-') return 'Le montant ne peut pas être négatif';
+  if (!lax && /^-?\d{1,3}\.\d{3}$/.test(t) && !/^-?0/.test(t)) return 'Écris ' + t.replace('.', '') + ' ou ' + t.replace('.', ',').slice(0, -1) + ' : le point prête à confusion';
+  if (!lax && /\.\d{3,}$/.test(n)) return 'Deux chiffres au plus après la virgule';
+  return Math.abs(+n) >= AMT_MAX ? 'Ce montant paraît trop grand : vérifie les chiffres' : '';
+}
+const dayErr = el => { const v = String(el?.value ?? el ?? '').trim(); return el?.validity?.badInput || (v && !(/^\d{1,2}$/.test(v) && +v >= 1 && +v <= 31)) ? 'Jour entre 1 et 31' : ''; };
+document.addEventListener('submit', e => {
+  const f = e.target; if (!f.closest?.('dialog')) return;
+  for (const i of f.querySelectorAll('input[inputmode=decimal]')) {
+    if (i.readOnly || i.disabled || i.closest('[hidden]')) continue;
+    const m = amtErr(i.value, { lax: LAX.test(i.id), neg: NEG.test(i.id) }); if (m) { e.preventDefault(); e.stopImmediatePropagation(); return bad(i, m); }
+  }
+}, true);
+// Champ d'un tableau « Fixes » refusé : l'ancienne valeur revient, avec la raison
+function fixRefuse(el, f, x) {
+  const m = f === 'amount' ? (el.validity?.badInput || el.value.trim() === '' ? 'Écris seulement un nombre' : amtErr(el.value)) : f === 'date' ? dayErr(el) : f === 'name' && !el.value.trim() ? 'Le nom ne peut pas être vide' : '';
+  if (!m) return false;
+  el.value = f === 'amount' ? num(x.amount) : x[f] || ''; toast(m + '. L’ancienne valeur est gardée.'); return true;
+}
+// « + Recette fixe » (et retrait fixe d'un compte épargne) : rien n'est créé avant l'enregistrement
+function fixNew(t, k) {
+  const inc = t === 'incomes';
+  formDialog({ title: inc ? 'Nouvelle recette fixe' : 'Nouvelle charge fixe', intro: 'Ajoutée à ' + mlab(k) + ' et aux mois suivants.',
+    fields: [{ id: 'name', label: 'Nom', ph: inc ? 'ex. Salaire' : 'ex. Retrait mensuel' }, { id: 'amount', label: 'Montant', type: 'num', ph: '0,00' }, { id: 'day', label: 'Jour du mois (facultatif)', ph: 'ex. 5' }], ok: 'Ajouter',
+    onSave: v => {
+      if (!v.name) return bad('name', 'Donne un nom');
+      if (!(v.amount > 0)) return bad('amount', 'Indique un montant');
+      const m = dayErr(v.day); if (m) return bad('day', m);
+      const n = { tmplId: uid(), date: day(v.day), name: v.name, amount: r2(v.amount) }, ic = inc && !isSavAcc() ? incAuto(v.name) : '';
+      if (ic) n.icat = ic; if (!inc) Object.assign(n, { cat: S.categories[0] || 'Autre', isDivided: false });
+      mutate(() => tplAdd(t, n, k), (inc ? 'Recette' : 'Charge') + ' fixe ajoutée : ' + v.name);
+    } });
+  $('f_day').inputMode = 'numeric';
+}
+
+/* ---------- Statut selon la date : une date à venir n'est pas encore payée, sauf si la personne touche le statut ---------- */
+const isLater = (k, d) => k > nowK() || (k === nowK() && parseInt(d) > today());
+function autoStatus() {
+  if (!P || P.stT || P.type === 'xfer') return;
+  const ok = P.st0 && !isLater(ck(), P.d.date), inc = P.type === 'incomes'; if (isPaid(P.d, P.type) === ok) return;
+  P.d.status = ok ? (inc ? 'Reçu' : 'Payé') : (inc ? 'En attente' : 'Prévu');
+  const b = document.querySelector('#panel [data-p=status]');
+  if (b) { b.classList.toggle('ok', ok); b.textContent = ok ? '✓ ' + P.d.status : inc || isSavAcc() ? '○ En attente' : '○ À payer'; }
+  $$('#panel [data-p=spaid]').forEach(x => x.classList.toggle('on', (x.dataset.v === '1') === ok));
+}
+
+/* ---------- 3. Question avant de perdre une saisie ---------- */
+const pKey = () => { const d = P.d; return JSON.stringify([d.amount, d.name, d.email, d.site, d.img, d.cmName, d.cmPart].map(x => x || '').concat(P.isNew ? [] : [d.date, d.status, d.cat, d.icat, d.isDivided, d.cmWho, P.cm, P.comp, P.repeat, P.cur, P.trip, P.every, P.icon].map(x => x || ''))); };
+const pDirty = () => !!P && P.key0 != null && pKey() !== P.key0;
+const askDrop = () => ask('Ce que tu as saisi n’est pas enregistré.', { title: 'Abandonner la saisie ?', ok: 'Abandonner', no: 'Continuer la saisie', danger: 1 });
+function leavePanel() { if (!pDirty()) return closePanel(); const p = P; askDrop().then(y => { if (y && P === p) closePanel(); }); }
+const topDlg = () => { const L = [...document.querySelectorAll('dialog[open]')]; return L.sort((a, b) => (a._n || 0) - (b._n || 0)).pop() || null; };
+let dlgN = 0;
+{ const show = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function () { this._n = ++dlgN; this._dirty = false; return show.call(this); }; }
+document.addEventListener('input', e => {
+  const t = e.target, d = t.closest?.('dialog,#panel'); if (!d) return;
+  if (t.closest('form') && d.id !== 'panel') d._dirty = true;
+  if (t.classList.contains('ko') || d.querySelector('.ferr')) badClear(d);
+}, true);
+const dropDlg = (d, go_) => askDrop().then(y => { if (!y || !d.open) return; d._dirty = false; go_(); });
+document.addEventListener('click', e => {
+  const x = e.target.closest?.('dialog [data-x]'), d = x?.closest('dialog'); if (!d?._dirty || !x.closest('form')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); dropDlg(d, () => x.click());
+}, true);
+document.addEventListener('cancel', e => { const d = e.target; if (d._dirty && d.querySelector?.('form')) { e.preventDefault(); e.stopImmediatePropagation(); dropDlg(d, () => d.close()); } }, true);
+addEventListener('beforeunload', e => { if (pDirty() || document.querySelector('dialog[open]')?._dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- 4. Retour ----------
+   L'historique du navigateur porte une entrée par écran quitté et une par fenêtre ouverte (history.state.n). NAV = écrans quittés.
+   navSync remet l'historique au bon niveau après chaque changement ; popstate fait les pas en arrière demandés. */
+const NAV = []; let navCur = null, navGoal = null, navT = 0, navG = 0, navOn = false;
+const navPlace = () => ({ view: UI.view, pea: UI.pea || null, etf: UI.etf || null, liv: UI.liv || null, prj: UI.prj || null, ti: UI.ti || null, titres: !!UI.titres, tiFrom: UI.tiFrom, y: 0 });
+const navKey = p => [p.view, p.pea, p.etf, p.liv, p.prj, p.ti, p.titres].join('|');
+const navDepth = () => (loaded ? NAV.length : 0) + document.querySelectorAll('dialog[open]').length + (P ? 1 : 0) + ($('accmenu') ? 1 : 0);
+const navState = () => history.state?.n || 0;
+const navSoon = () => { clearTimeout(navT); navT = setTimeout(navSync, 0); };
+function navTrack() {
+  if (!loaded) { NAV.length = 0; navCur = null; return; }
+  const p = navPlace(); if (!navCur) { navCur = p; return; }
+  if (navKey(p) === navKey(navCur)) return;
+  const i = NAV.length - 1;      // « ‹ » d'une fiche vers son écran : un pas en moins, pas un pas de plus
+  if (i >= 0 && p.view === navCur.view && navKey(NAV[i]) === navKey(p)) NAV.pop(); else { NAV.push(navCur); if (NAV.length > 25) NAV.shift(); }
+  navCur = p;
+}
+function navSync() {
+  if (!navOn || navGoal != null) return;
+  navTrack(); const want = navDepth(), have = navState();
+  if (want > have) for (let n = have + 1; n <= want; n++) history.pushState({ n }, '');
+  else if (want < have) { navGoal = want; history.go(want - have); clearTimeout(navG); navG = setTimeout(() => { navGoal = null; navSoon(); }, 1500); }      // l'entrée en trop est retirée ; popstate confirme
+}
+// Un pas en arrière ; false = une question est posée, on s'arrête là
+function navBack() {
+  const d = topDlg();
+  if (d) { const dirty = d._dirty && d.querySelector('form'); if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close(); return !dirty; }
+  if ($('accmenu')) { $('accmenu').remove(); return true; }
+  if (P) { const q = pDirty(); leavePanel(); return !q; }
+  let p = NAV.pop(); while (p && ((p.view === 'budgets' && isSavAcc()) || (p.view === 'epargne' && !featOn('epargne')))) p = NAV.pop();
+  if (!p) return false;
+  const { y, ...u } = p; Object.assign(UI, u); navCur = p; try { localStorage.setItem('bt', p.view); } catch (e) {}
+  render(); scrollTo({ top: y }); return true;
+}
+addEventListener('popstate', () => {
+  if (!navOn) return; if (navGoal != null) { const own = navState() === navGoal; navGoal = null; if (own) return navSoon(); }
+  navTrack(); const n = navState(); let i = 0; while (navDepth() > n && i++ < 30) if (!navBack()) break;
+  navSoon();
+});
+addEventListener('scroll', () => { if (navCur && !P && !topDlg() && navKey(navPlace()) === navKey(navCur)) navCur.y = scrollY; }, { passive: true });
+function navStart() {
+  if (navOn) return; navOn = true;
+  new MutationObserver(navSoon).observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true });
+  new MutationObserver(navSoon).observe(document.body, { childList: true });      // menu des comptes
+  navSoon();
+}
+
+/* ---------- Montants masqués : les champs aussi (floutés jusqu'à ce qu'on écrive dedans) ---------- */
+document.addEventListener('input', e => { if (e.target.matches?.('input')) e.target.classList.add('seen'); }, true);
+document.addEventListener('focusout', e => e.target.classList?.remove('seen'), true);
+const maskSelects = root => { const L = root.nodeType === 1 ? [...root.querySelectorAll('select'), ...(root.matches('select') ? [root] : [])] : []; L.forEach(s => { MONEY.lastIndex = 0; if ([...s.options].some(o => { MONEY.lastIndex = 0; return MONEY.test(o.textContent); })) s.classList.add('masq'); }); };
 
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
@@ -9209,7 +9398,7 @@ function newAccountDialog(kind) {
       { id: 'email', label: 'Partager avec (facultatif)', ph: 'email de l\'autre personne', hint: 'Pour un compte joint. Tu pourras aussi inviter plus tard.' }],
     ok: 'Créer',
     onSave: v => {
-      if (!v.name) { toast('Donne un nom au compte'); return false; }
+      if (!v.name) return bad('name', 'Donne un nom au compte');
       createAccount({ name: v.name, bank: v.bank, site: cleanSite(v.site) || guessSite(v.bank, v.name), color: (ACOL.find(c => c[0] === v.color) || ACOL[0])[1], kind: v.kind === 'Épargne' ? 'epargne' : 'courant' }).then(id => {
         if (v.email) inviteMember(v.email, id, v.name).then(() => toast('Compte créé · invitation envoyée à ' + v.email)).catch(e => toast(e.message));
         else toast('Compte « ' + v.name + ' » créé');
@@ -9266,7 +9455,7 @@ document.addEventListener('change', ev => {
 document.addEventListener('click', ev => {
   const pb = ev.target.closest('#panel [data-p]');
   if (pb && P) return panelClick(pb);
-  if (ev.target.id === 'scrim') return closePanel();
+  if (ev.target.id === 'scrim') return leavePanel();
   const b = ev.target.closest('[data-view],[data-a]'); if (!b || !loaded) return;
   if (b.dataset.view) { if (b.dataset.pt) UI.pt = b.dataset.pt; return go(b.dataset.view); }
   const a = b.dataset.a, k = ck(), m = month(k), t = b.dataset.t, id = b.dataset.id;
@@ -9395,12 +9584,10 @@ document.addEventListener('click', ev => {
     case 'import': return $('file').click();
     case 'reset': return ask('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n’est pas supprimé.', { ok: 'Tout effacer', danger: 1 }).then(yes => { if (!yes) return;
       backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
-    case 'addcat': { const v = $('newcat').value.trim(); if (!v || S.categories.includes(v)) return toast('Catégorie vide ou déjà existante'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
+    case 'addcat': { const v = $('newcat').value.trim(); const has = S.categories.find(c => norm(c) === norm(v)); if (!v || has) return toast(v ? 'La catégorie « ' + has + ' » existe déjà' : 'Écris le nom de la catégorie'); return mutate(() => S.categories.push(v), 'Catégorie ajoutée'); }
     case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
-    case 'tadd': { if (t === 'expenses' && !isSavAcc()) return cfForm(); const n = t === 'expenses' ? { tmplId: uid(), date: '', cat: S.categories[0] || 'Autre', name: 'Nouvelle charge', amount: 0, isDivided: false }
-        : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
-      return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
-    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
+    case 'tadd': return t === 'expenses' && !isSavAcc() ? cfForm() : fixNew(t, k);
+    case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), x.name + ' : compté en entier, ' + eur(x.amount)); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, x.name + (x.isDivided ? ' : compté en entier, ' : ' : moitié seulement, ') + eur(x.isDivided ? x.amount : num(x.amount) / 2)); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
     case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
@@ -9416,6 +9603,7 @@ document.addEventListener('input', ev => {
     if (el.dataset.pf === 'name' && (P.type === 'expenses' || P.type === 'xfer')) { const c = autoCat(el.value); if (c && c !== P.d.cat) { P.d.cat = c; $$('#panel [data-p=cat]').forEach(b => b.classList.toggle('on', b.dataset.v === c)); } }
     if (el.dataset.pf === 'name' && P.type === 'incomes') incNameTyped(el.value);
     if (el.dataset.pf === 'name' && P.type === 'expenses' && cmApplyDef()) cmBoxPaint();
+    if (el.dataset.pf === 'date') autoStatus();
     if (el.dataset.pf === 'email') xfLookupSoon();
     if (el.dataset.pf === 'amount') fxPaint();
     if (el.dataset.pf === 'amount' && P.type === 'xfer') triPaint();
@@ -9447,8 +9635,8 @@ document.addEventListener('change', ev => {
   const tr = el.closest('[data-tpl]'), f = el.dataset.f;
   if (tr && (f === 'every' || f === 'anchor')) { const t0 = S.templates.expenses.find(y => y.tmplId === tr.dataset.id), n = f === 'every' ? +el.value : t0.every, an = f === 'anchor' ? el.value : t0.anchor; return setTimeout(() => setFrequency(tr.dataset.id, n, an), 0); }
   if (tr && f) {
-    let v = el.value; if (f === 'amount') v = Math.max(0, parseAmt(v)); if (f === 'date') v = day(v); if (f === 'site') v = cleanSite(v);
-    const ty = tr.dataset.tpl, x = S.templates[ty].find(y => y.tmplId === tr.dataset.id);
+    const ty = tr.dataset.tpl, x = S.templates[ty].find(y => y.tmplId === tr.dataset.id); if (fixRefuse(el, f, x)) return;
+    let v = el.value; if (f === 'amount') v = parseAmt(v); if (f === 'date') v = day(v); if (f === 'name') v = v.trim(); if (f === 'site') v = cleanSite(v);
     const c = f === 'name' && ty === 'expenses' ? autoCat(v) : null;
     const ic = f === 'name' && ty === 'incomes' && !x.icat && !incXfer(x) && !isSavAcc() ? incAuto(v) : '';
     const old = { name: x.name, amount: x.amount, isDivided: x.isDivided };
@@ -9471,7 +9659,7 @@ function importFile(f) {
 document.addEventListener('keydown', e => {
   if (!loaded) return;
   if (e.key === 'Escape' && $('accmenu')) return $('accmenu').remove();
-  if (e.key === 'Escape' && P) return closePanel();
+  if (e.key === 'Escape' && P && !document.querySelector('dialog[open]')) return leavePanel();
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing && undoSnap) { e.preventDefault(); return undo(); }
   if (typing || P || $('dlg').open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -9485,6 +9673,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { 
 /* ---------- Démarrage ---------- */
 try { const v = localStorage.getItem('bt'); if (VIEWS.some(x => x[0] === v)) UI.view = v; } catch (e) {}
 showScreen('loading');
+navStart();
 
 </script>
 </body>
