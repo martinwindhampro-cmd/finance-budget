@@ -11,16 +11,17 @@ function frequents(max = 6) {
   }));
   return [...seen.values()].filter(x => x.n >= 2).sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : -1)).slice(0, max);
 }
-function quickHTML() {
+function quickHTML(slim) {      // slim : sans titre, seulement tant que le libellé est vide
   if (!P || P.type === 'xfer' || P.d.xfer) return '';
   const F = P.isNew && P.type === 'expenses' && !isSavAcc() ? frequents() : [];
+  if (slim) return F.length ? `<div class="chips freq" id="pn-freq" role="group" aria-label="Dépenses fréquentes"${P.d.name ? ' hidden' : ''}>${F.map((f, i) => `<button type="button" class="chip" data-p="freq" data-v="${i}">${esc(f.name)}</button>`).join('')}</div>` : '';
   return F.length ? `<div class="fl">Fréquentes<div class="chips freq">${F.map((f, i) => `<button type="button" class="chip" data-p="freq" data-v="${i}">${esc(f.name)}</button>`).join('')}</div></div>` : '';
 }
 // Actions de la fiche propres aux nouveautés ; renvoie true si l'action a été traitée
 function quickAction(b) {
   if (b.dataset.p === 'freq') {
     const f = frequents()[+b.dataset.v];
-    if (f) { P.d.name = f.name; const cat = autoCat(f.name); if (cat) P.d.cat = cat; paintPanel(); $('pn-a')?.focus(); }
+    if (f) { P.d.name = f.name; catTyped(f.name); if (cmApplyDef() && P.cm !== 'none') P.more = true; paintPanel(); $('pn-a')?.focus(); }
     return true;
   }
   return false;

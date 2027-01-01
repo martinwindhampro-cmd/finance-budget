@@ -48,13 +48,13 @@ function incTotals(keys) {
 /* ---------- Dans la fiche d'une recette ---------- */
 function incChipsHTML(d) {
   const L = d.icat && !incCats().includes(d.icat) ? [d.icat, ...incCats()] : incCats();
-  return `<div class="fl">Catégorie${incXfer(d) ? ' <small style="font-weight:500;color:var(--mute)">avec une catégorie, ce virement compte comme une recette</small>' : ''}<div class="chips">${incXfer(d) ? `<button class="chip cat${d.icat ? '' : ' on'}" style="--c:#0EA5E9" data-p="icat" data-v="" aria-pressed="${!d.icat}"><i></i>Aucune (simple transfert)</button>` : ''}${L.map(c => `<button class="chip cat${c === d.icat ? ' on' : ''}" style="--c:${incInfo(c).col}" data-p="icat" data-v="${esc(c)}" aria-pressed="${c === d.icat}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
+  return `<div class="fl">Catégorie${incXfer(d) ? ' <small style="font-weight:500;color:var(--mute)">avec une catégorie, ce virement compte comme une recette</small>' : ''}<div class="chips" id="pn-cats">${incXfer(d) ? `<button class="chip cat${d.icat ? '' : ' on'}" style="--c:#0EA5E9" data-p="icat" data-v="" aria-pressed="${!d.icat}"><i></i>Aucune (simple transfert)</button>` : ''}${L.map(c => `<button class="chip cat${c === d.icat ? ' on' : ''}" style="--c:${incInfo(c).col}" data-p="icat" data-v="${esc(c)}" aria-pressed="${c === d.icat}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="allcat">Toutes…</button><button class="chip" data-p="addcat">+ Nouvelle</button></div>
     ${P.addCat ? '<span style="display:flex;gap:8px"><input class="in" id="pn-nc" maxlength="40" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>' : ''}</div>`;
 }
 function incNameTyped(v) {
   if (P.icT || isSavAcc() || incXfer(P.d)) return;                   // choisie à la main : on n'y touche plus
   const c = incAuto(v); if (!c || c === P.d.icat) return;
-  P.d.icat = c; $$('#panel [data-p=icat]').forEach(b => { const on = b.dataset.v === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  P.d.icat = c; $$('#panel [data-p=icat]').forEach(b => { const on = b.dataset.v === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); catShort();
 }
 
 /* ---------- La liste (Paramètres › Ce compte) ---------- */

@@ -20,8 +20,8 @@ run(async () => {
   console.log('— 3. Statut selon la date');
   const last = E('dim(nowK())'), fut = last > E('today()');
   E("openPanel('expenses')"); ok('Aujourd’hui : payé', E('P.d.status') === 'Payé');
-  if (fut) { await type(w, '#pn-d', String(last)); ok('Date à venir : à payer', E('P.d.status') === 'Prévu' && /À payer/.test(text(w, '#panel [data-p=status]'))); await type(w, '#pn-d', String(E('today()'))); ok('Date du jour : de nouveau payé', E('P.d.status') === 'Payé');
-    await click(w, '#panel [data-p=status]'); await click(w, '#panel [data-p=status]'); await type(w, '#pn-d', String(last)); ok('Statut choisi à la main : gardé', E('P.d.status') === 'Payé'); }
+  if (fut) { await type(w, '#pn-d', String(last)); ok('Date à venir : à payer', E('P.d.status') === 'Prévu' && $q(w, '#panel [data-p=spaid][data-v="0"]').classList.contains('on')); await type(w, '#pn-d', String(E('today()'))); ok('Date du jour : de nouveau payé', E('P.d.status') === 'Payé');
+    await click(w, '#panel [data-p=spaid][data-v="1"]'); await type(w, '#pn-d', String(last)); ok('Statut choisi à la main : gardé', E('P.d.status') === 'Payé'); }
   E('closePanel()'); E("cur=keyDate(shiftK(nowK(),1));render();openPanel('incomes')"); ok('Mois prochain : en attente', E('P.d.status') === 'En attente'); E("closePanel();cur=keyDate(shiftK(nowK(),-1));render();openPanel('expenses')"); ok('Mois passé : payé', E('P.d.status') === 'Payé'); E('closePanel();cur=keyDate(nowK());render()');
 
   if (fut) { const b2 = await w.eval("createAccount({name:'Joint'})"); await wait(300); E(`openPanel('expenses');P.type='xfer';P.xk='acc';P.dest='${b2}';P.d.amount='50';P.d.date=String(dim(nowK()));P.d.name='Plus tard';paintPanel()`); await click(w, '#panel [data-p=save]'); await wait(900);

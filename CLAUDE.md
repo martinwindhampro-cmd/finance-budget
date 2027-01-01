@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v75`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v76`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v76 — fiche de saisie simplifiée** (`app42.js` nouveau, juste après `app41.js` ; `app3/4/7/9/17/26/38/40.js`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; test `t87`, `t84` adapté) :
+> • **Ordre de `paintPanel`** : montant, libellé, catégorie, « Quand ? » (`whenHTML`), statut (`statusHTML`, `data-p="spaid"`, plus de `data-p="status"`), puis « Plus d'options » (`#pn-more`, `moreHTML`) : devise, partage, icône, répétition. La partie s'ouvre seule si une option est déjà réglée (`moreOn`) : toute nouvelle option s'ajoute là et dans `moreOn`. Tenir sur un écran de 390 × 844.
+> • **Catégories** : la choisie, les plus utilisées, « Toutes… » (`catShort` cache les autres, elles restent dans la page). Dépense sans catégorie connue = « Autre », jamais la première de la liste. Proposition d'après le libellé (`catTyped`) abandonnée si la personne a choisi (`P.catT`) ou si le libellé ne correspond plus.
+> • **Entrée** enregistre ; depuis le montant, elle va d'abord au libellé s'il est vide ; dans l'email d'un virement, elle n'envoie rien.
+> • Dans la fiche, redessiner avec `paintKeep()` (garde la position et le focus). Mode simple et virements : présentation inchangée.
 > **v75 — plus de faux « Modifications d'un autre appareil »** (`app1.js` ; règles et `MIN_COMPAT` **inchangés** ; test `t86`) :
 > • **Cause** : Firestore livrait une de nos anciennes versions après l'envoi suivant ; elle passait pour une modification extérieure (faux message, « Annuler » perdu, ligne qui disparaît un instant).
 > • **Maintenant** : `sendKeys` rend `{out, st, was}` ; `stampOf` = qui + quand. `onRemote(clé, texte, marque)` ignore une version seulement si la marque **et** le texte sont ceux d'une version déjà remplacée par un de nos envois (`oldV`, 12 par clé). Tout nouvel appel à `onRemote` doit passer la marque.
@@ -235,7 +240,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app41` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app42` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 

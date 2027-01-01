@@ -693,6 +693,15 @@ details.card summary.sumrow{display:flex;justify-content:space-between;align-ite
 /* erreur sous le champ (app40, bad) */
 .ferr{display:block;color:var(--bad);font-size:calc(13*var(--u));font-weight:700;line-height:1.35;text-align:left}
 .in.ko{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 25%,transparent)}
+.pbody [hidden]{display:none!important}
+.fxl{text-align:center;margin-top:-8px}.fxl:empty{display:none}
+.chips.freq{flex:none}
+.chip.day.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.chips #pn-d{width:118px;min-height:44px}
+.pmore{border-top:1px solid var(--line)}.pmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;color:var(--acc)}.pmore>summary::-webkit-details-marker{display:none}
+.pmore>summary span{display:flex;flex-direction:column;gap:2px;font-size:calc(14*var(--u))}.pmore>summary small{color:var(--mute);font-weight:500}.pmore[open]>summary svg{transform:rotate(180deg)}
+.pmin{display:flex;flex-direction:column;gap:18px;padding-top:6px}
+@media (max-width:900px){.pbody{gap:14px;padding:18px 24px}}
 .amt:has(.ko){color:var(--bad)}.amt + .ferr{text-align:center}
 body.discret .masq{filter:blur(7px);user-select:none}
 body.discret canvas{filter:blur(10px)}

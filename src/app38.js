@@ -7,7 +7,7 @@ const cfTpl = () => F.tid ? S.templates.expenses.find(x => x.tmplId === F.tid) :
 const cfLike = () => ({ tmplId: F.tid, name: F.name, amount: parseAmt(F.amount), cat: F.cat, date: day(F.date), site: F.site, img: F.img, every: F.every, anchor: F.anchor });
 function cfForm(pre = {}) {
   const t = pre.tid && S.templates.expenses.find(x => x.tmplId === pre.tid), L = t && mbLinked(active, t.tmplId), isB = isShared();
-  F = { tid: t?.tmplId, acc: active, name: t?.name || pre.name || '', amount: fmtIn(t ? t.amount : pre.amount ?? ''), date: String(t?.date ?? pre.date ?? ''), cat: t?.cat || pre.cat || S.categories[0] || 'Autre', every: t?.every || +pre.every || 1, anchor: t?.anchor || nowK(), site: t?.site || pre.site, img: t?.img || pre.img,
+  F = { tid: t?.tmplId, acc: active, name: t?.name || pre.name || '', amount: fmtIn(t ? t.amount : pre.amount ?? ''), date: String(t?.date ?? pre.date ?? ''), cat: t?.cat || pre.cat || 'Autre', every: t?.every || +pre.every || 1, anchor: t?.anchor || nowK(), site: t?.site || pre.site, img: t?.img || pre.img,
     paid: !!pre.paid, catT: !!pre.name, share: !!t || (isB && S.templates.expenses.some(x => x.mb)), auto: L ? !L.t.nc : !t?.mb?.na, parts: null, src: '', dup: MB_NEW, rep: FX_YES, who: '', how: 1 };
   if (t?.mb) F.parts = mbMembers(active).map(p => { const h = t.mb.parts.find(x => x.u === p.u); return h ? num(h.ask || h.amt) : 0; });
   cfPaint(); const d = $('dlg'); d.onclick = null; if (!d.open) d.showModal(); if (!F.tid) $('f_nom')?.focus();
