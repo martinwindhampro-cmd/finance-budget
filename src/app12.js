@@ -410,5 +410,5 @@ function bkShow(s) {
 function bkNoteHTML() {
   if (!featOn('releve')) return '';
   const r = month(ck()).rec;
-  return `<button class="btn bkbtn" data-a="bank-check">🏦 Relevés & pointage${r?.at ? `<small>${r.done || (r.gap === 0 && !r.todo) ? '✓ pointé le ' + fmtD(r.at) + (r.gap ? ' · écart ' + eur(c2e(r.gap)) + ' validé' : '') : (r.todo || '?') + ' point(s) à vérifier · ' + fmtD(r.at)}</small>` : '<small>Excel, CSV, OFX ou QIF de ta banque</small>'}</button>`;
+  return `<button class="btn bkbtn" data-a="bank-check">🏦 Relevés & pointage${r?.at ? `<small>${r.done || (r.gap === 0 && !r.todo) ? '✓ pointé le ' + fmtD(r.at) + (r.gap ? ' · écart ' + eur(c2e(r.gap)) + ' validé' : '') : (r.todo || '?') + ' point(s) à vérifier · ' + fmtD(r.at)}</small>` : '<small>Excel, CSV, OFX, QIF</small>'}</button>`;
 }
