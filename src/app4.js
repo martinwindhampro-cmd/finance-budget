@@ -129,7 +129,7 @@ document.addEventListener('click', ev => {
     case 'bk-list': return listBackups();
     case 'bk-res': return restoreBackup(id);
     case 'bk-dl': { const v = bkCache[id]; if (v) backupText(v).then(dd => download('budget_sauvegarde_' + id.replace('old_', '').slice(0, 10) + '.json', JSON.stringify(JSON.parse(dd), null, 2), 'application/json')).catch(() => toast('Sauvegarde illisible')); return; }
-    case 'export': download('budget_perso_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(JSON.parse(snapshot()), null, 2), 'application/json'); return toast('Export téléchargé');
+    case 'export': download('budget_perso_' + todayISO() + '.json', JSON.stringify(JSON.parse(snapshot()), null, 2), 'application/json'); return toast('Export téléchargé');
     case 'import': return $('file').click();
     case 'reset': return ask('Effacer TOUT ton budget ? Une sauvegarde sera faite juste avant. Ton compte n’est pas supprimé.', { ok: 'Tout effacer', danger: 1 }).then(yes => { if (!yes) return;
       backupNow('avant réinitialisation'); allowDeletes = true; mutate(() => { S = normalize(fresh()); }, 'Budget réinitialisé'); });
@@ -137,7 +137,7 @@ document.addEventListener('click', ev => {
     case 'delcat': { const c = S.categories[+b.dataset.i]; return ask(`Supprimer la catégorie « ${c} » ? Les mouvements existants la gardent.`, { ok: 'Supprimer', danger: 1 }).then(yes => yes && mutate(() => S.categories.splice(+b.dataset.i, 1), 'Catégorie supprimée')); }
     case 'tadd': return t === 'expenses' && !isSavAcc() ? cfForm() : fixNew(t, k);
     case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), x.name + ' : compté en entier, ' + eur(x.amount)); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, x.name + (x.isDivided ? ' : compté en entier, ' : ' : moitié seulement, ') + eur(x.isDivided ? x.amount : num(x.amount) / 2)); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
-    case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
+    case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); const nm = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), what = tr.dataset.tpl === 'incomes' ? 'la recette fixe' : 'la charge fixe'; return ask('Supprimer ' + what + (nm?.name ? ' « ' + nm.name + ' » (' + eur(nm.amount) + ')' : '') + ' ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
   }
@@ -163,7 +163,7 @@ document.addEventListener('input', ev => {
   }
   if (el.dataset.sv) {                                          // simulateur : mise à jour en direct
     const p = sv(), f = el.dataset.sv; p[f] = parseFloat(el.value) || 0; if (f === 'years') p.years = Math.min(60, Math.max(1, p.years));
-    const l = $$(`[data-svl="${f}"]`)[0]; if (l) l.textContent = String(p[f]).replace('.', ',') + el.dataset.u;
+    const l = $$(`[data-svl="${f}"]`)[0]; if (l) l.textContent = String(p[f]).replace('.', ',') + svUnit(f, p[f], el.dataset.u);
     svResults();
   }
 });

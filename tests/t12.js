@@ -40,8 +40,8 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
   { const txt=A.document.getElementById('v-epargne').textContent; ok('Carte objectif : 17 %, 100 €/mois',/17\s%/.test(txt)&&/100\s€\s\/ mois/.test(txt)); }
   click(A,`[data-a=prj-open][data-id="${g.id}"]`); click(A,`[data-a=goal-add][data-id="${g.id}"]`);      // v67 : la carte ouvre la fiche du projet
   A.document.getElementById('f_amt').value='500'; A.document.getElementById('g-out').checked=true; A.document.querySelector('#dlg form').dispatchEvent(new A.Event('submit',{cancelable:true})); await wait(50);
-  ok('Ajout 500 € → atteint 🎉',ev(A,"goalInfo(U.goals[0]).done")===true&&/Objectif atteint/.test(A.document.getElementById('v-epargne').textContent));
-  ok('Option : dépense ajoutée sur le compte',ev(A,"month(nowK()).expenses.some(e=>e.name==='Objectif : PS5'&&e.amount===500)"));
+  ok('Ajout 500 € → atteint 🎉',ev(A,"goalInfo(U.goals[0]).done")===true&&/Projet financé/.test(A.document.getElementById('v-epargne').textContent));
+  ok('Option : dépense ajoutée sur le compte',ev(A,"month(nowK()).expenses.some(e=>e.name==='Projet : PS5'&&e.amount===500)"));
   await wait(900); ok('Objectifs enregistrés dans le profil',(shared.store.get('users/uA').goals||[]).length===1);
   // ---- Crédit
   ev(A,"go('budgets')"); click(A,'[data-a=loan-new]');

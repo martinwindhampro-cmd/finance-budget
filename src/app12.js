@@ -277,6 +277,7 @@ function bkLine(b, acts = '') {
   return `<div class="row bkl"><span class="bkd">${b.date.slice(8, 10)}/${b.date.slice(5, 7)}</span><span class="rt"><span class="rn" title="${esc(b.label)}">${esc(bkShow(b.label))}</span></span><b class="num ${b.amt > 0 ? 'pos' : ''}">${b.amt > 0 ? '+' : ''}${eur(c2e(b.amt))}</b>${acts ? `<span class="chips">${acts}</span>` : ''}</div>`;
 }
 const aLbl = a => `${esc(a.label)}${a.day ? ' · le ' + a.day : ''}`;
+// `imp` = effet sur l'écart (banque − app). `op` = la carte parle d'un mouvement de l'app : elle affiche son signe à lui (une dépense reste en « − »)
 // Chaque écart = une carte : une proposition (corriger, ajouter…) ou « C'est normal ✓ » pour le valider
 function bkItems(R, V, rest) {
   const I = [], d2 = b => b.date.slice(8, 10) + '/' + b.date.slice(5, 7), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + eur(c2e(Math.abs(v)));
@@ -290,12 +291,12 @@ function bkItems(R, V, rest) {
     body: bkLine(p.b), acts: `<button class="btn sm p" data-fix="${p.a.x.id}" data-t="${p.a.t}" data-v="${Math.abs(p.b.amt)}"${p.a.paid ? '' : ' data-pay="1"'}>Corriger à ${eur(c2e(Math.abs(p.b.amt)))}</button>` }));
   R.bOnly.forEach(b => I.push({ key: 'b:' + b.h, ic: '🏦', t: 'Pas noté dans l\'app', s: bkShow(b.label), imp: b.amt, body: bkLine(b), acts: `<button class="btn sm p" data-add="${b.i}">Ajouter</button>` }));
   R.unpaid.forEach(p => I.push({ key: 'u:' + p.b.h, ic: '⏳', t: 'Passé en banque, « à payer » dans l\'app', s: p.a.label, imp: p.b.amt + (p.b2 ? p.b2.amt : 0), body: bkLine(p.b), acts: `<button class="btn sm p" data-paid="${p.a.x.id}" data-t="${p.a.t}">Marquer ${p.a.t === 'incomes' ? 'reçu' : 'payé'}</button>` }));
-  R.aOnly.filter(a => a.paid && !V.after.includes(a) && !R.pend.includes(a)).forEach(a => I.push({ key: 'a:' + a.x.id, ic: '📱', t: 'Pas dans le relevé : ' + a.label, s: 'Oubli, doublon, ou pas encore passé ?', imp: a.t === 'expenses' ? cents(cash(a.x)) : -a.amt, body: appRow(a),
+  R.aOnly.filter(a => a.paid && !V.after.includes(a) && !R.pend.includes(a)).forEach(a => I.push({ key: 'a:' + a.x.id, ic: '📱', t: 'Pas dans le relevé : ' + a.label, s: 'Oubli, doublon, ou pas encore passé ?', imp: a.t === 'expenses' ? cents(cash(a.x)) : -a.amt, op: 1, body: appRow(a),
     acts: `<button class="btn sm" data-unpaid="${a.x.id}" data-t="${a.t}">Pas encore passé</button><button class="btn sm" data-open="${a.x.id}" data-t="${a.t}">Voir</button>` }));
   R.half.filter(h => !h.r).forEach(h => I.push({ key: 'h:' + h.p.a.x.id, ic: '½', t: '« ½ Partagé » sans remboursement : ' + h.p.a.label, s: `−${eur(c2e(Math.abs(h.p.a.amt)))} à la banque, ${eur(eff(h.p.a.x))} dans l'app`, imp: -h.gap, body: bkLine(h.p.b), acts: `<button class="btn sm p" data-unhalf="${h.p.a.x.id}">Enlever ½</button>` }));
   // cas reconnus comme normaux : un clic pour valider
   const pend = R.pend.filter(a => !V.after.includes(a));
-  if (pend.length) I.push({ key: 'p:' + pend.map(a => a.x.id).sort().join(','), ic: '⏳', ok: 1, t: `Paiements carte pas encore débités (${pend.length})`, s: 'Notés à l\'avance : la banque les débite 1 à 3 jours après', imp: pend.reduce((s, a) => s + cents(cash(a.x)), 0), body: pend.map(appRow).join('') });
+  if (pend.length) I.push({ key: 'p:' + pend.map(a => a.x.id).sort().join(','), ic: '⏳', ok: 1, t: `Paiements carte pas encore débités (${pend.length})`, s: 'Notés à l\'avance : la banque les débite 1 à 3 jours après', imp: pend.reduce((s, a) => s + cents(cash(a.x)), 0), op: 1, body: pend.map(appRow).join('') });
   if (R.prevInfo && rest != null) {
     const pmn = mlab(kAdd(R.k, -1)).split(' ')[0].toLowerCase(), mn = mlab(R.k).split(' ')[0].toLowerCase();
     const body = R.prevm.map(p => `<div class="row bkl"><span class="bkd">${d2(p.b)}</span><span class="rt"><span class="rn">${esc(p.a.label)}</span><span class="rs">noté le ${p.a.day || '?'} ${mn} · passé le ${d2(p.b)} : ${esc(bkShow(p.b.label))}</span></span><b class="num ${p.b.amt > 0 ? 'pos' : ''}">${p.b.amt > 0 ? '+' : ''}${eur(c2e(p.b.amt))}</b></div>`).join('')
@@ -322,12 +323,12 @@ function bkView() {
   const I = bkItems(R, V, rest), TODO = I.filter(i => !val.has(i.key) && !i.auto), DONE = I.filter(i => val.has(i.key) || i.auto), normal = TODO.filter(i => i.ok);
   const restH = R.prevInfo ? 0 : rest;                                  // avec le mois précédent dans le relevé, le solde au 1er devient une carte
   const done = gap != null && !TODO.length && !restH;
-  const card = (i, v) => `<div class="bki${v ? ' val' : ''}${i.ok ? ' okc' : ''}"><div class="bkih"><span class="bkic">${i.ic}</span><span class="rt"><span class="rn">${esc(i.t)}</span><span class="rs">${esc(i.s)}</span></span>${i.imp ? `<b class="num bkimp">${i.imp > 0 ? '+' : '−'}${eur(c2e(Math.abs(i.imp)))}</b>` : ''}</div>
+  const card = (i, v) => `<div class="bki${v ? ' val' : ''}${i.ok ? ' okc' : ''}"><div class="bkih"><span class="bkic">${i.ic}</span><span class="rt"><span class="rn">${esc(i.t)}</span><span class="rs">${esc(i.s)}</span></span>${i.imp ? `<b class="num bkimp">${(i.op ? -i.imp : i.imp) > 0 ? '+' : '−'}${eur(c2e(Math.abs(i.imp)))}</b>` : ''}</div>
     ${v ? '' : `<details class="bkdet"><summary>Détail</summary>${i.body}${i.why ? `<p class="note" style="font-size:calc(12*var(--u));margin:4px 0 0">${i.why}</p>` : ''}</details>`}
     <div class="chips">${v ? `<span class="note" style="font-size:calc(12*var(--u))">✓ ${i.auto ? 'vérifié automatiquement' : 'validé'}</span>${i.auto ? '' : `<button class="lnk" data-unval="${esc(i.key)}">Annuler</button>`}` : (i.acts || '') + `<button class="btn sm${i.ok ? ' p' : ''}" data-val="${esc(i.key)}">C'est normal ✓</button>`}</div></div>`;
   const d = $('dlg'); d.onclick = null; d.oninput = null; d.onchange = null;
   d.innerHTML = `<div class="dw bkw"><div class="dh"><h2>🏦 Pointage · ${esc(accName())}</h2><button class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
-    ${BK.months.length > 1 ? `<label class="fl" style="margin:0">Mois<select class="in" id="bk-k">${BK.months.map(k => `<option value="${k}" ${k === BK.k ? 'selected' : ''}>${esc(mlab(k))} · ${BK.lines.filter(l => l.date.startsWith(k)).length} op.</option>`).join('')}</select></label>` : `<span class="note">${esc(mlab(BK.k))} · ${R.B.length} opérations du relevé</span>`}
+    ${BK.months.length > 1 ? `<label class="fl" style="margin:0">Mois<select class="in" id="bk-k">${BK.months.map(k => `<option value="${k}" ${k === BK.k ? 'selected' : ''}>${esc(mlab(k))} · ${BK.lines.filter(l => l.date.startsWith(k)).length} op.</option>`).join('')}</select></label>` : `<span class="note">${esc(mlab(BK.k))} · ${R.B.length} opération${R.B.length > 1 ? 's' : ''} du relevé</span>`}
     <div class="bkbal">
       <span><small>Banque${V.lastDay ? ' au ' + V.lastDay + '/' + BK.k.slice(5) : ''}</small><input class="in num" id="bk-bal" inputmode="decimal" placeholder="à saisir" value="${V.bank != null ? fmtIn(c2e(V.bank)) : ''}"></span>
       <span><small>App${V.after.length ? ' (même date)' : ''}</small><b class="num">${eur(c2e(V.app))}</b></span>

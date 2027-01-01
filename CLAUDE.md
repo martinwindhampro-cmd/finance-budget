@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v77`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v78`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v78 — textes, signes, contrastes, mot de passe** (`shell.html`, `app2/3/4/9/10/12/19/20/29/34.js`, `admin.js/html` ; règles et `MIN_COMPAT` **inchangés** ; test `t89`, `t10/t12/t85` adaptés) :
+> • **Couleurs** : texte violet = `--acc-t` (plus clair en sombre), fonds et bordures = `--acc` ; fond rouge avec texte blanc = `--bad-b`, texte rouge = `--bad`. Ne plus écrire `color:var(--acc)`. Tout texte à 4,5 de contraste au moins (`t89` contrôle les couleurs de base).
+> • **Pointage** : `imp` reste l'effet sur l'écart (banque − app) ; `op: 1` = la carte parle d'un mouvement de l'app et affiche son signe (dépense en « − »).
+> • **Mots** : « Paramètres » partout (mode simple compris) ; « projet » dans l'onglet Épargne, « objectif » seulement pour l'objectif d'un compte épargne (`S.goal`). Icônes : nom français dans `ICO_FR`, une icône sans nom n'est pas proposée.
+> • **Question avant de supprimer** : elle nomme la charge, la recette fixe, le crédit ou le placement. **Fichiers exportés** : date locale (`todayISO`).
 > **v77 — mêmes totaux partout dans Historique, budget trop élevé signalé** (`app2.js`, `app3.js` ; règles et `MIN_COMPAT` **inchangés** ; test `t88`) :
 > • **`histMonth(k)`** = recettes reçues et dépenses (`incTotals`, `outTotals`, comme le camembert, « D'où vient l'argent » et le bilan) ; `wInc` / `wOut` = ce qui reste à recevoir et les charges fixes à payer, dits à part. Avant : les tuiles, le tableau, le graphique et le CSV comptaient aussi ce qui n'était pas payé. Tout nouveau total d'Historique passe par là. « Solde fin » compte toujours tout (estimation). Mouvements garde ses tuiles « payé + à payer ».
 > • **Budgets** : `shortHTML(c)` (texte dans la carte Répartition, pas un bandeau `.alert`) quand `c.free` est négatif (pas pour un mois terminé) ; la fenêtre d'un budget dit pendant la saisie ce qui restera ou manquera (`#bud-free`). Rien n'est bloqué.

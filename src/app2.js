@@ -209,13 +209,13 @@ function renderChrome() {
   verifyBar(); updBar(); annBar();
   if (SIMPLE() && !SIMPLE_VIEWS.includes(UI.view)) UI.view = 'accueil';
   askModeOnce();
-  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => [v, SIMPLE() && v === 'parametres' ? 'Réglages' : l, i]).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}${!SIMPLE() && !BAR_VIEWS.includes(v) ? ' nx' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
+  $('navlist').innerHTML = VIEWS.filter(([v]) => !(v === 'budgets' && isSavAcc()) && !(v === 'epargne' && !featOn('epargne')) && (!SIMPLE() || (SIMPLE_VIEWS.includes(v) && (v !== 'fixes' || UI.allSet)))).map(([v, l, i]) => `<button class="nav${UI.view === v ? ' on' : ''}${!SIMPLE() && !BAR_VIEWS.includes(v) ? ' nx' : ''}" data-view="${v}"${UI.view === v ? ' aria-current="page"' : ''}>${svg(i)}<span>${l}</span></button>`).join('');
   $('navplus').innerHTML = navMoreHTML(); document.body.classList.toggle('nofab', !FAB_VIEWS.includes(UI.view));
   const mv = MONTH_VIEWS.includes(UI.view), k = ck(), mn = MN[cur.getMonth()];
   $$('[data-a=prev],[data-a=next]').forEach(b => b.hidden = !mv);
   $$('[data-a=prev]')[0].innerHTML = svg('left', 18, 2.2); $$('[data-a=next]')[0].innerHTML = svg('right', 18, 2.2);
   $('btn-today').hidden = !mv || k === nowK();
-  $('title').textContent = SIMPLE() && UI.view === 'parametres' ? 'Réglages' : UI.view === 'accueil' ? mlab(k) : mv ? `${VIEWS.find(v => v[0] === UI.view)[1]} · ${mn}` : VIEWS.concat(EXTRA_VIEWS).find(v => v[0] === UI.view)[1];
+  $('title').textContent = UI.view === 'accueil' ? mlab(k) : mv ? `${VIEWS.find(v => v[0] === UI.view)[1]} · ${mn}` : VIEWS.concat(EXTRA_VIEWS).find(v => v[0] === UI.view)[1];
   const n = alerts(nowK()).length + unreadCount();
   $('bell').innerHTML = svg('bell') + (n ? `<span class="dot-badge">${n > 9 ? '9+' : n}</span>` : '');
   $('bell').setAttribute('aria-label', n ? `Alertes (${n})` : 'Alertes');

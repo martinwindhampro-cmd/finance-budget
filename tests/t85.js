@@ -12,7 +12,7 @@ run(async () => {
   E("go('budgets')"); ok('Budgets : « Plus » éteint', !cl('.navplus', 'on')); await wait(900);
   await click(w, '[data-a=nav-more]'); await wait(60); w.history.back(); await wait(150); ok('Retour ferme le menu', !$q(w, '#more-dlg').open && E('UI.view') === 'budgets', E('UI.view'));
   E("U.off=['voyages','epargne'];render()"); await click(w, '[data-a=nav-more]'); ok('Fonctions masquées absentes', !/voyages/.test(menu()) && !/Épargne/.test(bar())); $q(w, '#more-dlg').close(); E('U.off=[];render()');
-  E("setMode('simple')"); ok('Mode simple : 3 onglets, sans « Plus »', bar() === 'Accueil,Mouvements,Réglages', bar()); E("setMode('full')");
+  E("setMode('simple')"); ok('Mode simple : 3 onglets, sans « Plus »', bar() === 'Accueil,Mouvements,Paramètres', bar()); E("setMode('full')");
 
   console.log('— Bouton « + »');
   for (const [v, on] of [['accueil', 1], ['mouvements', 1], ['budgets', 1], ['fixes', 0], ['parametres', 0], ['comptes', 0]]) { E(`go('${v}')`); ok(`${v} : ${on ? 'présent' : 'absent'}`, D.body.classList.contains('nofab') === !on); }

@@ -20,7 +20,7 @@ const nk=(()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()
 (async()=>{
   const A=client('robin'); await wait(20); A.eval("innerWidth"); A.__login({uid:'uA',email:'robin@test.fr'}); await wait(400);
   ev(A,"setMode('simple')"); ev(A,"$('dlg').open&&$('dlg').close()");
-  ok('Simple : 3 onglets (Accueil, Mouvements, Réglages)',[...A.document.querySelectorAll('#navlist .nav')].map(b=>b.textContent).join()==='Accueil,Mouvements,Réglages');
+  ok('Simple : 3 onglets (Accueil, Mouvements, Paramètres)',[...A.document.querySelectorAll('#navlist .nav')].map(b=>b.textContent).join()==='Accueil,Mouvements,Paramètres');
   ok('Simple : accueil avec gros boutons',!!A.document.querySelector('#v-accueil [data-a=s-new][data-t=expenses]')&&/Il me reste/.test(A.document.getElementById('v-accueil').textContent));
   click(A,'#v-accueil [data-a=s-new][data-t=expenses]'); ok('Saisie simple ouverte',/C'est quoi/.test(A.document.getElementById('panel').textContent)&&!/Catégorie/.test(A.document.getElementById('panel').textContent));
   ev(A,"P.d.amount='45';P.d.name='Boulangerie';P.d.date='20'"); click(A,'#panel [data-p=spaid][data-v="0"]'); A.document.querySelector('#panel [data-p=repeat]').checked=true; A.document.querySelector('#panel [data-p=repeat]').dispatchEvent(new A.MouseEvent('click',{bubbles:true}));

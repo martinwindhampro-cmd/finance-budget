@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Espace administrateur : seul le code de cette page (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-QsGCQFoQcd//dV1HkxC3V2Zn4bgNlYs1X5XmwbJoKkI=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g3e/YMaRT8tO8D8xvOjYEI99Z5C8M7JnnHcXQi1XAcE=' 'sha256-jHAlpx80U38Rg9E31mmtDXDXt8vS31zBplqqYozVzKU=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://docs.google.com https://*.googleusercontent.com; frame-src https://finance-budget-2026.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,7 +18,7 @@ if(window.top!==window.self){document.documentElement.style.display='none';try{w
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js?v=sri1" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js?v=sri1" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
 <style>
-:root{--bg:#F3F4F8;--card:#fff;--soft:#F3F4F8;--hov:#F6F7FB;--ink:#151A2D;--ink2:#4A5068;--mute:#6B7189;--line:#E6E8F0;--acc:#4338CA;--acc-d:#3730A3;--acc-s:#E7E7FB;--ok:#047857;--ok-s:#ECFDF5;--warn:#8A4B00;--warn-s:#FFF4E5;--bad:#C2341F;--bad-s:#FDECEA;--font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
+:root{--bg:#F3F4F8;--card:#fff;--soft:#F3F4F8;--hov:#F6F7FB;--ink:#151A2D;--ink2:#4A5068;--mute:#62687F;--line:#E6E8F0;--acc:#4338CA;--acc-d:#3730A3;--acc-s:#E7E7FB;--ok:#047857;--ok-s:#ECFDF5;--warn:#8A4B00;--warn-s:#FFF4E5;--bad:#C2341F;--bad-s:#FDECEA;--font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0D1020;--card:#171B2E;--soft:#1F2439;--hov:#1C2135;--ink:#E8EAF4;--ink2:#B8BDD3;--mute:#8D93AD;--line:#2A2F48;--acc:#6366F1;--acc-d:#A5B4FC;--acc-s:#262A55;--ok:#34D399;--ok-s:#0F2E26;--warn:#FBBF24;--warn-s:#33270F;--bad:#F87171;--bad-s:#3A1A1A;color-scheme:dark}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -39,7 +39,7 @@ h1{font-size:22px;font-weight:800}h2{font-size:16px;font-weight:800}h3{font-size
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .card{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(21,26,45,.05),0 4px 16px rgba(21,26,45,.04);margin-bottom:14px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 16px;min-height:42px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
-.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:36px;padding:0 12px;font-size:13px}.btn.danger{color:var(--bad)}.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{min-height:36px;padding:0 12px;font-size:13px}.btn.danger{color:var(--bad)}.btn.bad{background:#C2341F;border-color:#C2341F;color:#fff}
 .btn:disabled{opacity:.5;cursor:default}a.btn{text-decoration:none;color:inherit}
 #sl{overflow-x:auto}
 @media (max-width:600px){#ab tr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}#ab tr:first-child{display:none}#ab td{border:0;padding:0}#ab .acts{justify-content:flex-start}}
@@ -290,7 +290,7 @@ const auth = firebase.auth();
 auth.languageCode = 'fr';
 const db = firebase.firestore();
 
-const ADMIN_VERSION = '1 janv. · v77', HIST_KEEP = 20, PAGE = 100;
+const ADMIN_VERSION = '1 janv. · v78', HIST_KEEP = 20, PAGE = 100;
 const CATS0 = ['Logement', 'Énergie', 'Assurance', 'Abonnement', 'Banque', 'Alimentation', 'Transport', 'Santé', 'Loisirs', 'Autre'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -583,6 +583,7 @@ async function loadHist() {
     return `<tr><td>${dt(h.at)}</td><td>${esc(h.action)}${prev ? `<br><span class="note">+${add} −${rem} ~${chg}</span>` : ''}</td><td>${+h.n || 0}</td><td>${i === 0 ? '<span class="note">actuelle</span>' : `<button class="btn sm" data-a="restore" data-id="${esc(h.id)}">Restaurer</button>`}</td></tr>`;
   }).join('')}</table>` : '<p class="note">Aucune modification enregistrée pour l’instant.</p>';
 }
+const dayFile = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, "0")).join("-"); };
 function download(name, text, type) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -951,8 +952,8 @@ document.addEventListener('click', async ev => {
     case 'del': if (x && await ask('Supprimer « ' + x.w + ' » ? Tu pourras la retrouver dans l’historique.', 'Supprimer', true)) { if (await commit('Suppression de « ' + x.w + ' »', items => items.filter(i => i.id !== id))) toast('Supprimée'); } return;
     case 'import': { const P = importPlan(parseLines(IMP)).filter(r => r.e && r.st !== 'same'); if (!P.length) return;
       if (await commit('Import de ' + plural(P.length, 'ligne', 'lignes'), items => upsert(items, P.map(r => r.e)))) { IMP = ''; toast(plural(P.length, 'ligne importée', 'lignes importées')); render(); } return; }
-    case 'exp-json': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ v: T.v, items: T.items }, null, 1), 'application/json');
-    case 'exp-csv': return download('correspondances-' + new Date().toISOString().slice(0, 10) + '.csv', 'mot;categorie;site;entier;actif;note;nom\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note, i.nom].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
+    case 'exp-json': return download('correspondances-' + dayFile() + '.json', JSON.stringify({ v: T.v, items: T.items }, null, 1), 'application/json');
+    case 'exp-csv': return download('correspondances-' + dayFile() + '.csv', 'mot;categorie;site;entier;actif;note;nom\n' + T.items.map(i => [i.w, i.cat, i.site, i.whole ? 'oui' : '', i.on ? 'oui' : 'non', i.note, i.nom].map(s => String(s).replace(/[;\n\r]/g, ' ')).join(';')).join('\n'), 'text/csv');
     case 'restore': { const h = (HIST || []).find(y => y.id === id); if (!h) return;
       if (await ask('Remettre la table comme elle était le ' + dt(h.at) + ' (' + plural(+h.n || 0, 'entrée', 'entrées') + ') ?', 'Restaurer')) { const items = (h.items || []).map(mapClean).filter(Boolean); if (await commit('Restauration de la version du ' + dt(h.at), () => items)) toast('Version restaurée'); } return; }
   }
