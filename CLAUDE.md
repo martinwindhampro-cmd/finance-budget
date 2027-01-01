@@ -1,7 +1,12 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v71`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v72`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v72 — vrai montant des prélèvements, recette d'une part jamais perdue** (`app39.js` nouveau, juste après `app38.js` ; `app1/2/3/4/7/12/17/33/34/36/38.js` ; règles et `MIN_COMPAT` **inchangés** ; test `t83`) :
+> • **`shown(e)`** = montant à afficher sur une ligne (ce qui est prélevé, même si `share` vaut 0) : prochains prélèvements, échéancier, reste à payer, retards, recherche, pointage, journal. `eff` reste réservé aux statistiques et budgets, `cash` aux soldes. **Ne plus afficher `eff(e)` sur une ligne.**
+> • **`mbPairs(C)`** relie chaque part acceptée à sa recette fixe sur C ; `mbGaps()` = écarts (`inc` recette absente, `amt` autre montant, `lost` mon virement a disparu), signalés dans Alertes avec un bouton (`mbFix`) et par une étiquette dans « Fixes ». Rien n'est corrigé seul.
+> • Recette liée à une part : montant et nom verrouillés dans « Fixes », suppression remplacée par « Voir les parts » (`mbKeep`).
+> • Recette recréée pour un autre membre : `i.mbp = 'charge|personne'` ; son appli la relie à son virement (`mbTidy`, lancé par `savTick`). Part notée à la main : `nx: 1` sur la part.
 > **v71 — à virer chaque mois sur un compte commun** (`app36.js` `mbDue`, `mbDueHTML`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; `t82` complété) : carte `#mbdue` en tête de « Fixes » d'un compte partagé. Par membre, somme des parts **acceptées** (`t.mb`), charge non mensuelle ramenée au mois ; part demandée montrée à part (`wait`). Lecture seule, les autres virements vers le compte ne sont pas inclus.
 > **v70 — un seul formulaire pour les charges fixes, partage d'un compte commun** (`app38.js` nouveau, juste après `app37.js` ; `app1/2/3/4/7/15/16/17/33/36.js`, `shell.html` ; règles **inchangées** ; `MIN_COMPAT` inchangé ; test `t82`, `t6/t41/t78` adaptés) :
 > • **`cfForm({name, amount, … } | {tid})`** (fenêtre `#dlg`, état `F`) : ouvert par « + Charge fixe », par « Répéter chaque mois » d'une nouvelle dépense (pas en mode simple, ni en devise, ni en voyage) et par 👥 / `mbDialog`. Compte prélevé au choix, parts, compte qui paie, virement auto ou non, résumé avant d'enregistrer. Toute création passe par `fixCreate`.
@@ -215,7 +220,7 @@ tests/
   run.sh              ← lance tout : cd tests && ./run.sh   (ou ./run.sh t29 t31)
 ```
 
-**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app38` ensuite ; `build.py` produit aussi `admin.html`).
+**Ordre de concaténation (important, `build.py`)** : `app1, app2, app3, app6, app7, app8, app9, app10, app11, app12, app13, app14, app15, app16, app5, app4` (v45 : `app20, app21` ; v46 : `mapcore, app22` avant `app5` ; v48 : `app23` juste après `app22` ; v50 à v69 : `app24` à `app39` ensuite ; `build.py` produit aussi `admin.html`).
 
 Tout est dans un seul `<script>` en `'use strict'`. Les fonctions sont « hoistées », mais pas les `const` et `let` de haut niveau : attention à l'ordre si tu ajoutes une constante utilisée tôt. `app4.js` (événements) est en dernier.
 

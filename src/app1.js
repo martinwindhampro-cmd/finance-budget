@@ -77,6 +77,7 @@ const minus = v => '−' + eur(Math.abs(v));
 // eff  = ce que la dépense me coûte (budgets, catégories) : ma part si dépense commune, ½ si « ½ Partagé »
 // cash = ce qui sort vraiment du compte (solde) : rien pour une part « compensée » (déduite d'une avance), tout ce que j'ai payé sinon
 const eff = e => e.share != null ? num(e.share) : e.isDivided ? Math.round(num(e.amount) * 50) / 100 : num(e.amount);   // au centime (10,99 → 5,50)
+const shown = e => e.share != null ? num(e.amount) : eff(e);      // montant à afficher sur une ligne : ce qui est vraiment prélevé, même quand ma part (ou celle du compte) est plus petite ou nulle
 const cash = e => e.nc ? 0 : e.share != null ? num(e.amount) : eff(e);
 const sum = (a, f = x => num(x.amount)) => a.reduce((s, x) => s + f(x), 0);
 const day = v => { const n = parseInt(v); return n >= 1 && n <= 31 ? String(n) : ''; };
@@ -345,7 +346,7 @@ function alerts(k = ck()) {
   const c = calc(m, k), A = AL();
   if (k === nowK()) {
     const late = m.expenses.filter(e => e.isFixed && dueState(e, 'expenses', k) === 'late');
-    if (late.length) o.push({ lvl: 'bad', text: `${late.length} charge${late.length > 1 ? 's' : ''} fixe${late.length > 1 ? 's' : ''} en retard · ${eur(sum(late, eff))}`, go: 'mouvements', flt: 'todo' });
+    if (late.length) o.push({ lvl: 'bad', text: `${late.length} charge${late.length > 1 ? 's' : ''} fixe${late.length > 1 ? 's' : ''} en retard · ${eur(sum(late, shown))}`, go: 'mouvements', flt: 'todo' });
   }
   o.push(...customAlerts(m, k, c));
   if (k === nowK() && typeof debtAlerts === 'function') o.push(...debtAlerts());

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Politique de sécurité : seul le code de l'appli (empreintes calculées par build.py) et ces adresses sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-uBwgHemywWCKWU7/yVosvEmioXUARaL6B0UP1YYfBjY=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zWkCJEARiqocx/svwVfXt88rgIhZMjX0bXGSZ4NVe5Y=' 'sha256-r1tUqhglUl+SABUmYo4qJoMlGudaNPY6P9Tjcs8DrbI=' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.sheetjs.com/xlsx-0.20.3/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com; connect-src 'self' https://*.googleapis.com https://api.frankfurter.dev https://api.frankfurter.app https://docs.google.com https://*.googleusercontent.com https://suivi-notif.martiwindham50.workers.dev; frame-src https://finance-budget-2026.firebaseapp.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)">
@@ -843,6 +843,7 @@ const minus = v => '−' + eur(Math.abs(v));
 // eff  = ce que la dépense me coûte (budgets, catégories) : ma part si dépense commune, ½ si « ½ Partagé »
 // cash = ce qui sort vraiment du compte (solde) : rien pour une part « compensée » (déduite d'une avance), tout ce que j'ai payé sinon
 const eff = e => e.share != null ? num(e.share) : e.isDivided ? Math.round(num(e.amount) * 50) / 100 : num(e.amount);   // au centime (10,99 → 5,50)
+const shown = e => e.share != null ? num(e.amount) : eff(e);      // montant à afficher sur une ligne : ce qui est vraiment prélevé, même quand ma part (ou celle du compte) est plus petite ou nulle
 const cash = e => e.nc ? 0 : e.share != null ? num(e.amount) : eff(e);
 const sum = (a, f = x => num(x.amount)) => a.reduce((s, x) => s + f(x), 0);
 const day = v => { const n = parseInt(v); return n >= 1 && n <= 31 ? String(n) : ''; };
@@ -1111,7 +1112,7 @@ function alerts(k = ck()) {
   const c = calc(m, k), A = AL();
   if (k === nowK()) {
     const late = m.expenses.filter(e => e.isFixed && dueState(e, 'expenses', k) === 'late');
-    if (late.length) o.push({ lvl: 'bad', text: `${late.length} charge${late.length > 1 ? 's' : ''} fixe${late.length > 1 ? 's' : ''} en retard · ${eur(sum(late, eff))}`, go: 'mouvements', flt: 'todo' });
+    if (late.length) o.push({ lvl: 'bad', text: `${late.length} charge${late.length > 1 ? 's' : ''} fixe${late.length > 1 ? 's' : ''} en retard · ${eur(sum(late, shown))}`, go: 'mouvements', flt: 'todo' });
   }
   o.push(...customAlerts(m, k, c));
   if (k === nowK() && typeof debtAlerts === 'function') o.push(...debtAlerts());
@@ -2110,7 +2111,7 @@ function rowHTML(x, type, k, opt = {}) {
   const name = x.name || (inc ? 'Recette' : x.cat);
   const sav = isSavAcc(), by = x.by && isShared() ? 'par ' + esc(x.by === currentUser?.email ? 'moi' : x.by.split('@')[0]) : '';
   const meta = [x.mb && x.share != null ? '<b class="half">👥 ' + mbRowTxt(x) + '</b>' : '', x.fx ? '<b>' + esc(fxFmt(x.fx.amt, x.fx.cur)) + '</b>' : '', x.xfer ? (type === 'expenses' ? (x.cat && x.cat !== 'Virement' ? esc(x.cat) + ' · ' : '') : incOf(x) ? esc(incOf(x)) + ' · ' : '') + esc(xferLabel(x, type)) : sav ? (inc ? 'Versement' : 'Retrait') : inc ? esc(incOf(x) || 'Recette') : esc(x.cat), x.isFixed ? (sav ? 'chaque mois' : 'fixe') : '', x.isDivided ? '<b class="half">½ ma part</b>' : '', x.nc && x.isFixed ? '<b class="half">👥 ma part, sans virement auto</b>' : x.nc ? '<b class="half">↔ déduite d\'une avance</b>' : '', x.mb ? '' : x.share != null ? '<b class="half">↔ ma part ' + eur(num(x.share)) + '</b>' : '', by, opt.sub || ''].filter(Boolean).join(' · ');
-  const amount = inc ? '+' + eur(num(x.amount)) : minus(x.share != null ? num(x.amount) : eff(x));   // dépense commune : le montant réellement payé
+  const amount = inc ? '+' + eur(num(x.amount)) : minus(shown(x));   // dépense commune : le montant réellement payé
   let pill = '';
   if (opt.pill !== false && (st !== 'ok' || x.isFixed)) {
     const [cls, txt] = st === 'ok' ? ['ok', inc ? 'Reçu' : 'Payé'] : st === 'late' || st === 'due' ? ['warn', inc ? 'En attente' : 'À payer'] : ['', inc ? 'En attente' : SIMPLE() ? 'À payer' : 'Prévu'];
@@ -2188,7 +2189,7 @@ function vAccueil() {
       ['= Solde actuel', eur(c.current)], c.bankSet ? 'Solde du 1er saisi par toi.' : 'Solde du 1er calculé depuis le mois précédent. Si ta banque affiche autre chose, clique sur « Solde au 1er » pour recaler.'), 'rt');
   const unpaid = m.expenses.filter(e => e.status !== 'Payé');
   const rapTip = tip('reste à payer', 'Reste à payer', 'Tout ce qui est encore « À payer » ou « Prévu » ce mois-ci.' + eq(
-      unpaid.slice(0, 6).map(e => [esc(e.name || e.cat) + (e.date ? ` (${e.date})` : ''), eur(eff(e))]).concat(unpaid.length > 6 ? [[`+ ${unpaid.length - 6} autres`, eur(sum(unpaid.slice(6), eff))]] : []),
+      unpaid.slice(0, 6).map(e => [esc(e.name || e.cat) + (e.date ? ` (${e.date})` : ''), eur(shown(e))]).concat(unpaid.length > 6 ? [[`+ ${unpaid.length - 6} autres`, eur(sum(unpaid.slice(6), shown))]] : []),
       ['= Reste à payer', eur(c.outPlan)]));
   const vr = c.vr, isNow = k === nowK(), fin = finRange(c);
   const finTip = tip('fin de mois estimée', 'Fin de mois estimée', c.past
@@ -2205,7 +2206,7 @@ function vAccueil() {
   const nextHTML = next.map(e => {
     const d = parseInt(e.date);
     const when = d ? shortDay(k, d) + (isCur ? (d === today() ? " · aujourd'hui" : ` · dans ${d - today()} j`) : '') : 'sans date';
-    return `<div class="row"><button class="rowb" data-a="open" data-t="expenses" data-id="${e.id}">${ico(e, 'expenses')}<span class="rt"><span class="rn">${esc(e.name || e.cat)}</span><span class="rs">${when}</span></span><span class="ra num">${minus(eff(e))}</span></button></div>`;
+    return `<div class="row"><button class="rowb" data-a="open" data-t="expenses" data-id="${e.id}">${ico(e, 'expenses')}<span class="rt"><span class="rn">${esc(e.name || e.cat)}</span><span class="rs">${when}</span></span><span class="ra num">${minus(shown(e))}</span></button></div>`;
   }).join('') || `<p class="empty">${S.templates.expenses.length ? 'Toutes les charges fixes sont réglées.' : 'Aucune charge fixe. Ajoute-les avec « + Ajouter » et « Répéter chaque mois ».'}</p>`;
 
   // Derniers mouvements
@@ -2355,7 +2356,7 @@ function vBudgets() {
   const sel = UI.calDay ? sorted.filter(e => parseInt(e.date) === UI.calDay) : null;
   const todo = (sel || sorted).filter(e => e.status !== 'Payé'), done = (sel || sorted).filter(e => e.status === 'Payé');
   const line = e => rowHTML(e, 'expenses', k, { sub: e.date ? shortDay(k, parseInt(e.date)) : 'sans date' });
-  const paidTot = sum(fixed.filter(e => e.status === 'Payé'), eff), todoTot = sum(fixed.filter(e => e.status !== 'Payé'), eff);
+  const paidTot = sum(fixed.filter(e => e.status === 'Payé'), shown), todoTot = sum(fixed.filter(e => e.status !== 'Payé'), shown);
 
   V.innerHTML = `
   <section class="card" aria-label="Répartition des recettes" style="display:flex;flex-direction:column;gap:14px">
@@ -2716,6 +2717,12 @@ function panelClick(b) {
     case 'tri': P.tri = b.checked ? triKey() : ''; break;
     case 'xmove': return xferMove(b.dataset.v);
     case 'dup': { const t = P.type, src = month()[t].find(e => e.id === P.id); mutate(() => { const c = JSON.parse(JSON.stringify(src)); Object.assign(c, { id: uid(), isFixed: false, status: t === 'incomes' ? 'En attente' : 'Prévu' }); delete c.tmplId; delete c.tri; delete c.triSrc; const arr = month()[t]; arr.splice(arr.indexOf(src) + 1, 0, c); }, 'Dupliqué'); return closePanel(); }
+    case 'del': case 'stop': { const G = P.type === 'incomes' && mbPairOf(month().incomes.find(e => e.id === P.id)?.tmplId); if (G) { closePanel(); return mbKeep(G); } return panelDel(b.dataset.p); }
+  }
+  paintPanel();
+}
+function panelDel(what) {
+  switch (what) {
     case 'del': { const t = P.type, id = P.id, xf = month()[t].find(e => e.id === id)?.xfer, x0 = month()[t].find(e => e.id === id), k0 = ck();
       if (x0?.triSrc && myAcc(x0.triSrc) && xf?.id) {    // la recette d'un virement compté : la question se pose pour la sortie en face
         closePanel();
@@ -2734,7 +2741,6 @@ function panelClick(b) {
       if (cp?.xfer) setTimeout(() => xferTplSync(t, cp, 'stop'), 0);
       mutate(() => { const x = month()[t].find(e => e.id === id); tplDel(t, x.tmplId, shiftK(ck(), 1)); x.isFixed = false; delete x.tmplId; }, 'Récurrence arrêtée'); return closePanel(); }
   }
-  paintPanel();
 }
 function savePanel() {
   const d = P.d, t = P.type, cur = P.cur || 'EUR', raw = parseAmt(d.amount);
@@ -3305,7 +3311,7 @@ function xferTplSync(type, t, mode, old = t, k = ck()) {
     const aRef = accDoc(xf.acc), mRef = monthCol(xf.acc).doc(k), aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) return;
     const o = J(aS.data().meta) || {}; o.templates = o.templates || {}; const L = o.templates[other] = o.templates[other] || [];
-    const dt = L.find(z => z.xfer && z.xfer.kind === 'acc' && z.xfer.acc === me && (z.xfer.rid ? z.xfer.rid === xf.rid : z.name === old.name && [num(old.amount), cash(old)].includes(num(z.amount))));
+    const dt = L.find(z => z.xfer && z.xfer.kind === 'acc' && z.xfer.acc === me && (z.xfer.rid ? z.xfer.rid === xf.rid : z.name === old.name && [num(old.amount), cash(old)].some(a => a === num(z.amount) || a === cash(z))));
     if (!dt) return;
     dt.xfer.rid = xf.rid;
     if (mode === 'upd') { dt.name = t.name; dt.amount = type === 'expenses' ? cash(t) : dt.isDivided ? r2(num(t.amount) * 2) : t.amount; dt.date = t.date; ['site', 'img'].forEach(f => { if (t[f]) dt[f] = t[f]; else delete dt[f]; }); }
@@ -3461,7 +3467,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v71';
+const APP_VERSION = '1 janv. · v72';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
@@ -5010,7 +5016,7 @@ const aLbl = a => `${esc(a.label)}${a.day ? ' · le ' + a.day : ''}`;
 // Chaque écart = une carte : une proposition (corriger, ajouter…) ou « C'est normal ✓ » pour le valider
 function bkItems(R, V, rest) {
   const I = [], d2 = b => b.date.slice(8, 10) + '/' + b.date.slice(5, 7), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + eur(c2e(Math.abs(v)));
-  const appRow = a => `<div class="row bkl"><span class="bkd">${a.day ? String(a.day).padStart(2, '0') : '—'}</span><span class="rt"><span class="rn">${esc(a.label)}</span><span class="rs">dans l'app</span></span><b class="num">${a.t === 'expenses' ? '−' + eur(eff(a.x)) : '+' + eur(c2e(a.amt))}</b></div>`;
+  const appRow = a => `<div class="row bkl"><span class="bkd">${a.day ? String(a.day).padStart(2, '0') : '—'}</span><span class="rt"><span class="rn">${esc(a.label)}</span><span class="rs">dans l'app</span></span><b class="num">${a.t === 'expenses' ? '−' + eur(shown(a.x)) : '+' + eur(c2e(a.amt))}</b></div>`;
   R.approx.forEach((g, i) => { const tot = -g.D.reduce((t, b) => t + b.amt, 0);
     I.push({ key: 'g:' + g.c.h, ic: '🤝', t: `Remboursement : reçu ${eur(c2e(g.c.amt))} pour ${eur(c2e(tot))} payés`, s: g.diff > 0 ? eur(c2e(g.diff)) + ' reçus en trop' + (g.D.length > 1 ? ' (' + g.D.map(b => eur(c2e(-b.amt))).join(' + ') + ')' : '') : g.diff < 0 ? 'il manque ' + eur(c2e(-g.diff)) : 'montant exact', imp: g.c.amt + g.free.reduce((t, b) => t + b.amt, 0) - (g.netA && g.netA.paid ? g.netA.amt : 0),
       body: bkLine(g.c) + g.D.map(b => bkLine(b, g.free.includes(b) ? '' : '<span class="note" style="font-size:calc(12*var(--u))">notée dans l\'app</span>')).join('') + (g.netA ? `<p class="note" style="font-size:calc(12*var(--u));margin:4px 0 0">Différence déjà notée dans l'app : « ${esc(g.netA.label)} » ${sg(g.netA.amt)}</p>` : ''),
@@ -6159,13 +6165,13 @@ function searchScopeHTML() {
 function searchAllHTML(q) {
   const R = searchAll(q, UI.flt), all = R.flatMap(r => r.items), n = all.length;
   if (!n) return `<p class="empty">Aucun résultat pour « ${esc(UI.q)} », tous mois confondus.</p>`;
-  const out = sum(all.filter(i => i[1] === 'expenses' && (isSavAcc() || !xferPlain(i[0]))).map(i => i[0]), eff), inc = sum(all.filter(i => i[1] === 'incomes' && (isSavAcc() || !incPlain(i[0]))).map(i => i[0])), tr = isSavAcc() ? 0 : sum(all.filter(i => i[1] === 'expenses' ? xferPlain(i[0]) : incPlain(i[0])).map(i => i[0]));
-  let shown = 0;
+  const out = sum(all.filter(i => i[1] === 'expenses' && (isSavAcc() || !xferPlain(i[0]))).map(i => i[0]), e => e.mb ? shown(e) : eff(e)), inc = sum(all.filter(i => i[1] === 'incomes' && (isSavAcc() || !incPlain(i[0]))).map(i => i[0])), tr = isSavAcc() ? 0 : sum(all.filter(i => i[1] === 'expenses' ? xferPlain(i[0]) : incPlain(i[0])).map(i => i[0]));
+  let nb = 0;
   return `<p class="qtotal"><b>${n} résultat${n > 1 ? 's' : ''}</b>${out ? ' · dépenses <b class="num">' + eur(out) + '</b>' : ''}${inc ? ' · recettes <b class="num">' + eur(inc) + '</b>' : ''}${tr ? ' · transferts <b class="num">' + eur(tr) + '</b>' : ''}</p>`
     + R.map(r => {
-      if (shown >= 200) return '';
-      const items = r.items.slice(0, 200 - shown); shown += items.length;
-      return `<div class="lbl">${mlab(r.k)}</div>` + items.map(([x, t]) => `<button class="row rowb grow-row" data-a="g-open" data-k="${esc(r.k)}" data-t="${t}" data-id="${esc(x.id)}">${ico(x, t)}<span class="rt"><span class="rn">${esc(x.name || x.cat)}</span><span class="rs">${x.date ? 'le ' + esc(x.date) + ' · ' : ''}${esc(t === 'incomes' ? incOf(x) || 'Recette' : x.cat)}${x.fx ? ' · ' + esc(fxFmt(x.fx.amt, x.fx.cur)) : ''}</span></span><b class="num" style="${t === 'incomes' ? 'color:var(--ok)' : ''}">${t === 'incomes' ? '+' : '−'}${eur(eff(x))}</b></button>`).join('');
+      if (nb >= 200) return '';
+      const items = r.items.slice(0, 200 - nb); nb += items.length;
+      return `<div class="lbl">${mlab(r.k)}</div>` + items.map(([x, t]) => `<button class="row rowb grow-row" data-a="g-open" data-k="${esc(r.k)}" data-t="${t}" data-id="${esc(x.id)}">${ico(x, t)}<span class="rt"><span class="rn">${esc(x.name || x.cat)}</span><span class="rs">${x.date ? 'le ' + esc(x.date) + ' · ' : ''}${esc(t === 'incomes' ? incOf(x) || 'Recette' : x.cat)}${x.fx ? ' · ' + esc(fxFmt(x.fx.amt, x.fx.cur)) : ''}</span></span><b class="num" style="${t === 'incomes' ? 'color:var(--ok)' : ''}">${t === 'incomes' ? '+' : '−'}${eur(t === 'incomes' ? eff(x) : shown(x))}</b></button>`).join('');
     }).join('') + (n > 200 ? '<p class="note">200 premiers résultats affichés : précise la recherche.</p>' : '');
 }
 
@@ -8342,28 +8348,29 @@ const mbAsks = () => mbAll().filter(({ t }) => num(mbMe(t)?.ask) > 0);
 function mbOrphans() {
   return allAccs().flatMap(a => (shfTpl(a).expenses || []).filter(t => String(t.shf).startsWith('mb|')).map(t => ({ acc: a, t, C: t.shf.split('|')[1], tid: t.shf.split('|')[2] }))).filter(x => { if (!myAcc(x.C) || (x.C !== active && !ACC[x.C].meta)) return false; const c = mbTpl(x.C, x.tid), p = mbMe(c); return !c || !p || (!num(p.amt) && !num(p.ask)); });
 }
-const mbCount = () => mbAsks().length + mbOrphans().length;
+const mbCount = () => mbAsks().length + mbOrphans().length + mbGaps().length;
 function mbAskHTML() {
-  return mbAsks().map(({ acc, t }) => { const p = mbMe(t); return `<div class="row mbask" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${num(p.amt) > 0 ? `Ta part passerait de ${eur(p.amt)} à ${eur(p.ask)} ${mbPer(t)}` : `Ta part : ${eur(p.ask)} sur ${eur(num(t.amount))} ${mbPer(t)}`}</span></span>
+  return mbGapHTML() + mbAsks().map(({ acc, t }) => { const p = mbMe(t); return `<div class="row mbask" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(ACC[acc].name)}</span><span class="rs" style="white-space:normal">${num(p.amt) > 0 ? `Ta part passerait de ${eur(p.amt)} à ${eur(p.ask)} ${mbPer(t)}` : `Ta part : ${eur(p.ask)} sur ${eur(num(t.amount))} ${mbPer(t)}`}</span></span>
       <span class="chips"><button class="btn sm p" data-a="mb-yes" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Voir et accepter</button><button class="btn sm" data-a="mb-no" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Refuser</button></span></div>`; }).join('')
     + mbOrphans().map(({ acc, t, C }) => `<div class="row mborph" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">🔁</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(t.name)}</b> n’est plus partagée sur ${esc(ACC[C].name)}</span><span class="rs" style="white-space:normal">${t.nc ? 'Ta part' : 'Ton virement'} de ${eur(mbAmt(t))} ${mbPer(t)} continue</span></span>
       <span class="chips"><button class="btn sm p" data-a="mb-stop" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">L’arrêter</button><button class="btn sm" data-a="mb-keep" data-id="${esc(acc)}" data-v="${esc(t.tmplId)}">Le garder</button></span></div>`).join('');
 }
-function mbAskDialog(C, tid) {
-  const t = mbTpl(C, tid), p = mbMe(t); if (!p || !(num(p.ask) > 0)) return toast('Déjà traité ✓');
+function mbAskDialog(C, tid, redo) {      // redo : part déjà acceptée, mais mon virement a disparu (app39)
+  const t = mbTpl(C, tid), p0 = mbMe(t), p = p0 && redo ? { ...p0, ask: num(p0.ask) || num(p0.amt) } : p0; if (!p || !(num(p.ask) > 0)) return toast('Déjà traité ✓');
   const L = mbLinked(C, tid), src = L ? [] : mbSources(C, t, p.ask), W = L ? null : mbTwin(C, t), D = L ? [] : mbDups(C, p.ask); if (!L && !src.length) return toast('Ajoute d’abord un compte courant à toi');
-  formDialog({ title: '👥 ' + t.name, ok: 'Accepter', delLabel: 'Refuser',
+  formDialog({ title: '👥 ' + t.name, ok: redo ? 'Recréer' : 'Accepter', delLabel: redo ? 'Ne plus participer' : 'Refuser',
     intro: `<b>${eur(num(t.amount))}</b> ${mbPer(t)}, prélevés sur « ${esc(ACC[C].name)} ». ${L ? `Ta part passe de ${eur(mbAmt(L.t))} à <b>${eur(p.ask)}</b>.` : `Ta part : <b>${eur(p.ask)}</b>. Elle compte dans tes dépenses (${esc(t.cat || 'Autre')}).`}`,
     fields: [...(L ? [] : [{ id: 'src', label: 'Payée depuis', type: 'select', options: src.map(x => x.l), value: src[0].l }, { id: 'how', label: 'Virement vers ' + esc(ACC[C].name), type: 'select', options: [MB_AUTO, MB_HAND], value: t.mb.na ? MB_HAND : MB_AUTO, hint: 'Si tu le notes toi-même, laisse-le sans catégorie : ta part ne comptera qu’une fois.' }]), ...mbTwinField(W), ...mbDupField(D)],
-    onDelete: () => mbNo(C, tid), onSave: v => { const s = src.find(x => x.l === v.src); mbYes(C, tid, s, mbDupOf(D, v.dup), v.how !== MB_HAND, v.rep === FX_YES ? W : null).catch(mbErr); } });
+    onDelete: () => redo ? mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = 0; delete q.ask; q.no = Date.now(); } }).then(() => mbDrop(C, mbpKey(tid, currentUser.uid))).then(() => render()).catch(mbErr) : mbNo(C, tid), onSave: v => { const s = src.find(x => x.l === v.src); mbYes(C, tid, s, mbDupOf(D, v.dup), v.how !== MB_HAND, v.rep === FX_YES ? W : null).catch(mbErr); } });
 }
 const MB_AUTO = 'Automatique', MB_HAND = 'Je le note moi-même';
 let mbBusy = false;
 async function mbYes(C, tid, s, dup, auto = true, twin) {
-  const t = mbTpl(C, tid), p = mbMe(t), amt = num(p?.ask); if (!(amt > 0) || mbBusy) return; mbBusy = true;
+  const t = mbTpl(C, tid), p = mbMe(t), amt = num(p?.ask) || (mbLinked(C, tid) ? 0 : num(p?.amt)); if (!(amt > 0) || mbBusy) return; mbBusy = true;
   try {
-    if (mbLinked(C, tid)) await mbSetPay(C, tid, amt); else { const skip = twin ? await mbCut(twin.acc, twin.t.tmplId) : false; await mbPay(C, t, amt, s.acc, auto ? s.tid : null, auto ? dup : null, auto, skip); }
-    await mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = amt; if (num(q.ask) === amt) delete q.ask; delete q.no; } });
+    const had = mbLinked(C, tid);
+    if (had) await mbSetPay(C, tid, amt); else { await mbDrop(C, mbpKey(tid, currentUser.uid)); const skip = twin ? await mbCut(twin.acc, twin.t.tmplId) : false; await mbPay(C, t, amt, s.acc, auto ? s.tid : null, auto ? dup : null, auto, skip); }
+    await mbEdit(C, tid, x => { const q = mbMe(x); if (q) { q.amt = amt; if (num(q.ask) === amt) delete q.ask; delete q.no; if (!had) { if (auto) delete q.nx; else q.nx = 1; } } });
     t.mb.parts.filter(x => !mine(x.u)).forEach(x => pushTo(x.e, meName() + ' a accepté sa part : ' + t.name, 'f')); toast('✓ ' + t.name + ' : ' + eur(amt) + ' ' + mbPer(t));
   } finally { mbBusy = false; render(); }
 }
@@ -8403,7 +8410,7 @@ function mbUndone() {
 }
 /* ---------- Affichage ---------- */
 const mbRowTxt = x => { const t = S.templates.expenses.find(y => y.tmplId === x.tmplId && y.mb), n = t && mbNames(t), rest = num(x.share); return (n ? 'payé par ' + esc(n) : 'payé par les membres') + (rest > 0 ? ' · ' + eur(rest) + ' sur ce compte' : ''); };
-const mbTag = t => t.mb ? t.mb.parts.filter(p => num(p.amt) || p.ask || p.no).map(p => `<span class="xtag">👥 ${mine(p.u) ? 'Moi' : esc(shortName(p.e))} ${eur(num(p.ask || p.amt))} ${p.ask ? '⏳' : p.no ? '✕' : '✓'}</span>`).join('') : '';
+const mbTag = t => t.mb ? t.mb.parts.filter(p => num(p.amt) || p.ask || p.no).map(p => `<span class="xtag">👥 ${mine(p.u) ? 'Moi' : esc(shortName(p.e))} ${eur(num(p.ask || p.amt))} ${p.ask ? '⏳' : p.no ? '✕' : '✓'}</span>`).join('') + mbGapTag(t) : '';
 const mbCan = t => isShared() && !isSavAcc() && !!t && !t.xfer;
 
 /* ============================== ÉPARGNE : COMPTES, PROJETS ET LONG TERME (v67) ==============================
@@ -8440,6 +8447,7 @@ async function savTick(force) {
   if (tickBusy || !currentUser || !loaded || !Ubase || navigator.onLine === false || (!force && Date.now() - tickAt < 60e3)) return; tickBusy = true; tickAt = Date.now();
   try {
     if (goalsAuto()) userMut(() => {});
+    await mbTidy();
     // Compte d'épargne pas ouvert depuis le mois dernier : son solde affiché (summary) est remis à jour
     for (const id of savAccIds().filter(x => x !== active && ACC[x].summary?.k !== nowK())) {
       if (!accFresh(id)) { tickAt = 0; continue; } const s = inAcc(id, summaryOf); if (s) await accDoc(id).update({ summary: s });
@@ -8799,7 +8807,8 @@ document.addEventListener('toggle', e => { const t = e.target; if (t.classList?.
 function vFixes() {
   const T = S.templates, k = ck(), catSel = sel => (S.categories.includes(sel) || !sel ? S.categories : [sel, ...S.categories]).map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const del = '<button class="x" data-a="tdel" title="Supprimer" aria-label="Supprimer">' + svg('trash', 17) + '</button>';
-  const sav = isSavAcc(), amt = t => `<input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant">`;
+  const inMb = new Map(mbPairs(active).filter(g => g.i).map(g => [g.i.tmplId, g]));
+  const sav = isSavAcc(), amt = t => `<input type="number" step="0.01" min="0" data-f="amount" value="${num(t.amount)}" aria-label="Montant"${inMb.has(t.tmplId) ? ' disabled title="Montant fixé par les parts de la charge"' : ''}>`;
   const xtag = (t, ty) => t.xfer?.kind === 'acc' ? `<span class="xtag">${svg('swap', 12)} Virement auto ${(ACC[t.xfer.acc]?.name || t.xfer.accName) ? (ty === 'incomes' ? 'depuis' : 'vers') + ' « ' + esc(ACC[t.xfer.acc]?.name || t.xfer.accName) + ' »' : ''}</span>` : '';
   const tot = { incomes: r2(sum(T.incomes, t => num(t.amount) / (t.every > 1 ? t.every : 1))), expenses: r2(sum(T.expenses, t => mbAmt(t) / (t.every > 1 ? t.every : 1))) };
   const tbl = (ty, h2, add, more, H, cells, none) => `<section class="card fxc"><div class="ch"><h2>${h2}</h2><span class="fxa">${more}<button class="btn sm" data-a="tadd" data-t="${ty}">${svg('plus', 16)} ${add}</button></span></div>
@@ -8807,7 +8816,7 @@ function vFixes() {
   $('v-fixes').innerHTML = `<p class="note">Les éléments récurrents ci-dessous sont recopiés chaque mois. Une modification s'applique à ${mlab(k)} et aux mois suivants déjà ouverts ; ce qui est déjà payé ou reçu ne change pas.</p>
   ${mbDueHTML()}
   ${tbl('incomes', 'Recettes fixes', 'Recette fixe', '', [['Jour', 'cj'], ['Libellé', 'cl'], ['Montant', 'cm'], ...(sav ? [] : [['Catégorie', 'cc']]), ['', 'cx']],
-    t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${xtag(t, 'incomes')}`, amt(t),
+    t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé"${inMb.has(t.tmplId) ? ' disabled' : ''}>${inMb.has(t.tmplId) ? `<span class="xtag">👥 ${mine(inMb.get(t.tmplId).p.u) ? 'Ma part' : 'Part de ' + esc(mbWho(inMb.get(t.tmplId).p))}</span>` : ''}${xtag(t, 'incomes')}`, amt(t),
       ...(sav ? [] : [`<select data-f="icat" aria-label="Catégorie"><option value="">${incXfer(t) ? 'Simple transfert' : INC_TODO}</option>${(t.icat && !incCats().includes(t.icat) ? [t.icat, ...incCats()] : incCats()).map(c => `<option${c === t.icat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`]), del], 'Aucune recette fixe (salaire, aides…).')}
   ${tbl('expenses', 'Charges fixes', 'Charge fixe', subsBtnHTML(), [['Jour', 'cj'], ['', 'ci'], ['Libellé', 'cl'], ['Montant', 'cm'], ['Catégorie', 'cc'], ['Fréquence', 'cf'], ['Partage', 'cp'], ['Site web (logo)', 'cs'], ['', 'cx']],
     t => [`<input class="d" data-f="date" inputmode="numeric" placeholder="JJ" value="${esc(t.date)}" aria-label="Jour">`, ico(t, 'expenses', 'sm'), `<input data-f="name" value="${esc(t.name)}" aria-label="Libellé">${xtag(t, 'expenses')}${shfixTag(t.tmplId)}${t.nc ? '<span class="xtag">👥 Ma part, sans virement auto</span>' : ''}${mbHalf(t) ? '<span class="xtag" style="color:var(--warn)">⚠ ½ ici, rien chez les membres</span>' : ''}${mbCan(t) && (featOn('partage') || t.mb) ? `<button class="half fxsh${t.mb ? ' on' : ''}" data-a="tshare" aria-label="${t.mb ? 'Parts des membres' : 'Partager'} : ${esc(t.name)}">👥 ${t.mb ? 'Parts' : 'Partager'}</button>` : ''}`, amt(t), `<select data-f="cat" aria-label="Catégorie">${catSel(t.cat)}</select>`, freqHTML(t),
@@ -8980,17 +8989,91 @@ function cfSave() {
 async function mbSave(C, t, A, { s, auto, dup, twin }) {
   const tid = t.tmplId, P0 = mbMembers(C), had = p => t.mb?.parts.find(x => x.u === p.u), L = mbLinked(C, tid), say = [];
   const parts = P0.map((p, i) => { const h = had(p); if (mine(p.u)) return { u: p.u, e: p.e, amt: A[i] };
-    if (!A[i]) return { u: p.u, e: p.e, amt: 0 }; if (h && !h.no && Math.abs(num(h.amt) - A[i]) < .005) return { u: p.u, e: p.e, amt: h.amt };
-    if (!h || h.ask !== A[i]) say.push(p); return { u: p.u, e: p.e, amt: h ? num(h.amt) : 0, ask: A[i] }; });
+    if (!A[i]) return { u: p.u, e: p.e, amt: 0 }; const nx = h?.nx ? { nx: 1 } : {}; if (h && !h.no && Math.abs(num(h.amt) - A[i]) < .005) return { u: p.u, e: p.e, amt: h.amt, ...nx };
+    if (!h || h.ask !== A[i]) say.push(p); return { u: p.u, e: p.e, amt: h ? num(h.amt) : 0, ask: A[i], ...nx }; });
   if (L && A[0] > 0 && s.keep && !L.t.nc === auto) await mbSetPay(C, tid, A[0]);
   else { let skip = L ? await mbCut(L.acc, L.t.tmplId) : false; if (twin) skip = await mbCut(twin.acc, twin.t.tmplId) || skip; if (A[0] > 0) await mbPay(C, t, A[0], s.acc, s.tid, dup, auto, skip); }
   await mbEdit(C, tid, x => { x.mb = { tot: num(x.amount), by: currentUser.uid, parts, ...(auto ? {} : { na: 1 }) }; });
   shfixOf(C, tid).filter(x => mine(x.from)).forEach(x => shfixDrop(x.id));      // ancienne demande (avant la v66) : remplacée
   say.forEach(p => pushTo(p.e, meName() + ' te propose de partager une charge : ' + t.name, mbKey(C, tid))); return say.map(p => shortName(p.e));
 }
-const mbEnd = (C, t) => ask('Arrêter ? « ' + t.name + ' » comptera de nouveau dans les statistiques de ce compte. Chacun choisira ensuite s’il garde son virement.', { ok: 'Arrêter', danger: 1 }).then(y => y && mbEdit(C, t.tmplId, x => { delete x.mb; delete x.share; }).then(() => toast('Arrêté')).catch(mbErr));
+const mbEnd = (C, t) => ask('Arrêter ? « ' + t.name + ' » comptera de nouveau dans les statistiques de ce compte. Chacun choisira ensuite s’il garde son virement.', { ok: 'Arrêter', danger: 1 }).then(y => y && mbEdit(C, t.tmplId, x => { delete x.mb; delete x.share; }).then(() => mbDrop(C, t.tmplId + '|')).then(() => toast('Arrêté')).catch(mbErr));
 // Charge d'un compte commun comptée à moitié ici, sans rien chez les membres (« ½ » ou « Partagée » d'avant la v70)
 const mbHalf = t => mbCan(t) && !t.mb && (t.isDivided || t.share != null) && !shfixOf(active, t.tmplId).length;
+
+/* ---------- Une part acceptée a toujours sa recette sur le compte commun (v72) ----------
+   Chaque part de t.mb (app33) payée par virement automatique a une recette fixe sur C. Si elle disparaît, recettes et charges de C ne s'équilibrent plus.
+   mbPairs(C) relie chaque part acceptée à sa recette : { C, t, p, i, L, k } ; k = '' (en ordre), 'inc' (recette absente), 'amt' (autre montant), 'lost' (mon virement a disparu aussi).
+   Ma part : lien exact (rid). Part d'un autre : son compte est privé, donc même nom, puis même montant. nx = il note son virement lui-même.
+   Recette recréée pour un autre : i.mbp = 'charge|personne' ; son appli la relie ensuite à son virement (mbTidy). */
+const mbpKey = (tid, u) => tid + '|' + u, mbWho = p => mine(p.u) ? 'moi' : shortName(p.e), mbRead = () => allAccs().every(a => a === active || ACC[a].meta);
+function mbPairs(C) {
+  if (!myAcc(C) || !isShared(C) || (C !== active && !ACC[C].meta)) return [];
+  const T = shfTpl(C), k = nowK(), E = (T.expenses || []).filter(t => t.mb && !(t.until && k > t.until)), used = new Set(), R = [], all = mbRead(); if (!E.length) return R;
+  const inc = (T.incomes || []).filter(i => i.xfer?.kind === 'acc'), take = f => { const i = inc.find(x => !used.has(x) && f(x)); if (i) used.add(i); return i; };
+  const near = (i, p) => Math.abs(num(i.amount) - num(p.amt)) < .005, parts = E.flatMap(t => t.mb.parts.filter(p => num(p.amt) > 0).map(p => ({ C, t, p })));
+  // mes parts d'abord : le lien est certain, et leurs recettes ne peuvent plus être prises pour celles d'un autre
+  parts.filter(g => mine(g.p.u)).forEach(g => {
+    const L = g.L = mbLinked(C, g.t.tmplId), rid = L?.t.xfer?.rid, key = mbpKey(g.t.tmplId, g.p.u); g.i = (rid && take(i => i.xfer.rid === rid)) || take(i => i.mbp === key) || null;
+    g.k = !all || (L && (L.t.nc || !rid)) ? '' : !L ? 'lost' : !g.i ? 'inc' : near(g.i, g.p) ? '' : 'amt'; R.push(g);
+  });
+  const O = parts.filter(g => !mine(g.p.u)), name = (i, g) => norm(i.name) === norm(g.t.name), free = i => !i.mbp && !E.some(t => name(i, { t }));
+  [(i, g) => i.mbp === mbpKey(g.t.tmplId, g.p.u), (i, g) => !i.mbp && name(i, g) && near(i, g.p), (i, g) => !i.mbp && name(i, g), (i, g) => free(i) && near(i, g.p)].forEach((f, n) => O.forEach(g => { if (!g.i && (g.i = take(i => f(i, g)) || null)) g.sure = n < 3; }));
+  O.forEach(g => { g.k = g.p.nx ? '' : !g.i ? 'inc' : near(g.i, g.p) ? '' : 'amt'; R.push(g); });
+  return R;
+}
+const mbGaps = () => mbBusy ? [] : allAccs().filter(a => isShared(a)).flatMap(a => mbPairs(a).filter(g => g.k));
+// Recette de C qui paie une part : on ne la supprime pas seule. Un simple rapprochement par montant ne bloque rien.
+const mbPairOf = tmplId => tmplId && mbPairs(active).find(g => g.i?.tmplId === tmplId && (mine(g.p.u) || g.sure));
+function mbKeep(g) {
+  return ask(`Cette recette paie ${mine(g.p.u) ? 'ta part' : 'la part de ' + mbWho(g.p)} de « ${g.t.name} ». La supprimer seule créerait un écart : change plutôt les parts de la charge.`, { ok: 'Voir les parts', title: 'Recette liée à une charge partagée' }).then(y => y && mbDialog(g.t.tmplId));
+}
+const mbGapBtn = g => `data-a="mb-fix" data-id="${esc(g.C)}" data-v="${esc(g.t.tmplId)}" data-u="${esc(g.p.u)}"`;
+const mbGapTag = t => mbBusy ? '' : mbPairs(active).filter(g => g.k && g.t.tmplId === t.tmplId).map(g => `<span class="xtag" style="color:var(--warn)">⚠ ${g.k === 'amt' ? 'Recette à corriger' : 'Recette manquante'} (${esc(mbWho(g.p))})</span>`).join('');
+function mbGapHTML() {
+  return mbGaps().map(g => { const me = mine(g.p.u), who = me ? 'Ta part' : 'La part de ' + esc(mbWho(g.p)), c = esc(ACC[g.C].name);
+    const say = g.k === 'lost' ? `${who} (${eur(g.p.amt)}) est acceptée, mais ton virement n’existe plus` : g.k === 'amt' ? `${who} est de ${eur(g.p.amt)}, mais la recette est de ${eur(num(g.i.amount))}` : `${who} (${eur(g.p.amt)}) est acceptée, mais sa recette manque`;
+    return `<div class="row mbgap" style="padding:6px 4px;flex-wrap:wrap"><span class="gemo">⚠️</span><span class="rt" style="min-width:200px"><span class="rn" style="white-space:normal"><b>${esc(g.t.name)}</b> · ${c}</span><span class="rs" style="white-space:normal">${say}</span></span>
+      <span class="chips"><button class="btn sm p" ${mbGapBtn(g)}>${g.k === 'amt' ? 'Corriger la recette' : g.k === 'lost' ? 'Recréer le virement' : 'Recréer la recette'}</button></span></div>`; }).join('');
+}
+async function mbFix(C, tid, u) {
+  const g = mbPairs(C).find(x => x.t.tmplId === tid && x.p.u === u); if (!g?.k) return toast('Déjà réglé ✓'); if (g.k === 'lost') return mbAskDialog(C, tid, 1); if (mbBusy) return; mbBusy = true;
+  const amt = num(g.p.amt), t = g.t, L = g.L;
+  try {
+    if (g.k === 'amt') await accTx(C, (o, M) => { const i = o.templates.incomes.find(x => x.tmplId === g.i.tmplId); if (!i) return; i.amount = amt; M.forEach(m => m.incomes.forEach(e => { if (e.tmplId === i.tmplId && e.status !== 'Reçu') e.amount = amt; })); });
+    else {
+      const paid = L ? await mbPaid(L) : [], x = L ? { kind: 'acc', acc: L.acc, accName: ACC[L.acc].name, auto: true, rid: L.t.xfer.rid } : { kind: 'acc', acc: '', accName: mbWho(g.p), auto: true, rid: uid() };
+      const i = { tmplId: uid(), name: t.name, amount: amt, date: t.date || '', isDivided: false, xfer: x, ...(L ? {} : { mbp: mbpKey(tid, u) }), ...(t.every > 1 ? { every: t.every, anchor: t.anchor } : {}), ...(t.site ? { site: t.site } : {}), ...(t.img ? { img: t.img } : {}) };
+      await accTx(C, (o, M, K) => { o.templates.incomes.push(i); M.forEach((m, n) => { if (!inRange(i, K[n])) return;
+        // la ligne déjà reçue, restée sans récurrence, est reprise au lieu d'être doublée
+        const e = m.incomes.find(z => !z.tmplId && z.xfer?.kind === 'acc' && (L ? z.xfer.rid === x.rid : norm(z.name) === norm(t.name) && Math.abs(num(z.amount) - amt) < .005 && !allAccs().includes(z.xfer.acc)));
+        if (e) { e.tmplId = i.tmplId; e.isFixed = true; } else m.incomes.unshift({ ...instance('incomes', i), ...(paid.includes(K[n]) ? { status: 'Reçu' } : {}) }); }); });
+    }
+    toast(`✓ ${t.name} : ${g.k === 'amt' ? 'recette corrigée' : 'recette recréée'}`);
+  } finally { mbBusy = false; render(); }
+}
+// Mois (≥ ce mois-ci) où mon virement est déjà payé
+async function mbPaid(L) {
+  const M = L.acc === active ? monthsFrom(nowK()).map(k => [k, S.months[k]]) : (await monthCol(L.acc).get()).docs.filter(d => d.id >= nowK()).map(d => [d.id, parseSafe(d.data().data)]);
+  return M.filter(([, m]) => m.expenses.some(e => e.tmplId === L.t.tmplId && e.status === 'Payé')).map(([k]) => k);
+}
+// Retire une recette recréée par un autre membre (ce qui est reçu reste)
+async function mbDrop(C, key) {
+  const hit = i => i.mbp && (i.mbp === key || (key.endsWith('|') && i.mbp.startsWith(key))); if (!(shfTpl(C).incomes || []).some(hit)) return;
+  return accTx(C, (o, M) => { const D = o.templates.incomes.filter(hit).map(i => i.tmplId); o.templates.incomes = o.templates.incomes.filter(i => !hit(i)); M.forEach(m => m.incomes = m.incomes.filter(e => !D.includes(e.tmplId) || e.status === 'Reçu')); });
+}
+// En tâche de fond, pour mes parts seulement : relie la recette recréée à mon virement, et note que je vire moi-même (nx)
+async function mbTidy() {
+  if (mbBusy || !mbRead()) return;
+  for (const C of allAccs().filter(a => isShared(a))) for (const { t, p, L } of mbPairs(C).filter(g => mine(g.p.u) && g.L)) {
+    const key = mbpKey(t.tmplId, p.u), N = shfTpl(C).incomes || [], i = N.find(x => x.mbp === key), rid = L.t.xfer?.rid;
+    if (L.t.nc && !p.nx) await mbEdit(C, t.tmplId, x => { const q = mbMe(x); if (q) q.nx = 1; });
+    if (!i) continue; if (!rid || N.some(x => x.xfer?.rid === rid)) { await mbDrop(C, key); continue; }
+    const paid = await mbPaid(L);
+    await accTx(C, (o, M, K) => { const x = o.templates.incomes.find(z => z.mbp === key); if (!x) return; const X = { acc: L.acc, accName: ACC[L.acc].name, rid }; Object.assign(x.xfer, X); delete x.mbp;
+      M.forEach((m, n) => m.incomes.forEach(e => { if (e.tmplId !== x.tmplId) return; if (e.xfer) Object.assign(e.xfer, X); delete e.mbp; if (paid.includes(K[n])) e.status = 'Reçu'; })); });
+  }
+}
 
 
 /* ---------- COMPTES : sélecteur, vue d'ensemble, réglages ---------- */
@@ -9206,7 +9289,7 @@ document.addEventListener('click', ev => {
     case 'tst': { const x0 = m[t].find(e => e.id === id), was = isPaid(x0, t), nm = x0.name || x0.cat || 'Recette';
       if (x0.xfer?.kind === 'acc') setTimeout(() => xferPropagate(x0.xfer, { paid: !was }), 0);
       return mutate(() => { const x = month(k)[t].find(e => e.id === id); x.status = t === 'incomes' ? (was ? 'En attente' : 'Reçu') : (was ? 'Prévu' : 'Payé'); },
-        nm + ' : ' + (t === 'incomes' ? (was ? 'en attente' : 'reçu ✓') : (was ? 'à payer' : 'payé ✓')) + ' · ' + eur(t === 'incomes' ? num(x0.amount) : eff(x0))); }
+        nm + ' : ' + (t === 'incomes' ? (was ? 'en attente' : 'reçu ✓') : (was ? 'à payer' : 'payé ✓')) + ' · ' + eur(t === 'incomes' ? num(x0.amount) : shown(x0))); }
     case 'flt': if (b.dataset.go) return go(b.dataset.go, { flt: b.dataset.v }); UI.flt = b.dataset.v; return render();
     case 's-new': return openPanel(t);
     case 's-allset': UI.allSet = true; render(); return scrollTo({ top: 0 });
@@ -9249,6 +9332,7 @@ document.addEventListener('click', ev => {
     case 'shw': return shfixWrongDialog(id);
     case 'mb-yes': return mbAskDialog(id, b.dataset.v);
     case 'mb-no': return mbNo(id, b.dataset.v);
+    case 'mb-fix': return mbFix(id, b.dataset.v, b.dataset.u).catch(mbErr);
     case 'mb-stop': case 'mb-keep': return mbStop(id, b.dataset.v, a === 'mb-keep').catch(mbErr);
     case 'shfix-no': return shfixAnswer(id, false);
     case 'tshare': return shfixDialog(b.closest('[data-tpl]').dataset.id);
@@ -9317,7 +9401,7 @@ document.addEventListener('click', ev => {
         : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
       return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
     case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
-    case 'tdel': { const tr = b.closest('[data-tpl]'); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
+    case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
   }

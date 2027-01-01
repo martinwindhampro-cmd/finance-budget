@@ -26,7 +26,7 @@ document.addEventListener('click', ev => {
     case 'tst': { const x0 = m[t].find(e => e.id === id), was = isPaid(x0, t), nm = x0.name || x0.cat || 'Recette';
       if (x0.xfer?.kind === 'acc') setTimeout(() => xferPropagate(x0.xfer, { paid: !was }), 0);
       return mutate(() => { const x = month(k)[t].find(e => e.id === id); x.status = t === 'incomes' ? (was ? 'En attente' : 'Reçu') : (was ? 'Prévu' : 'Payé'); },
-        nm + ' : ' + (t === 'incomes' ? (was ? 'en attente' : 'reçu ✓') : (was ? 'à payer' : 'payé ✓')) + ' · ' + eur(t === 'incomes' ? num(x0.amount) : eff(x0))); }
+        nm + ' : ' + (t === 'incomes' ? (was ? 'en attente' : 'reçu ✓') : (was ? 'à payer' : 'payé ✓')) + ' · ' + eur(t === 'incomes' ? num(x0.amount) : shown(x0))); }
     case 'flt': if (b.dataset.go) return go(b.dataset.go, { flt: b.dataset.v }); UI.flt = b.dataset.v; return render();
     case 's-new': return openPanel(t);
     case 's-allset': UI.allSet = true; render(); return scrollTo({ top: 0 });
@@ -69,6 +69,7 @@ document.addEventListener('click', ev => {
     case 'shw': return shfixWrongDialog(id);
     case 'mb-yes': return mbAskDialog(id, b.dataset.v);
     case 'mb-no': return mbNo(id, b.dataset.v);
+    case 'mb-fix': return mbFix(id, b.dataset.v, b.dataset.u).catch(mbErr);
     case 'mb-stop': case 'mb-keep': return mbStop(id, b.dataset.v, a === 'mb-keep').catch(mbErr);
     case 'shfix-no': return shfixAnswer(id, false);
     case 'tshare': return shfixDialog(b.closest('[data-tpl]').dataset.id);
@@ -137,7 +138,7 @@ document.addEventListener('click', ev => {
         : t === 'incomes' ? { tmplId: uid(), date: '', name: 'Nouvelle recette', amount: 0 } : { tmplId: uid(), cat: S.categories[0] || 'Autre', amount: 0 };
       return mutate(() => tplAdd(t, n, k), 'Ajouté'); }
     case 'thalf': { const tr = b.closest('[data-tpl]'), x = S.templates.expenses.find(y => y.tmplId === tr.dataset.id); if (x.mb || mbCan(x)) return mbDialog(x.tmplId); if (x.share != null) return mutate(() => cmTpl(x.tmplId, null, k), false); const old = { name: x.name, amount: x.amount, isDivided: x.isDivided }; mutate(() => { x.isDivided = !x.isDivided; syncTpl('expenses', x, ['isDivided'], k); }, false); if (x.xfer) xferTplSync('expenses', x, 'upd', old); return; }
-    case 'tdel': { const tr = b.closest('[data-tpl]'); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
+    case 'tdel': { const tr = b.closest('[data-tpl]'), G = tr.dataset.tpl === 'incomes' && mbPairOf(tr.dataset.id); if (G) return mbKeep(G); return ask('Supprimer cet élément récurrent ? Ce qui n’est pas encore réglé sera retiré de ' + mlab(k) + ' et des mois suivants.', { ok: 'Supprimer', danger: 1 }).then(yes => { if (!yes) return;
       const tp0 = S.templates[tr.dataset.tpl].find(z => z.tmplId === tr.dataset.id), cp = tp0 && JSON.parse(JSON.stringify(tp0));
       mutate(() => tplDel(tr.dataset.tpl, tr.dataset.id, k), 'Supprimé'); if (cp?.xfer) xferTplSync(tr.dataset.tpl, cp, 'del'); if (cp?.shf) mbFromXfer(cp.shf, 0); }); }
   }

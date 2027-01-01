@@ -323,6 +323,12 @@ function panelClick(b) {
     case 'tri': P.tri = b.checked ? triKey() : ''; break;
     case 'xmove': return xferMove(b.dataset.v);
     case 'dup': { const t = P.type, src = month()[t].find(e => e.id === P.id); mutate(() => { const c = JSON.parse(JSON.stringify(src)); Object.assign(c, { id: uid(), isFixed: false, status: t === 'incomes' ? 'En attente' : 'Prévu' }); delete c.tmplId; delete c.tri; delete c.triSrc; const arr = month()[t]; arr.splice(arr.indexOf(src) + 1, 0, c); }, 'Dupliqué'); return closePanel(); }
+    case 'del': case 'stop': { const G = P.type === 'incomes' && mbPairOf(month().incomes.find(e => e.id === P.id)?.tmplId); if (G) { closePanel(); return mbKeep(G); } return panelDel(b.dataset.p); }
+  }
+  paintPanel();
+}
+function panelDel(what) {
+  switch (what) {
     case 'del': { const t = P.type, id = P.id, xf = month()[t].find(e => e.id === id)?.xfer, x0 = month()[t].find(e => e.id === id), k0 = ck();
       if (x0?.triSrc && myAcc(x0.triSrc) && xf?.id) {    // la recette d'un virement compté : la question se pose pour la sortie en face
         closePanel();
@@ -341,7 +347,6 @@ function panelClick(b) {
       if (cp?.xfer) setTimeout(() => xferTplSync(t, cp, 'stop'), 0);
       mutate(() => { const x = month()[t].find(e => e.id === id); tplDel(t, x.tmplId, shiftK(ck(), 1)); x.isFixed = false; delete x.tmplId; }, 'Récurrence arrêtée'); return closePanel(); }
   }
-  paintPanel();
 }
 function savePanel() {
   const d = P.d, t = P.type, cur = P.cur || 'EUR', raw = parseAmt(d.amount);

@@ -364,7 +364,7 @@ function xferTplSync(type, t, mode, old = t, k = ck()) {
     const aRef = accDoc(xf.acc), mRef = monthCol(xf.acc).doc(k), aS = await tx.get(aRef), mS = await tx.get(mRef);
     if (!aS.exists) return;
     const o = J(aS.data().meta) || {}; o.templates = o.templates || {}; const L = o.templates[other] = o.templates[other] || [];
-    const dt = L.find(z => z.xfer && z.xfer.kind === 'acc' && z.xfer.acc === me && (z.xfer.rid ? z.xfer.rid === xf.rid : z.name === old.name && [num(old.amount), cash(old)].includes(num(z.amount))));
+    const dt = L.find(z => z.xfer && z.xfer.kind === 'acc' && z.xfer.acc === me && (z.xfer.rid ? z.xfer.rid === xf.rid : z.name === old.name && [num(old.amount), cash(old)].some(a => a === num(z.amount) || a === cash(z))));
     if (!dt) return;
     dt.xfer.rid = xf.rid;
     if (mode === 'upd') { dt.name = t.name; dt.amount = type === 'expenses' ? cash(t) : dt.isDivided ? r2(num(t.amount) * 2) : t.amount; dt.date = t.date; ['site', 'img'].forEach(f => { if (t[f]) dt[f] = t[f]; else delete dt[f]; }); }
@@ -520,7 +520,7 @@ async function receiveTransfer(t) {
 }
 
 /* ============================== APPLICATION INSTALLÉE (PC & iPhone) ============================== */
-const APP_VERSION = '1 janv. · v71';
+const APP_VERSION = '1 janv. · v72';
 const APP_NUM = +(APP_VERSION.match(/v(\d+)/) || [0, 0])[1];
 const MIN_COMPAT = 52;     // plus ancienne version qui lit bien les données ; à relever quand le format change (les appareils plus anciens sont alors prévenus)
 /* Nouvelle version : version.json (publié avec la page) est comparé à celle qui tourne ici */
