@@ -1,7 +1,10 @@
 # Suivi dépenses : contexte du projet pour Claude Code
 
 > Ce fichier résume tout ce qu'il faut savoir pour reprendre le projet : qui l'utilise, comment travailler, l'architecture, le modèle de données, les règles de calcul, les fonctionnalités, les tests et l'historique. **Lis-le en entier avant toute modification.**
-> Dernière version : **`1 janv. · v74`** (constante `APP_VERSION`, dans `src/app7.js`).
+> Dernière version : **`1 janv. · v75`** (constante `APP_VERSION`, dans `src/app7.js`).
+> **v75 — plus de faux « Modifications d'un autre appareil »** (`app1.js` ; règles et `MIN_COMPAT` **inchangés** ; test `t86`) :
+> • **Cause** : Firestore livrait une de nos anciennes versions après l'envoi suivant ; elle passait pour une modification extérieure (faux message, « Annuler » perdu, ligne qui disparaît un instant).
+> • **Maintenant** : `sendKeys` rend `{out, st, was}` ; `stampOf` = qui + quand. `onRemote(clé, texte, marque)` ignore une version seulement si la marque **et** le texte sont ceux d'une version déjà remplacée par un de nos envois (`oldV`, 12 par clé). Tout nouvel appel à `onRemote` doit passer la marque.
 > **v74 — 5 onglets, menu « Plus », petits écrans** (`app41.js` nouveau, juste après `app40.js` ; `app2/4/7/12.js`, `shell.html` ; règles et `MIN_COMPAT` **inchangés** ; test `t85`) :
 > • **Téléphone** : Accueil, Mouvements, Budgets, Épargne, « Plus ». Fixes, Historique, Relevés, Tous mes comptes, Voyages et Paramètres sont dans le menu `#more-dlg` (`moreItems`). Ordinateur : les 7 onglets restent (`.nx` = caché en bas seulement). Mode simple inchangé. Nouvel écran : une ligne dans `moreItems` et dans `inMore`.
 > • **Bouton « + » flottant** : seulement sur `FAB_VIEWS` ; s'efface quand on descend, revient quand on remonte ou en bas de page. Le message du bas le laisse libre.
