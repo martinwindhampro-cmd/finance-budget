@@ -230,19 +230,18 @@ function openPanel(type, id, opt = {}) {
   if (id && !x) return;
   const isCur = k === nowK();
   P = { type, id, isNew: !x, repeat: opt.repeat || !!(x && x.isFixed), future: true, addCat: false,
-    d: x ? JSON.parse(JSON.stringify(x)) : { name: '', amount: '', cat: opt.cat || S.categories[0] || 'Autre', date: opt.day != null ? String(opt.day) : isCur ? String(today()) : '',
+    d: x ? JSON.parse(JSON.stringify(x)) : { name: '', amount: '', cat: opt.cat || 'Autre', date: opt.day != null ? String(opt.day) : isCur ? String(today()) : '',
       status: opt.repeat ? (type === 'incomes' ? 'En attente' : 'Prévu') : (type === 'incomes' ? 'Reçu' : 'Payé'), isDivided: false } };
   if (x && type === 'incomes' && !P.d.icat && incOf(x)) P.d.icat = incOf(x);
   P.icon = P.d.img ? 'img' : P.d.site ? 'site' : 'cat'; P.comp = x?.cpdebt || null; P.cm = cmMode(x); P.cmT = false; if (!x) cmApplyDef();
   if (x && x.share != null) { const pt = Math.round((num(x.amount) - num(x.share)) * 100) / 100; if (Math.abs(pt - num(x.amount) / 2) > 0.006) P.d.cmPart = fmtIn(pt); }
   if (x?.newdebt) { const nd = findDebt(x.newdebt) || (PDEBTS.find(z => z.id === x.newdebt) && { d: PDEBTS.find(z => z.id === x.newdebt) }); if (nd) { P.d.cmWho = sideKey(borrowerOf(nd.d)); if (nd.d.borrower?.kind === 'text') P.d.cmName = nd.d.borrower.who; } }
-  if (!x && SIMPLE() && type === 'expenses' && S.categories.includes('Autre')) P.d.cat = 'Autre';
   if (!x && isSavAcc() && !opt.keepType) { P.type = type = 'incomes'; P.d.status = opt.repeat ? 'En attente' : 'Reçu'; }
   let lc = 'EUR'; try { lc = localStorage.getItem('lastCur') || 'EUR'; } catch (e) {}
   P.cur = x ? (x.fx?.cur || 'EUR') : (isSavAcc() ? 'EUR' : lc); if (x?.fx) P.d.amount = x.fx.amt;
   P.trip = x?.trip || null; P.tripFor = x?.tripFor || null;
   P.d.amount = fmtIn(P.d.amount);
-  P.st0 = !x && !opt.repeat ? true : isPaid(P.d, type); if (!x) autoStatus(); P.key0 = pKey(); navSoon();
+  P.st0 = !x && !opt.repeat ? true : isPaid(P.d, type); if (!x) autoStatus(); P.cat0 = P.d.cat; P.key0 = pKey(); navSoon();
   paintPanel(); if (P.cur !== 'EUR' || !FX) fxLoad().then(fxPaint);
   $('scrim').classList.add('on'); $('panel').classList.add('on'); $('panel').setAttribute('aria-hidden', 'false');
   setTimeout(() => { if (P) (P.isNew ? $('pn-a') : $('pn-n'))?.focus(); }, 230);
@@ -257,7 +256,15 @@ function paintPanel() {
   if (SIMPLE() && !P.full && !P.d.xfer) return paintSimplePanel();
   const sav = isSavAcc(), d = P.d, ex = P.type === 'expenses' && !sav, fixed = !P.isNew && P.id && month()[P.type].find(e => e.id === P.id)?.isFixed;
   const names = [...new Set(Object.values(S.months).flatMap(m => m[P.type].map(e => e.name)).filter(Boolean))].slice(-80);
-  const paid = isPaid(d, P.type);
+  const cats = [...new Set([...(d.xfer ? ['Virement'] : []), ...S.categories, ...(d.cat ? [d.cat] : [])])];
+  const half = ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer && (featOn('partage') || d.split) ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : '';
+  const part = ex && !d.xfer ? compPanelHTML() : '';
+  const icon = sav ? '' : `<div class="fl">Icône
+      <div class="seg" role="group" aria-label="Icône"><button class="${P.icon === 'cat' ? 'on' : ''}" data-p="icon" data-v="cat">${ex ? 'Catégorie' : 'Par défaut'}</button><button class="${P.icon === 'site' ? 'on' : ''}" data-p="icon" data-v="site">Logo du site</button><button class="${P.icon === 'img' ? 'on' : ''}" data-p="icon" data-v="img">Mon image</button></div>
+      ${P.icon === 'site' ? `<span style="display:flex;gap:10px;align-items:center">${ico({ cat: d.cat, site: cleanSite(d.site) }, P.type)}<input class="in" id="pn-site" value="${esc(d.site || '')}" data-pf="site" placeholder="Site web, ex. monfournisseur.fr" style="font-weight:500"></span><small>L'icône est fournie par le site lui-même (service d'icônes de Google).</small>` : ''}
+      ${P.icon === 'img' ? `<span style="display:flex;gap:10px;align-items:center">${ico({ cat: d.cat, img: d.img }, P.type)}<button class="btn sm" data-p="pickimg">${d.img ? 'Changer l\'image' : 'Choisir une image'}</button></span>` : ''}
+    </div>`;
+  const rep = fixed ? '' : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>${P.repeat && ex ? `<label class="fl">Fréquence<select class="in" id="pn-every" data-pevery="1">${freqOptions(P.every)}</select></label>` : ''}`;
   $('panel').innerHTML = `
   <div class="pbody">
     <div class="dh"><h2 id="pn-title">${P.isNew ? 'Nouveau mouvement' : 'Modifier'}</h2><button class="ib sm" data-p="close" aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>
@@ -265,31 +272,23 @@ function paintPanel() {
     ${d.tri && !d.xfer ? `<div class="fixinfo" style="background:color-mix(in srgb,#0EA5E9 14%,var(--card));color:var(--ink)"><b>${svg('swap', 16)} Remboursement</b><span style="font-size:calc(12*var(--u))">⚖️ ${triSummary(d.tri)}</span></div>` : ''}
     ${d.xfer ? `<div class="fixinfo" style="background:color-mix(in srgb,#0EA5E9 14%,var(--card));color:var(--ink)"><b>${svg('swap', 16)} ${esc(xferLabel(d, P.type))}</b><span style="font-size:calc(12*var(--u))">${d.xfer.kind === 'acc' && d.xfer.id ? 'Montant, date et suppression sont répercutés sur l\'autre compte.' : d.xfer.kind === 'person' && P.type === 'expenses' ? (xfStatus(d.xfer.id) === 'received' ? 'Déjà reçu : une modification ne change que ton côté.' : 'Pas encore reçu : tes modifications lui seront transmises.') : d.xfer.kind === 'person' ? 'Reçu de ' + esc(d.xfer.from || '') : ''}</span>${d.tri ? `<span style="font-size:calc(12*var(--u))">⚖️ ${triSummary(d.tri)}</span>` : d.triSrc ? '<span style="font-size:calc(12*var(--u))">⚖️ Compté dans vos comptes : modifier ou supprimer ici met aussi les avances à jour (si le virement vient de toi).</span>' : ''}${d.xfer.kind === 'person' && P.type === 'incomes' && !P.isNew && accIds.filter(id => id !== active && ACC[id]).length ? `<span style="font-size:calc(12*var(--u));display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">Déplacer vers ${accIds.filter(id => id !== active && ACC[id]).map(id => `<button class="chip" data-p="xmove" data-v="${id}">${accBadge(ACC[id], 14)} ${esc(ACC[id].name)}</button>`).join('')}</span>` : ''}</div>` : ''}
     <label class="amt"><input id="pn-a" inputmode="decimal" placeholder="0,00" aria-label="Montant" value="${esc(d.amount)}" data-pf="amount"><span>${P.cur && P.cur !== 'EUR' ? esc(P.cur) : '€'}</span></label>
-    ${quickHTML()}
-    ${fxSelectHTML()}
-    ${ex && (d.isDivided || (!P.isNew && !d.xfer)) ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:-8px">${d.isDivided ? `<button class="tog half on" data-p="half" aria-pressed="true" title="Ancien réglage : la moitié seulement compte dans le solde">½ Partagé (ancien) · ma part ${eur(parseAmt(d.amount) / 2)}</button>` : ''}${!P.isNew && !d.xfer && (featOn('partage') || d.split) ? `<button class="tog" data-p="split">${d.split && grpParts(d.split).length ? '👥 Partagée · voir' : '👥 À plusieurs personnes'}</button>` : ''}</div>` : ''}
-    ${ex && !d.xfer ? compPanelHTML() : ''}
-    <label class="fl">Libellé<input class="in" id="pn-n" list="pn-dl" autocomplete="off" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses' : 'ex. Salaire'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
-    ${ex ? `<div class="fl">Catégorie<div class="chips">${(d.xfer ? ['Virement', ...S.categories.filter(c => c !== 'Virement')] : S.categories).map(c => `<button class="chip cat${c === d.cat ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="addcat">+ Nouvelle</button></div>
+    ${sav || d.xfer ? '' : `<div id="pn-fx" class="note fxl">${fxLine()}</div>`}
+    <label class="fl">Libellé<input class="in" id="pn-n" list="pn-dl" autocomplete="off" enterkeyhint="done" value="${esc(d.name)}" data-pf="name" placeholder="${ex ? 'ex. Courses' : 'ex. Salaire'}"><datalist id="pn-dl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+    ${quickHTML(true)}
+    ${ex ? `<div class="fl"><span>Catégorie<span id="pn-cath">${catHint()}</span></span><div class="chips" id="pn-cats">${cats.map(c => `<button class="chip cat${c === d.cat ? ' on' : ''}" style="--c:${catInfo(c).col}" data-p="cat" data-v="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}<button class="chip" data-p="allcat">Toutes…</button><button class="chip" data-p="addcat">+ Nouvelle</button></div>
       ${P.addCat ? `<span style="display:flex;gap:8px"><input class="in" id="pn-nc" placeholder="Nom de la catégorie"><button class="btn" data-p="addcat-ok">Ajouter</button></span>` : ''}</div>` : P.type === 'incomes' && !sav ? incChipsHTML(d) : ''}
-    ${sav ? '' : `<div class="fl">Icône
-      <div class="seg" role="group" aria-label="Icône"><button class="${P.icon === 'cat' ? 'on' : ''}" data-p="icon" data-v="cat">${ex ? 'Catégorie' : 'Par défaut'}</button><button class="${P.icon === 'site' ? 'on' : ''}" data-p="icon" data-v="site">Logo du site</button><button class="${P.icon === 'img' ? 'on' : ''}" data-p="icon" data-v="img">Mon image</button></div>
-      ${P.icon === 'site' ? `<span style="display:flex;gap:10px;align-items:center">${ico({ cat: d.cat, site: cleanSite(d.site) }, P.type)}<input class="in" id="pn-site" value="${esc(d.site || '')}" data-pf="site" placeholder="Site web, ex. monfournisseur.fr" style="font-weight:500"></span><small>L'icône est fournie par le site lui-même (service d'icônes de Google).</small>` : ''}
-      ${P.icon === 'img' ? `<span style="display:flex;gap:10px;align-items:center">${ico({ cat: d.cat, img: d.img }, P.type)}<button class="btn sm" data-p="pickimg">${d.img ? 'Changer l\'image' : 'Choisir une image'}</button></span>` : ''}
-    </div>`}
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-      <label class="fl">Jour du mois<input class="in" id="pn-d" type="number" min="1" max="31" inputmode="numeric" value="${esc(d.date)}" data-pf="date" placeholder="sans date"></label>
-      <div class="fl">Statut<button class="tog${paid ? ' ok' : ''}" data-p="status">${paid ? '✓ ' + (ex ? 'Payé' : 'Reçu') : (ex ? '○ À payer' : '○ En attente')}</button></div>
-    </div>
+    ${whenHTML()}
+    ${statusHTML()}
     ${fixed ? `<div class="fixinfo"><b>Élément récurrent (${freqLabel(S.templates[P.type].find(t => t.tmplId === d.tmplId)?.every).toLowerCase()})</b>
         <label class="chk" style="min-height:0;color:inherit"><input type="checkbox" data-p="future" ${P.future ? 'checked' : ''}>Appliquer aussi aux mois suivants</label>
-        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) && (featOn('partage') || shfixOf(active, d.tmplId).length) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">${mbCan(d) || d.mb ? '👥 ' + (d.mb ? 'Parts des membres' : 'Payée par les membres du compte') : '👥 Partager cette charge fixe avec une personne'}${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>`
-      : `<label class="chk"><input type="checkbox" data-p="repeat" ${P.repeat ? 'checked' : ''}>Répéter chaque mois (${sav ? (P.type === 'incomes' ? 'versement automatique' : 'retrait automatique') : ex ? 'charge fixe' : 'recette fixe'})</label>${P.repeat && ex ? `<label class="fl">Fréquence<select class="in" id="pn-every" data-pevery="1">${freqOptions(P.every)}</select></label>` : ''}`}
+        <button class="lnk" data-p="stop" style="align-self:flex-start;color:inherit;text-decoration:underline">Arrêter la récurrence à partir du mois prochain</button>${ex && !isSavAcc() && d.tmplId && S.templates.expenses.some(t => t.tmplId === d.tmplId) && (featOn('partage') || shfixOf(active, d.tmplId).length) ? `<button class="lnk" data-p="shfix" style="align-self:flex-start;color:inherit;text-decoration:underline">${mbCan(d) || d.mb ? '👥 ' + (d.mb ? 'Parts des membres' : 'Payée par les membres du compte') : '👥 Partager cette charge fixe avec une personne'}${shfixOf(active, d.tmplId).length ? ' (' + shfixOf(active, d.tmplId).map(s => shortName(s.toEmail) + (s.status === 'accepted' ? ' ✓' : ' ⏳')).join(', ') + ')' : ''}</button>` : ''}</div>` : ''}
+    ${sav ? rep : moreHTML(`${d.xfer ? '' : fxSelectHTML(true)}${half}${part}${icon}${rep}`, [d.xfer ? '' : 'devise', ex && !d.xfer && featOn('partage') ? 'partage' : '', 'icône', fixed ? '' : 'répétition'].filter(Boolean))}
   </div>
   <div class="pfoot">
     <button class="btn p" style="flex:1" data-p="save">Enregistrer</button>
     ${!P.isNew ? `<button class="ib sm" style="width:44px;height:44px" data-p="dup" aria-label="Dupliquer" title="Dupliquer">${svg('copy', 18)}</button><button class="ib sm" style="width:44px;height:44px;color:var(--bad)" data-p="del" aria-label="Supprimer" title="Supprimer${fixed ? ' (ce mois-ci seulement)' : ''}">${svg('trash', 18)}</button>` : ''}
   </div>`;
+  catShort();
 }
 function panelClick(b) {
   if (quickAction(b)) return;
@@ -297,17 +296,19 @@ function panelClick(b) {
   switch (a) {
     case 'close': return leavePanel();
     case 'shfix': { const tid = d.tmplId; closePanel(); return shfixDialog(tid); }
-    case 'type': if (b.dataset.v === 'xfer') { P.type = 'xfer'; P.xk = P.xk || 'acc'; d.cat = 'Virement'; P.icon = d.site ? 'site' : d.img ? 'img' : 'cat'; break; } P.type = b.dataset.v; d.status = P.type === 'incomes' ? (d.status === 'Payé' ? 'Reçu' : 'En attente') : (d.status === 'Reçu' ? 'Payé' : 'Prévu'); break;
+    case 'type': if (P.type === 'xfer' && b.dataset.v !== 'xfer' && d.cat === 'Virement') d.cat = P.cat0; if (b.dataset.v === 'xfer') { P.type = 'xfer'; P.xk = P.xk || 'acc'; d.cat = 'Virement'; P.icon = d.site ? 'site' : d.img ? 'img' : 'cat'; break; } P.type = b.dataset.v; d.status = P.type === 'incomes' ? (d.status === 'Payé' ? 'Reçu' : 'En attente') : (d.status === 'Reçu' ? 'Payé' : 'Prévu'); break;
     case 'half': d.isDivided = !d.isDivided; if (d.isDivided) { P.comp = null; P.cm = 'none'; } break;
     case 'comp': P.cmT = true; P.comp = b.dataset.v; d.isDivided = false; break;
     case 'cmopen': P.cmOpen = true; break;
     case 'cmforget': cmRemember(d.cat, { mode: 'none' }); P.cmDefOn = false; toast('Plus de choix habituel pour ' + d.cat); break;
     case 'cm': P.cmT = true; P.cmDefOn = false; P.cm = b.dataset.v; if (P.cm === 'debt' && !P.comp) { const C = compCands(); if (C.length === 1) P.comp = C[0].e.d.id; } if (P.cm !== 'none') d.isDivided = false; break;
     case 'split': { const g = d.split && grpParts(d.split).length ? d.split : null, pre = { name: d.name, amount: parseAmt(d.amount), expId: P.id, k: ck(), acc: active }; closePanel(); return setTimeout(() => g ? groupView(g) : splitDialog(pre), 260); }
-    case 'cat': d.cat = b.dataset.v; cmApplyDef(); break;
-    case 'icat': P.icT = true; d.icat = d.icat === b.dataset.v ? '' : b.dataset.v; break;
+    case 'cat': P.catT = true; P.allCat = false; d.cat = b.dataset.v; if (cmApplyDef() && P.cm !== 'none') P.more = true; break;
+    case 'allcat': P.allCat = true; catShort(); return $$('#pn-cats [data-p]').find(x => !x.hidden)?.focus();
+    case 'day': if (b.dataset.v === 'other') { P.dOther = true; paintKeep(); $('pn-d').focus(); return $('pn-d').select(); } P.dOther = false; d.date = b.dataset.v; autoStatus(); break;
+    case 'icat': P.icT = true; P.allCat = false; d.icat = d.icat === b.dataset.v ? '' : b.dataset.v; break;
     case 'addcat': P.addCat = !P.addCat; paintPanel(); return $('pn-nc')?.focus();
-    case 'addcat-ok': { const v = $('pn-nc').value.trim(); if (!v) return; if (P.type === 'incomes') { const have = incCats().find(c => norm(c) === norm(v)); if (!have && !incCatAdd(v)) return; P.icT = true; d.icat = have || v.slice(0, 40).trim(); P.addCat = false; break; } const has = S.categories.find(c => norm(c) === norm(v)); if (!has) S.categories.push(v); d.cat = has || v; P.addCat = false; break; }
+    case 'addcat-ok': { const v = $('pn-nc').value.trim(); if (!v) return; if (P.type === 'incomes') { const have = incCats().find(c => norm(c) === norm(v)); if (!have && !incCatAdd(v)) return; P.icT = true; P.allCat = false; d.icat = have || v.slice(0, 40).trim(); P.addCat = false; break; } const has = S.categories.find(c => norm(c) === norm(v)); if (!has) S.categories.push(v); P.catT = true; P.allCat = false; d.cat = has || v; P.addCat = false; break; }
     case 'icon': P.icon = b.dataset.v; break;
     case 'pickimg': return $('imgfile').click();
     case 'status': P.stT = true; d.status = P.type === 'incomes' ? (d.status === 'Reçu' ? 'En attente' : 'Reçu') : (d.status === 'Payé' ? 'Prévu' : 'Payé'); break;
@@ -326,7 +327,7 @@ function panelClick(b) {
     case 'dup': { const t = P.type, src = month()[t].find(e => e.id === P.id); mutate(() => { const c = JSON.parse(JSON.stringify(src)); Object.assign(c, { id: uid(), isFixed: false, status: t === 'incomes' ? 'En attente' : 'Prévu' }); delete c.tmplId; delete c.tri; delete c.triSrc; const arr = month()[t]; arr.splice(arr.indexOf(src) + 1, 0, c); }, 'Dupliqué'); return closePanel(); }
     case 'del': case 'stop': { const G = P.type === 'incomes' && mbPairOf(month().incomes.find(e => e.id === P.id)?.tmplId); if (G) { closePanel(); return mbKeep(G); } return panelDel(b.dataset.p); }
   }
-  paintPanel();
+  paintKeep();
 }
 function panelDel(what) {
   switch (what) {
@@ -369,7 +370,7 @@ function savePanel() {
   if (tp0) setTimeout(() => xferTplSync(t, tp0, 'upd', old), 0);
   mutate(() => {
     const m = month(k);
-    const clean = { name: d.name.trim() || (t === 'incomes' ? 'Recette' : d.cat), amount: Math.round(amt * 100) / 100, date: day(d.date), status: d.status };
+    const clean = { name: d.name.trim() || (t === 'incomes' ? 'Recette' : d.cat === 'Autre' ? 'Dépense' : d.cat), amount: Math.round(amt * 100) / 100, date: day(d.date), status: d.status };
     if (t === 'expenses') Object.assign(clean, isSavAcc() ? { cat: 'Autre', isDivided: false } : { cat: d.cat, isDivided: !!d.isDivided });
     const incC = t === 'incomes' && !isSavAcc(); if (incC && d.icat) clean.icat = d.icat;
     const setIcon = x => { delete x.site; delete x.img; if (icon === 'site' && cleanSite(d.site)) x.site = cleanSite(d.site); if (icon === 'img' && d.img) x.img = d.img; };

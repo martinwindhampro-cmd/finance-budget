@@ -149,9 +149,10 @@ document.addEventListener('input', ev => {
   if (el.id === 'q') { UI.q = el.value; return render(); }
   if (el.dataset.pf && P) {
     P.d[el.dataset.pf] = el.value;
-    if (el.dataset.pf === 'name' && (P.type === 'expenses' || P.type === 'xfer')) { const c = autoCat(el.value); if (c && c !== P.d.cat) { P.d.cat = c; $$('#panel [data-p=cat]').forEach(b => b.classList.toggle('on', b.dataset.v === c)); } }
+    if (el.dataset.pf === 'name' && (P.type === 'expenses' || P.type === 'xfer')) catTyped(el.value);
+    if (el.dataset.pf === 'name' && $('pn-freq')) $('pn-freq').hidden = !!el.value.trim();
     if (el.dataset.pf === 'name' && P.type === 'incomes') incNameTyped(el.value);
-    if (el.dataset.pf === 'name' && P.type === 'expenses' && cmApplyDef()) cmBoxPaint();
+    if (el.dataset.pf === 'name' && P.type === 'expenses' && cmApplyDef()) { cmBoxPaint(); moreShow(); }
     if (el.dataset.pf === 'date') autoStatus();
     if (el.dataset.pf === 'email') xfLookupSoon();
     if (el.dataset.pf === 'amount') fxPaint();
@@ -172,9 +173,9 @@ document.addEventListener('change', ev => {
   if (el.id === 'imgfile') return readImage(el.files[0]);
   if (el.id === 'pie-m') { UI.pieM = el.value; return render(); }
   if (el.id === 'bkfile') return bankImport(el.files[0]);
-  if (el.id === 'pn-site' && P) return paintPanel();
-  if (el.dataset.pf === 'cmWho' && P) { P.d.cmWho = el.value; return paintPanel(); }
-  if (el.dataset.pcur && P) { P.cur = el.value; paintPanel(); if (P.cur !== 'EUR') fxLoad().then(fxPaint); return; }
+  if (el.id === 'pn-site' && P) return paintKeep();
+  if (el.dataset.pf === 'cmWho' && P) { P.d.cmWho = el.value; return paintKeep(); }
+  if (el.dataset.pcur && P) { P.cur = el.value; paintKeep(); if (P.cur !== 'EUR') fxLoad().then(fxPaint); return; }
   if (el.dataset.sv) return saveUser();
   if (el.dataset.recv) { U.recvAcc = el.value; U.recvHide = (U.recvHide || []).filter(x => x !== el.value); saveUser(); render(); return toast('Compte par défaut : « ' + (ACC[el.value]?.name || '') + ' »'); }
   if (el.dataset.rvis) { const id = el.dataset.rvis; U.recvHide = (U.recvHide || []).filter(x => x !== id); if (!el.checked) { if (id === recvAccount()) { toast('C\'est ton compte par défaut : il reste proposé'); return render(); } U.recvHide.push(id); } saveUser(); return render(); }

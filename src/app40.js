@@ -57,7 +57,7 @@ function fixNew(t, k) {
       if (!(v.amount > 0)) return bad('amount', 'Indique un montant');
       const m = dayErr(v.day); if (m) return bad('day', m);
       const n = { tmplId: uid(), date: day(v.day), name: v.name, amount: r2(v.amount) }, ic = inc && !isSavAcc() ? incAuto(v.name) : '';
-      if (ic) n.icat = ic; if (!inc) Object.assign(n, { cat: S.categories[0] || 'Autre', isDivided: false });
+      if (ic) n.icat = ic; if (!inc) Object.assign(n, { cat: 'Autre', isDivided: false });
       mutate(() => tplAdd(t, n, k), (inc ? 'Recette' : 'Charge') + ' fixe ajoutée : ' + v.name);
     } });
   $('f_day').inputMode = 'numeric';
@@ -71,7 +71,7 @@ function autoStatus() {
   P.d.status = ok ? (inc ? 'Reçu' : 'Payé') : (inc ? 'En attente' : 'Prévu');
   const b = document.querySelector('#panel [data-p=status]');
   if (b) { b.classList.toggle('ok', ok); b.textContent = ok ? '✓ ' + P.d.status : inc || isSavAcc() ? '○ En attente' : '○ À payer'; }
-  $$('#panel [data-p=spaid]').forEach(x => x.classList.toggle('on', (x.dataset.v === '1') === ok));
+  $$('#panel [data-p=spaid]').forEach(x => { const on = (x.dataset.v === '1') === ok; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
 }
 
 /* ---------- 3. Question avant de perdre une saisie ---------- */

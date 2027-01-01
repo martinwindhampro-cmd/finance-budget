@@ -39,7 +39,7 @@ function fxLine() {
   const per = r >= 50 ? `1 € = ${r.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${esc(P.cur)}` : `1 ${esc(P.cur)} = ${(1 / r).toLocaleString('fr-FR', { maximumFractionDigits: 4 })} €`;
   return `≈ <b class="num">${eur(a / r)}</b> · ${per} <span style="color:var(--mute)">(BCE, ${fxDate()})</span>`;
 }
-function fxSelectHTML() {
+function fxSelectHTML(alone) {      // alone : la conversion est affichée ailleurs (sous le montant)
   if (isSavAcc() || P.d.xfer) return '';
   const cur = P.cur || 'EUR', all = curAll();
   // la monnaie d'une ancienne dépense reste affichée même si la BCE ne la publie plus
@@ -47,7 +47,7 @@ function fxSelectHTML() {
   if (!mine.includes(cur) && !rest.includes(cur)) mine.push(cur);
   const opt = c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(curLabel(c))}</option>`;
   const options = mine.length > 1 ? `<optgroup label="Mes monnaies">${mine.map(opt).join('')}</optgroup><optgroup label="Toutes les monnaies">${rest.map(opt).join('')}</optgroup>` : mine.concat(rest).map(opt).join('');
-  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${options}</select></label><span id="pn-fx" class="note" style="font-size:calc(13*var(--u))">${fxLine()}</span></div>`;
+  return `<div class="fxrow"><label class="fxsel">Devise<select data-pcur="1" aria-label="Devise">${options}</select></label>${alone ? '</div>' : `<span id="pn-fx" class="note" style="font-size:calc(13*var(--u))">${fxLine()}</span></div>`}`;
 }
 function fxPaint() { const e = $('pn-fx'); if (e) e.innerHTML = fxLine(); }
 
