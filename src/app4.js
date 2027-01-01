@@ -88,7 +88,9 @@ document.addEventListener('click', ev => {
     case 'etf-new': case 'etf-open': case 'etf-buy': case 'etf-sell': case 'etf-edit': case 'etf-px': return savAction(a, id, b.dataset.v, b);
     case 'sim-go': UI.simOpen = true; render(); return $('sim-card')?.scrollIntoView({ behavior: 'smooth' });
     case 'sav-acc': return accountDialog(id);
-    case 'sav-new': return accountDialog(null);
+    case 'sav-new': return savNewDialog();
+    case 'link-open': return linkDialog(id);
+    case 'link-go': $('dlg').close(); openAccount(id); return go('accueil');
     case 'sav-bal': return balancesDialog();
     case 'svmode': sv().mode = b.dataset.v; saveUser(); return render();
     case 'svmore': UI.svMore = !UI.svMore; return render();

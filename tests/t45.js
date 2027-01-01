@@ -5,7 +5,7 @@ run(async () => {
   const nk = w.eval('nowK()'), later = w.eval('shiftK(nowK(),14)'), D = () => w.document.getElementById('dlg');
   const submit = async () => { D().querySelector('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait(250); };
   const add = async (type_, f) => {
-    w.eval("go('epargne')"); await wait(80); await click(w, '#v-epargne [data-a=sav-new]');
+    w.eval("go('epargne')"); await wait(80); await click(w, '#v-epargne [data-a=sav-new]'); await click(w, '#dlg [data-new=new]');
     await click(w, `#dlg [data-spt="${type_}"]`);
     for (const [id, v] of Object.entries(f)) { const el = $q(w, '#' + id); el.value = v; el.dispatchEvent(new w.Event('change', { bubbles: true })); }
     await submit();
@@ -14,7 +14,7 @@ run(async () => {
   console.log('— Ajouter un placement');
   w.eval("go('epargne')"); await wait(80);
   ok('Écran vide : invitation à ajouter son premier placement', /Ajouter mon premier placement/.test(text(w, '#v-epargne')));
-  await click(w, '#v-epargne [data-a=sav-new]');
+  await click(w, '#v-epargne [data-a=sav-new]'); await click(w, '#dlg [data-new=new]');
   ok('Fenêtre : types, nom, banque, solde, taux et conditions', ['f_name', 'f_bank', 'f_bal', 'f_rate', 'f_access', 'f_tax', 'f_cap', 'f_until', 'f_opened', 'f_note'].every(i => $q(w, '#' + i)) && w.document.querySelectorAll('#dlg [data-spt]').length === 9);
   await click(w, '#dlg [data-spt="PEL"]');
   ok('Choisir PEL remplit les repères : bloqué, plafond 61 200, flat tax', $q(w, '#f_access').value === 'bloque' && /61\s?200/.test($q(w, '#f_cap').value) && $q(w, '#f_tax').value === 'pfu' && $q(w, '#f_name').value === 'PEL');

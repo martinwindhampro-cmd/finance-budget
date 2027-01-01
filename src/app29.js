@@ -155,7 +155,7 @@ function vEpargne() {
   if (UI.titres) { vTitres(V); return; }
   if (pea) { V.innerHTML = vPea(pea); return; }
   if (liv) { V.innerHTML = vLivret(liv); return; }
-  const A = accs(), SB = savBankIds(), bankInc = sum(SB.filter(savIncluded), id => num(ACC[id].summary?.current)), tot = r2(sum(A, a => aBal(a)) + bankInc);
+  const A = accs(), LK = savLinkIds(), SB = savBankIds().filter(id => !LK.includes(id)), val = id => num(ACC[id].summary?.current), bankInc = sum(SB.filter(savIncluded), val), tot = r2(sum(A, a => aBal(a)) + sum(savCountIds(), val));
   const c = curveHTML(savPoints(tot), UI.savP || '6M', { id: 'sav', act: 'sav-per', empty: tot > 0 ? '' : 'Ajoute ton premier placement pour suivre ton épargne' });
   const fav = favs().map(tiOf).filter(Boolean), top = tiAll().filter(x => x.top), R = fav.length ? fav.slice(0, 6) : top.slice(0, 5), n = tiAll().length; hiNeed(R.map(x => x.c));
   const sbRows = SB.map(id => { const a = ACC[id], inc = savIncluded(id), mem = membersOf(id);
@@ -163,7 +163,7 @@ function vEpargne() {
       <label class="swi" title="Compter ce compte dans mon épargne totale"><input type="checkbox" data-a="sav-incl" data-id="${id}" ${inc ? 'checked' : ''}><i></i><span>${inc ? 'Compté' : 'Ignoré'}</span></label></div>`; }).join('');
   V.innerHTML = `<section class="hero sav bk savhero" aria-label="Épargne totale"><div class="hv"><span class="t">Mon épargne</span>${heroVal(eur(tot))}${c.head}${taHead(A)}</div>${tot > 0 ? c.html : ''}
     <div class="qacts">${actBtn('up', 'Verser', 'sav-in', '', 1)}${actBtn('dn', 'Retirer', 'sav-out')}${actBtn('trend', 'Titres', 'ti-list')}${actBtn('dots', 'Plus', 'sav-more')}</div></section>
-  <div class="scar" role="group" aria-label="Mes placements">${A.slice().sort((x, y) => aBal(y) - aBal(x)).map(savCard).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
+  <div class="scar" role="group" aria-label="Mes placements">${[...A, ...LK.map(linkAs)].sort((x, y) => aBal(y) - aBal(x)).map(a => a.link ? linkCard(a.link) : savCard(a)).join('')}<button class="scd add${A.length > 1 ? ' s' : ''}" data-a="sav-new" aria-label="Ajouter un placement">${svg('plus', 22)}${A.length > 1 ? '' : `<span>${A.length ? 'Ajouter un livret' : 'Ajouter mon premier placement'}</span>`}</button></div>
   ${taNextHTML(A)}<div class="slg"><section class="card sl" aria-label="${fav.length ? 'Mes titres suivis' : 'Les marchés'}">${secH(fav.length ? 'Mes titres suivis' : 'Les marchés', lnk(fav.length ? 'Tout voir' : (n > 100 ? n.toLocaleString('fr-FR') + ' titres' : 'Rechercher'), 'ti-list'))}${fav.length ? '' : '<p class="note">Touche un titre pour voir sa courbe et le suivre.</p>'}${R.map(x => tiRow(x)).join('')}</section>
   <div class="slc">${SB.length ? `<section class="card sl" aria-label="Comptes bancaires d’épargne">${secH('Comptes d’épargne', `<b class="num">${eur(bankInc)}</b>`)}${sbRows}</section>` : ''}
   ${goalsHTML()}</div></div>
@@ -174,15 +174,15 @@ function savMenu() {
   const d = $('dlg'), m = month(nowK()), A = accs(), it = (i, t, s, a) => `<button type="button" class="mrow" data-m="${a}"><span class="ico" style="--c:#0F9F8C">${svg(i)}</span><span class="rt"><span class="rn">${t}</span><span class="rs">${s}</span></span></button>`; d.onclick = null;
   d.innerHTML = `<div class="dw"><div class="dh"><h2>Mon épargne</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div><div>
     ${A.length ? it('check', 'Mettre à jour mes soldes', 'Tous mes placements d’un coup', 'sav-bal') : ''}${it('plus', 'Ajouter un placement', 'Livret, PEL, assurance-vie, PEA…', 'sav-new')}${it('bank', 'Compte bancaire d’épargne', 'Avec ses versements et retraits', 'acc-new-sav')}
-    ${A.length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
+    ${A.length || savLinkIds().length ? it('shield', 'Disponible, bloqué, intérêts', 'Ce que je peux utiliser tout de suite', 'sav-cond') : ''}${it('chart', 'Simulateur', 'Combien j’aurai dans quelques années', 'sim-go')}${it('coin', 'Épargne prévue ce mois', '<span class="num">' + eur(num(m.savingGoal)) + '</span>', 'saving')}</div></div>`;
   d.querySelector('[data-x]').onclick = () => d.close();
   d.querySelectorAll('[data-m]').forEach(b => b.onclick = e => { e.stopPropagation(); d.close(); const x = document.createElement('button'); x.hidden = true; x.dataset.a = b.dataset.m; document.body.append(x); x.click(); x.remove(); });
   d.showModal();
 }
 function savCondDialog() {
-  const A = accs(), bank = savBankIds().filter(savIncluded), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
+  const A = [...accs(), ...savLinkIds().map(linkAs)], bank = savCountIds().filter(id => !savLinkIds().includes(id)), bankInc = sum(bank, id => num(ACC[id].summary?.current)), G = savByBank(A), d = $('dlg'); d.onclick = null;
   d.innerHTML = `<div class="dw"><div class="dh"><h2>Disponible, bloqué, intérêts</h2><button type="button" class="ib sm" data-x aria-label="Fermer">${svg('x', 16, 2.4)}</button></div>${savStripHTML(A, bankInc)}
-    ${G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><em class="num">${eur(g.tot)}</em></div>${g.L.map(a => `<div class="pline"><span class="pt"><b>${esc(a.name)}</b><b class="num">${eur(aBal(a))}</b></span><span class="ptags">${savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</div>`).join('')}`).join('')}</div>`;
+    ${G.map(g => `<div class="pgroup"><span class="accbig">${accBadge({ site: guessSite(g.bank), color: '#0F766E' }, 14)}</span><b>${esc(g.bank)}</b><em class="num">${eur(g.tot)}</em></div>${g.L.map(a => `<div class="pline"><span class="pt"><b>${esc(a.name)}</b><b class="num">${eur(aBal(a))}</b></span><span class="ptags">${a.link ? `<span class="ptag ok">${esc(linkSub(a.link))}</span>` : savTags(a)}</span>${savCapHTML(a)}${a.note ? `<span class="pnote">${esc(a.note)}</span>` : ''}</div>`).join('')}`).join('')}</div>`;
   d.querySelector('[data-x]').onclick = () => d.close(); d.showModal();
 }
 

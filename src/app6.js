@@ -30,7 +30,7 @@ function vSavAccueil() {
     </section>
     <section class="card small" style="display:flex;flex-direction:column;gap:12px"><h2>${mem.length > 1 ? 'Membres' : 'Compte personnel'}</h2>
       ${mem.map(x => `<div class="row" style="padding:2px"><span class="avatar lg">${initials(x.email)}</span><span class="rt"><span class="rn">${esc(x.me ? 'Moi' : x.email)}</span><span class="rs">${x.owner ? 'Propriétaire' : 'Membre'}</span></span></div>`).join('')}
-      <label class="chk" style="font-size:calc(13*var(--u))"><input type="checkbox" data-a="sav-incl" data-id="${active}" ${savIncluded(active) ? 'checked' : ''}>Compter dans mon épargne totale</label>
+      <label class="chk" style="font-size:calc(13*var(--u))"><input type="checkbox" data-a="sav-incl" data-id="${active}" ${savIncluded(active) || savLinkIds().includes(active) ? 'checked' : ''}${savLinkIds().includes(active) ? ' disabled' : ''}>Compter dans mon épargne totale</label>
       ${mem.length < 2 ? '<button class="lnk" data-view="parametres" data-pt="compte" style="align-self:flex-start">Partager ce compte</button>' : ''}
     </section>
   </div>
